@@ -84,6 +84,12 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 
 Stripe Checkout, puis webhook `checkout.session.completed` et `customer.subscription.*`, qui met à jour `User.plan`. Les quotas sont toujours vérifiés côté serveur avec `core.quota`.
 
+### 6. Connexion du porteur
+
+- Auth.js v5, provider Discord, sessions JWT sans adapter (voir `docs/decisions.md`). À la connexion, le `User` est créé ou mis à jour par `discordId`, et le cookie porte son id.
+- `apps/web/src/proxy.ts` redirige `/app/...` vers `/connexion` sans cookie valide (contrôle optimiste, sans BDD).
+- Chaque page et action porteur appelle `requireOwner()` (`apps/web/src/server/session.ts`), qui relit le `User` en BDD. Les lectures de données porteur (`apps/web/src/server/`) prennent toujours l'id du porteur et filtrent dessus.
+
 ## Fiabilité des tâches
 
 - Chaque tâche relit l'état en BDD avant d'agir et ne fait rien si c'est déjà fait. Elle peut donc tourner deux fois sans doublon.

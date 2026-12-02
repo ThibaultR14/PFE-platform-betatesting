@@ -22,5 +22,11 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !isCI,
     timeout: 180_000,
+    // Auth.js refuse de démarrer sans secret. En CI (pas de .env), on lui en donne un de test.
+    // AUTH_TRUST_HOST : `next start` sur localhost, sans AUTH_URL.
+    env: {
+      AUTH_SECRET: process.env.AUTH_SECRET || "e2e-secret-ne-pas-utiliser-en-production",
+      AUTH_TRUST_HOST: "true",
+    },
   },
 });

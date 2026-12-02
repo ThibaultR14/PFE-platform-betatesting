@@ -2,6 +2,24 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-02 - Connexion porteur : Auth.js v5 en sessions JWT, sans adapter Prisma
+
+- Contexte : issue #5. L'issue prévoyait l'adapter Prisma, et la décision du 2026-11-24 laissait ouverte la question des tables Auth.js. Notre `User` (`discordId`, `avatarUrl`) n'a pas le format attendu par l'adapter (`emailVerified`, `image`, tables `Account`, `Session`, `VerificationToken`).
+- Décision :
+  - `next-auth@5.0.0-beta.32` (version fixée : la v5 est encore en bêta, mais c'est la seule compatible avec Next 16), provider Discord, scopes `identify email` ;
+  - **sessions JWT** dans un cookie chiffré avec `AUTH_SECRET`, **sans adapter** : aucun changement de schéma. À la connexion, le callback `profile` du provider crée ou met à jour le `User` par `discordId` (`upsertOwner`), et `token.sub` contient **notre** id de `User` ;
+  - profil Discord vers `User` par `core.ownerFromDiscordProfile` : nom affiché sinon pseudo, email gardé seulement s'il est vérifié, URL de l'avatar (avatar par défaut de Discord sinon). Nom, email et avatar sont réécrits à chaque connexion ;
+  - **deux niveaux de contrôle**, comme le recommande Next 16 : `src/proxy.ts` (ex-`middleware`) fait un contrôle optimiste sur le cookie, sans BDD, et redirige `/app/...` vers `/connexion?callbackUrl=…`. Ensuite `requireOwner()` (`src/server/session.ts`) relit le `User` en BDD à chaque rendu : la session d'un compte supprimé ne donne plus accès à rien ;
+  - **toute lecture de données porteur prend l'id du porteur et filtre dessus** (`src/server/campaigns.ts`) : `getOwnerCampaign(ownerId, id)` renvoie `null` pour la campagne d'un autre, comme pour une campagne inexistante ;
+  - `callbackUrl` n'accepte qu'un chemin interne (`safeCallbackPath`), pour que la page de connexion ne serve pas de redirection vers un autre site ;
+  - `auth.config.ts` (sans BDD, utilisé par le proxy) est séparé de `auth.ts` (avec le provider et l'upsert) ;
+  - le site passe dans `apps/web/src/` : Vitest ne cherche les tests que dans `{apps,packages}/*/src/**` ;
+  - `next.config.ts` charge le `.env` de la racine du monorepo (`process.loadEnvFile`, sans écraser les variables déjà définies). Sur Vercel, le fichier n'existe pas et rien ne change.
+- Alternatives écartées :
+  - l'adapter Prisma : trois tables et des champs `User` en plus, une PR de schéma à part, pour une révocation des sessions côté serveur dont le MVP n'a pas besoin. On pourra l'ajouter plus tard sans changer les pages, qui passent toutes par `requireOwner()` ;
+  - Better Auth, qui reprend Auth.js : la SPEC et l'équipe partent sur Auth.js, et la v5 fait ce qu'il faut ici ;
+  - un contrôle dans le proxy seulement : le cookie ne prouve pas que le compte existe encore, et Next déconseille d'y lire la BDD.
+
 ## 2026-11-27 - Réponses dans la conversation : question passée, pause, version, micro-tests archivés
 
 - Contexte : issue #25. Le testeur répond question par question avec des boutons, des menus et une fenêtre de saisie. Le corpus peut changer pendant la campagne, et la page web (#17) écrira dans la même table `Answer`.
