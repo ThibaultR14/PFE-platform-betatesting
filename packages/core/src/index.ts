@@ -82,3 +82,20 @@ export {
   type ParsedMicroTestInput,
 } from "./corpus";
 export { activeInOrder, type Ordered } from "./order";
+export {
+  QUESTION_FIELDS,
+  QUESTION_KINDS,
+  QUESTION_LIMITS,
+  hasOptions,
+  nextQuestionVersion,
+  parseQuestionInput,
+  questionChanged,
+  questionUpdateError,
+  type ParsedQuestionInput,
+  type QuestionField,
+  type QuestionFieldErrors,
+  type QuestionInput,
+  type QuestionInputError,
+  type RawQuestionInput,
+  type StoredQuestion,
+} from "./questions";

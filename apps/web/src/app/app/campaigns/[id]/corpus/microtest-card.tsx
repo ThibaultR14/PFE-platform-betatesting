@@ -1,21 +1,12 @@
 "use client";
 
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { t } from "@microbeta/i18n";
-import {
-  ClockIcon,
-  GripVerticalIcon,
-  ListChecksIcon,
-  PencilIcon,
-  SendIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { ClockIcon, ListChecksIcon, PencilIcon, SendIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import Link from "next/link";
 import type { CorpusMicroTest } from "@/server/microtests";
 import { MicroTestDialog } from "./microtest-dialog";
-import { RemoveDialog } from "./remove-dialog";
+import { RemoveMicroTestDialog } from "./remove-dialog";
 
 function questionsLabel(count: number): string {
   if (count === 0) return t("web.corpus.card.questionsNone");
@@ -24,7 +15,7 @@ function questionsLabel(count: number): string {
     : t("web.corpus.card.questionsMany", { count });
 }
 
-/** Un micro-test du corpus : poignée de déplacement, résumé, actions. */
+/** Contenu d'une carte du corpus (la poignée et le cadre viennent de SortableList). */
 export function MicroTestCard({
   campaignId,
   microTest,
@@ -34,44 +25,20 @@ export function MicroTestCard({
   microTest: CorpusMicroTest;
   index: number;
 }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: microTest.id });
-
   return (
-    <li
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      data-testid="microtest-card"
-      className={cn(
-        "flex items-start gap-3 rounded-lg border bg-card p-4 shadow-sm",
-        isDragging && "relative z-10 shadow-md ring-2 ring-primary/40",
-      )}
-    >
-      <button
-        ref={setActivatorNodeRef}
-        type="button"
-        aria-label={t("web.corpus.card.move", { title: microTest.title })}
-        className="mt-0.5 cursor-grab touch-none rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing"
-        {...attributes}
-        {...listeners}
-      >
-        <GripVerticalIcon aria-hidden className="size-4" />
-      </button>
-
+    <>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="font-mono text-xs text-muted-foreground">
             {t("web.corpus.card.position", { position: index + 1 })}
           </span>
           <h3 className="font-medium" data-testid="microtest-title">
-            {microTest.title}
+            <Link
+              href={`/app/campaigns/${campaignId}/corpus/${microTest.id}`}
+              className="hover:underline"
+            >
+              {microTest.title}
+            </Link>
           </h3>
         </div>
         {microTest.instructions ? (
@@ -112,7 +79,7 @@ export function MicroTestCard({
             </Button>
           }
         />
-        <RemoveDialog
+        <RemoveMicroTestDialog
           campaignId={campaignId}
           microTest={microTest}
           trigger={
@@ -128,6 +95,6 @@ export function MicroTestCard({
           }
         />
       </div>
-    </li>
+    </>
   );
 }

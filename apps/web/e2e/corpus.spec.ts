@@ -1,26 +1,7 @@
-import type { PrismaClient } from "@microbeta/db";
 import { t } from "@microbeta/i18n";
 import type { Page } from "@playwright/test";
+import { campaignWith, moveWithKeyboard } from "./support/data";
 import { expect, test } from "./support/fixtures";
-
-/** Une campagne du porteur, avec des micro-tests aux titres donnés (positions 0, 1, 2…). */
-async function campaignWith(prisma: PrismaClient, ownerId: string, titles: string[]) {
-  const campaign = await prisma.campaign.create({
-    data: {
-      ownerId,
-      name: "Appli de covoiturage",
-      productDescription: "Une appli de covoiturage entre étudiants.",
-      inviteCode: `E2E${Date.now()}${Math.floor(Math.random() * 1000)}`,
-    },
-  });
-  const microTests = [];
-  for (const [position, title] of titles.entries()) {
-    microTests.push(
-      await prisma.microTest.create({ data: { campaignId: campaign.id, position, title } }),
-    );
-  }
-  return { campaign, microTests };
-}
 
 const corpusTitles = (page: Page) => page.getByTestId("microtest-title").allTextContents();
 
@@ -75,21 +56,13 @@ test("réordonner au clavier : l'ordre tient après rechargement", async ({
   await page.goto(`/app/campaigns/${campaign.id}/corpus`);
   await expect.poll(() => corpusTitles(page)).toEqual(["A", "B", "C"]);
 
-  await page.getByRole("button", { name: t("web.corpus.card.move", { title: "C" }) }).focus();
-  // Entre deux touches, attendre l'annonce du lecteur d'écran : dnd-kit a fini le déplacement.
-  const announce = (key: "start" | "over", position: number) =>
-    expect(
-      page.getByRole("status").filter({
-        hasText: t(`web.corpus.dnd.${key}`, { title: "C", position, total: 3 }),
-      }),
-    ).toHaveCount(1);
-  await page.keyboard.press("Space");
-  await announce("start", 3);
-  await page.keyboard.press("ArrowUp");
-  await announce("over", 2);
-  await page.keyboard.press("ArrowUp");
-  await announce("over", 1);
-  await page.keyboard.press("Space");
+  await moveWithKeyboard(page, {
+    handle: t("web.corpus.card.move", { title: "C" }),
+    title: "C",
+    from: 3,
+    to: 1,
+    total: 3,
+  });
   await expect.poll(() => corpusTitles(page)).toEqual(["C", "A", "B"]);
 
   // Attendre l'enregistrement, puis recharger.
