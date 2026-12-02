@@ -224,6 +224,103 @@ export const fr = {
       },
       noDeadline: "Aucune",
     },
+    // Page d'une campagne : en-tête et onglets.
+    campaign: {
+      back: "Mes campagnes",
+      tabs: {
+        label: "Sections de la campagne",
+        corpus: "Corpus",
+      },
+    },
+    // Onglet « Corpus » : éditeur des micro-tests.
+    corpus: {
+      title: "Corpus",
+      intro:
+        "Les micro-tests sont envoyés aux testeurs dans cet ordre, un par un. Visez environ 5 minutes et 3 à 5 questions par micro-test.",
+      summary: {
+        none: "Aucun micro-test pour l'instant.",
+        one: "1 micro-test · {total} min au total",
+        many: "{count} micro-tests · {total} min au total",
+      },
+      empty: "Ajoutez un premier micro-test : un titre, quelques consignes et une durée estimée.",
+      add: "Ajouter un micro-test",
+      card: {
+        position: "N° {position}",
+        minutes: "{minutes} min",
+        questionsNone: "Aucune question",
+        questionsOne: "1 question",
+        questionsMany: "{count} questions",
+        sentOne: "Envoyé à 1 testeur",
+        sentMany: "Envoyé à {count} testeurs",
+        move: "Déplacer « {title} »",
+        edit: "Modifier",
+        editLabel: "Modifier « {title} »",
+        remove: "Supprimer",
+        removeLabel: "Supprimer « {title} »",
+      },
+      form: {
+        addTitle: "Nouveau micro-test",
+        editTitle: "Modifier le micro-test",
+        fields: {
+          title: {
+            label: "Titre",
+            hint: "Visible par les testeurs, ex. « Première impression ».",
+          },
+          instructions: {
+            label: "Consignes",
+            hint: "Ce que le testeur doit faire avant de répondre aux questions.",
+          },
+          estimatedMinutes: {
+            label: "Durée estimée (minutes)",
+            hint: "Entre {min} et {max} minutes.",
+          },
+        },
+        optional: "facultatif",
+        submitAdd: "Ajouter",
+        submitEdit: "Enregistrer",
+        submitting: "Enregistrement…",
+        cancel: "Annuler",
+        errors: {
+          required: "Ce champ est obligatoire.",
+          tooLong: "{max} caractères au plus.",
+          notANumber: "Saisissez un nombre entier de minutes.",
+          outOfRange: "La durée doit être comprise entre {min} et {max} minutes.",
+        },
+      },
+      remove: {
+        title: "Supprimer « {title} » ?",
+        deleteBody:
+          "Ce micro-test n'a encore été attribué à aucun testeur : il sera supprimé avec ses questions.",
+        archiveBody:
+          "Ce micro-test a déjà été attribué à des testeurs. Il sera archivé : il ne sera plus envoyé, mais les réponses déjà reçues sont conservées.",
+        confirmDelete: "Supprimer",
+        confirmArchive: "Archiver",
+        cancel: "Annuler",
+      },
+      toasts: {
+        added: "Micro-test ajouté.",
+        saved: "Micro-test enregistré.",
+        deleted: "Micro-test supprimé.",
+        archived: "Micro-test archivé.",
+        reorderFailed:
+          "L'ordre n'a pas pu être enregistré : le corpus a changé entre-temps. La page a été rechargée.",
+        notFound: "Ce micro-test n'existe plus. La page a été rechargée.",
+      },
+      archived: {
+        title: "Micro-tests archivés",
+        hint: "Ils ne sont plus envoyés. Les réponses déjà reçues restent dans les résultats.",
+        item: "Archivé le {date}",
+      },
+      // Annonces du glisser-déposer pour les lecteurs d'écran (@dnd-kit).
+      dnd: {
+        instructions:
+          "Pour déplacer un micro-test, appuyez sur Espace ou Entrée. Utilisez les flèches haut et bas pour changer sa place, puis Espace ou Entrée pour la valider, ou Échap pour annuler.",
+        start: "« {title} » saisi, à la place {position} sur {total}.",
+        over: "« {title} » déplacé à la place {position} sur {total}.",
+        end: "« {title} » posé à la place {position} sur {total}.",
+        cancel: "Déplacement annulé. « {title} » est revenu à la place {position}.",
+      },
+    },
     campaignForm: {
       title: "Nouvelle campagne",
       intro:

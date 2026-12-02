@@ -2,6 +2,23 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-02 - Éditeur de micro-tests : archivage, ordre, glisser-déposer accessible
+
+- Contexte : issue #7. Le porteur ajoute, modifie, supprime et réordonne les micro-tests d'une campagne, y compris pendant qu'elle tourne. Le bot envoie le premier micro-test actif sans assignment, par `position` (#24, #25).
+- Décision :
+  - **supprimer archive dès qu'un assignment existe**, envoyé **ou seulement planifié** (`core.removalMode`). La clé étrangère `Assignment → MicroTest` interdit de toute façon la suppression, et le scheduler passe l'assignment planifié en `SKIPPED`. Sans assignment, le micro-test est effacé avec ses questions ;
+  - la suppression **verrouille la ligne du micro-test** (`FOR UPDATE`) avant de compter les assignments : si le bot en crée un au même moment, on l'attend, on le compte, et on archive ;
+  - **réordonner renumérote les micro-tests actifs** (0, 1, 2…) dans une transaction. La liste envoyée doit contenir exactement les micro-tests actifs (`core.reorderedPositions`) : un onglet resté ouvert pendant un ajout ou une suppression ne peut pas écraser l'ordre. Les archivés gardent leur position, ignorée partout ;
+  - un micro-test archivé ne se modifie plus ; pas de restauration dans le MVP ;
+  - routes `/app/campaigns/[id]` → `/app/campaigns/[id]/corpus`, avec un layout de campagne (en-tête, onglets). La campagne d'un autre porteur donne une **404**, comme une campagne inexistante ;
+  - **glisser-déposer avec `@dnd-kit/core` 6 + `@dnd-kit/sortable`** : poignée dédiée, souris, tactile et clavier. Annonces pour lecteurs d'écran en français ; le survol de sa propre place, signalé par dnd-kit dès la prise, n'est pas annoncé (le lecteur dirait « déplacé » au lieu de « saisi »). `DndContext` reçoit un `id` issu de `useId()`, sinon ses attributs ARIA diffèrent entre serveur et navigateur (erreur d'hydratation) ;
+  - l'ordre affiché change tout de suite ; si le serveur refuse, notification et rechargement.
+- Alternatives écartées :
+  - `@dnd-kit/react` (0.x) : API encore en évolution ;
+  - des boutons « monter / descendre » seuls : moins naturel à la souris, alors que dnd-kit gère déjà le clavier ;
+  - effacer un micro-test seulement planifié en passant d'abord ses assignments en `SKIPPED` : on perdrait la trace de ce qui était prévu, pour un gain nul (il est archivé et n'est plus envoyé) ;
+  - une contrainte unique sur `(campaignId, position)` : elle compliquerait la renumérotation (collisions temporaires) sans protéger de rien que la transaction ne couvre déjà.
+
 ## 2026-12-02 - Campagnes : validation dans core, code d'invitation, E2E connectés
 
 - Contexte : issue #6. Le porteur crée une campagne en brouillon ; il faut un `inviteCode` unique (lien `/join/[inviteCode]`, #12) et des erreurs de validation par champ.
