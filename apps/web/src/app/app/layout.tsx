@@ -23,7 +23,10 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
             <Link href="/app" className="font-semibold">
               {t("app.name")}
             </Link>
-            <Link href="/app" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link
+              href="/app/campaigns"
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
               {t("web.header.campaigns")}
             </Link>
           </nav>

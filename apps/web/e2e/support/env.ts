@@ -1,0 +1,34 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+// Le .env de la racine (TEST_DATABASE_URL en local). En CI, les variables viennent du workflow.
+const rootEnv = fileURLToPath(new URL("../../../../.env", import.meta.url));
+if (existsSync(rootEnv)) {
+  process.loadEnvFile(rootEnv);
+}
+
+/** Secret de session du serveur E2E : les tests signent leurs cookies avec lui. */
+export const E2E_AUTH_SECRET = "e2e-secret-ne-pas-utiliser-en-production-0000";
+
+/** Cookie de session d'Auth.js en HTTP (en HTTPS, il est préfixé par `__Secure-`). */
+export const SESSION_COOKIE = "authjs.session-token";
+
+/**
+ * Base du serveur E2E : TEST_DATABASE_URL, jamais la base de dev.
+ * Même garde-fou que les tests d'intégration : « test » dans le nom de la base.
+ */
+export function e2eDatabaseUrl(): string {
+  const url = process.env.TEST_DATABASE_URL ?? "";
+  let name = "";
+  try {
+    name = decodeURIComponent(new URL(url).pathname.slice(1));
+  } catch {
+    // URL invalide : refusée ci-dessous.
+  }
+  if (!name.includes("test")) {
+    throw new Error(
+      `Les tests E2E ont besoin de TEST_DATABASE_URL, sur une base dont le nom contient "test". Base reçue : "${name}"`,
+    );
+  }
+  return url;
+}

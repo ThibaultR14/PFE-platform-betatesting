@@ -147,7 +147,7 @@ Autres commandes utiles : `pnpm db:studio` (parcourir la base dans le navigateur
 
 Il faut `AUTH_SECRET`, `AUTH_DISCORD_ID` et `AUTH_DISCORD_SECRET` dans `.env`, et le redirect `http://localhost:3000/api/auth/callback/discord` de l'étape 3.4. Le site lit le `.env` de la racine (chargé par `apps/web/next.config.ts`).
 
-- http://localhost:3000/app renvoie vers `/connexion`. « Se connecter avec Discord » ouvre la page d'autorisation de Discord, puis revient sur `/app` avec ton nom et ton avatar dans l'en-tête.
+- http://localhost:3000/app renvoie vers `/connexion`. « Se connecter avec Discord » ouvre la page d'autorisation de Discord, puis revient sur `/app/campaigns` avec ton nom et ton avatar dans l'en-tête.
 - Dans `pnpm db:studio`, un `User` avec ton `discordId`. Une nouvelle connexion met à jour son nom et son avatar, sans créer de doublon.
 - « Se déconnecter » ramène sur l'accueil. `/app` renvoie de nouveau vers `/connexion`.
 - Si Discord affiche « redirect_uri invalide », le redirect de l'étape 3.4 manque ou n'a pas été enregistré (**Save Changes**).
@@ -171,13 +171,15 @@ Ctrl+C affiche `[bot] SIGINT reçu, arrêt en cours…` : le bot se déconnecte 
 pnpm test            # tests unitaires (sans BDD)
 pnpm test:int        # tests d'intégration, sur microbeta_test (vidée à chaque run)
 pnpm --filter @microbeta/web exec playwright install chromium   # une seule fois (Linux : ajouter --with-deps)
-pnpm test:e2e        # tests de bout en bout du site (Playwright, lance next dev tout seul)
+pnpm test:e2e        # tests de bout en bout du site (Playwright, lance next dev sur le port 3100)
 pnpm lint
 pnpm format:check
 pnpm typecheck
 ```
 
 La CI lance exactement ces commandes sur chaque PR.
+
+**Tests E2E et base de données** : Postgres doit tourner, et `pnpm test:int` doit avoir été lancé au moins une fois (il applique les migrations sur `microbeta_test`). Le serveur E2E utilise `TEST_DATABASE_URL` et son propre `AUTH_SECRET` : les tests créent un porteur dans la base de test et posent un cookie de session signé (fixture `owner` de `apps/web/e2e/support/fixtures.ts`), sans passer par Discord. Il tourne sur le port **3100** pour ne jamais réutiliser ton `pnpm dev` sur 3000 (autre base, autre secret).
 
 ## 8. Problèmes courants
 
@@ -186,4 +188,5 @@ La CI lance exactement ces commandes sur chaque PR.
 - **`Variables d'environnement manquantes : DATABASE_URL`** : le fichier `.env` n'existe pas à la racine. Refais `cp .env.example .env`.
 - **`pnpm` introuvable dans Git Bash** (Windows) : utilise PowerShell, ou `cmd //c "pnpm <commande>"`.
 - **`pnpm test:e2e` : `Executable doesn't exist`** : Chromium n'est pas installé, lance la commande `playwright install chromium` de l'étape 7.
-- **Le port 3000 est déjà pris** : `pnpm test:e2e` réutilise le serveur déjà lancé s'il répond. Pour un autre port : `E2E_PORT=3100 pnpm test:e2e` (PowerShell : `$env:E2E_PORT=3100; pnpm test:e2e`).
+- **Le port 3100 est déjà pris** : `pnpm test:e2e` réutilise le serveur déjà lancé sur ce port s'il répond. Pour un autre port : `E2E_PORT=3200 pnpm test:e2e` (PowerShell : `$env:E2E_PORT=3200; pnpm test:e2e`).
+- **`pnpm test:e2e` : « Les tests E2E ont besoin de TEST_DATABASE_URL »** : la variable manque dans `.env`, ou vise une base dont le nom ne contient pas « test ».
