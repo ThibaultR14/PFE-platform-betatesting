@@ -49,7 +49,7 @@ Composants métier à créer :
 
 - `StatusBadge` (fait, #1) : `<StatusBadge kind="tester" status={tester.status} />` ou `kind="assignment"`. Couleur, icône et libellé. Le texte du badge est plus foncé que le token (contraste AA en 12 px) ;
 - `QuestionEditor` ;
-- `MicroTestCard` (déplaçable) ;
+- `MicroTestCard` (fait, #7) : carte déplaçable du corpus (`apps/web/src/app/app/campaigns/[id]/corpus`). Glisser-déposer avec `@dnd-kit` : poignée dédiée (pas toute la carte), déplacement au clavier (Espace, flèches, Espace), annonces en français pour les lecteurs d'écran (`web.corpus.dnd`) ;
 - `RatingChart` ;
 - `ProgressMatrix` (testeurs × micro-tests) ;
 - `QuotaMeter`.

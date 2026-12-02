@@ -69,3 +69,16 @@ export {
   isInviteCode,
   type RandomBytes,
 } from "./invite-code";
+export {
+  MICROTEST_FIELDS,
+  MICROTEST_LIMITS,
+  parseMicroTestInput,
+  removalMode,
+  reorderedPositions,
+  type MicroTestField,
+  type MicroTestFieldErrors,
+  type MicroTestInput,
+  type MicroTestInputError,
+  type ParsedMicroTestInput,
+} from "./corpus";
+export { activeInOrder, type Ordered } from "./order";

@@ -16,6 +16,8 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   reporter: isCI ? [["list"], ["html", { open: "never" }]] : "list",
+  // En CI, le serveur vient d'être construit : ses premières réponses sont plus lentes.
+  expect: { timeout: isCI ? 10_000 : 5_000 },
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "on-first-retry",

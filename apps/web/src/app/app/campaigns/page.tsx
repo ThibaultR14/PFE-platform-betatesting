@@ -61,7 +61,9 @@ export default async function CampaignsPage() {
               {campaigns.map((campaign) => (
                 <tr key={campaign.id} data-testid="campaign-row">
                   <th scope="row" className="px-4 py-3 text-left font-medium">
-                    {campaign.name}
+                    <Link href={`/app/campaigns/${campaign.id}`} className="hover:underline">
+                      {campaign.name}
+                    </Link>
                   </th>
                   <td className="px-4 py-3">
                     <StatusBadge kind="campaign" status={campaign.status} />
