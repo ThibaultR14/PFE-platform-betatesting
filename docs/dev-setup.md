@@ -143,6 +143,15 @@ Suite du test précédent. Le micro-test n° 1 de la démo contient une note, un
 
 Autres commandes utiles : `pnpm db:studio` (parcourir la base dans le navigateur), `pnpm --filter @microbeta/web dev` (le site seul).
 
+### Tester la connexion porteur
+
+Il faut `AUTH_SECRET`, `AUTH_DISCORD_ID` et `AUTH_DISCORD_SECRET` dans `.env`, et le redirect `http://localhost:3000/api/auth/callback/discord` de l'étape 3.4. Le site lit le `.env` de la racine (chargé par `apps/web/next.config.ts`).
+
+- http://localhost:3000/app renvoie vers `/connexion`. « Se connecter avec Discord » ouvre la page d'autorisation de Discord, puis revient sur `/app` avec ton nom et ton avatar dans l'en-tête.
+- Dans `pnpm db:studio`, un `User` avec ton `discordId`. Une nouvelle connexion met à jour son nom et son avatar, sans créer de doublon.
+- « Se déconnecter » ramène sur l'accueil. `/app` renvoie de nouveau vers `/connexion`.
+- Si Discord affiche « redirect_uri invalide », le redirect de l'étape 3.4 manque ou n'a pas été enregistré (**Save Changes**).
+
 ### Lancer et arrêter le bot
 
 Postgres doit tourner (`docker compose up -d --wait`).

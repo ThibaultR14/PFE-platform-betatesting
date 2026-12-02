@@ -108,4 +108,33 @@ export const fr = {
       generic: "Oups, quelque chose s'est mal passé de mon côté. Réessaie dans quelques instants.",
     },
   },
+  // Site porteur : vouvoiement (docs/design.md).
+  web: {
+    home: {
+      cta: "Accéder à mon espace",
+    },
+    signIn: {
+      title: "Connexion",
+      intro:
+        "Connectez-vous avec votre compte Discord pour créer vos campagnes et suivre les réponses de vos testeurs.",
+      button: "Se connecter avec Discord",
+      // Codes d'erreur renvoyés par Auth.js dans ?error=
+      errors: {
+        AccessDenied: "Vous avez refusé l'accès à Discord. Réessayez pour vous connecter.",
+        Configuration:
+          "La connexion avec Discord est mal configurée. Réessayez plus tard ou contactez-nous.",
+        generic: "La connexion a échoué. Réessayez.",
+      },
+    },
+    header: {
+      nav: "Navigation principale",
+      campaigns: "Mes campagnes",
+      avatarAlt: "Avatar de {name}",
+      signOut: "Se déconnecter",
+    },
+    campaigns: {
+      title: "Mes campagnes",
+      empty: "Vous n'avez pas encore de campagne.",
+    },
+  },
 } as const;
