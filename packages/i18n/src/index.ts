@@ -26,3 +26,10 @@ export function t(key: MessageKey, params: Record<string, string | number> = {})
 }
 
 export { fr };
+export {
+  BANK_CATEGORIES,
+  QUESTION_BANK,
+  bankQuestion,
+  type BankCategory,
+  type BankQuestion,
+} from "./question-bank";

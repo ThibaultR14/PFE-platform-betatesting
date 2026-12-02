@@ -2,6 +2,24 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-02 - Éditeur de questions : limites du bot, versions, type verrouillé, banque dans le code
+
+- Contexte : issue #8. Le porteur crée et modifie les questions des 5 types, y compris dans un micro-test déjà envoyé. Le bot affiche les questions avec des boutons et des menus Discord, et refuse un clic dont la version ne correspond plus (#25).
+- Décision :
+  - **validation dans `core.parseQuestionInput`** avec les limites d'affichage du bot, pour que rien ne soit tronqué dans Discord : énoncé 500 caractères, **SINGLE et MULTI de 2 à 25 choix** (menu Discord), 80 caractères par choix (libellé de bouton), sans doublon (casse ignorée). Choix vides ignorés, `options` à `NULL` pour les autres types ;
+  - **version** (`core.nextQuestionVersion`) : +1 à chaque modification effective (type, énoncé, choix et leur ordre, obligatoire) **si le micro-test a déjà été envoyé** à au moins un testeur ; inchangée sinon, ou si rien ne change ;
+  - **type verrouillé dès qu'une question a des réponses** : sinon les statistiques (#14) mélangeraient des notes et des textes. Pour changer de type : supprimer (archivage) puis recréer ;
+  - supprimer **archive** une question qui a des réponses (la FK `Answer → Question` l'impose), l'efface sinon. Verrou `FOR UPDATE` sur la question avant le comptage, comme pour les micro-tests ;
+  - **banque de questions types dans le code** : `packages/i18n/src/question-bank.ts` (textes français), validée par un test avec `parseQuestionInput`. La table `QuestionTemplate` n'est plus lue (le seed de démo la remplit toujours) : à retirer dans une PR de schéma, ou à réutiliser si l'admin doit un jour éditer la banque. Une question insérée est une copie ;
+  - NPS de la banque en **choix unique de 0 à 10** (11 choix, donc un menu dans Discord) : le type RATING ne va que de 1 à 5 ;
+  - glisser-déposer et confirmation de suppression mis en commun (`components/sortable-list.tsx`, `components/remove-dialog.tsx`) pour le corpus et les questions ; annonces lecteur d'écran dans `web.ui.dnd` ;
+  - délai des assertions E2E porté à 10 s partout : premières réponses lentes juste après un build (CI) ou pendant que `next dev` compile une route (local).
+- Pour la piste bot : les limites de `core.QUESTION_LIMITS` reprennent `PROMPT_MAX` et `OPTION_MAX` de `apps/bot/src/microtest/message.ts`. Le bot pourrait importer celles de `core` pour qu'elles ne divergent pas.
+- Alternatives écartées :
+  - la banque en BDD avec un script de synchronisation à chaque déploiement : une étape de plus au déploiement, et des textes hors de `packages/i18n` ;
+  - incrémenter la version à chaque modification, même avant tout envoi : des numéros qui ne veulent rien dire pour le porteur ;
+  - autoriser le changement de type avec des réponses, en comptant sur `questionSnapshot` : chaque statistique devrait alors trier les réponses par type et version.
+
 ## 2026-12-02 - Éditeur de micro-tests : archivage, ordre, glisser-déposer accessible
 
 - Contexte : issue #7. Le porteur ajoute, modifie, supprime et réordonne les micro-tests d'une campagne, y compris pendant qu'elle tourne. Le bot envoie le premier micro-test actif sans assignment, par `position` (#24, #25).

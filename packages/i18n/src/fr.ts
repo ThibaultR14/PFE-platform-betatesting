@@ -113,6 +113,129 @@ export const fr = {
     // Textes des composants de base (src/components/ui).
     ui: {
       close: "Fermer",
+      // Annonces des listes réordonnables pour les lecteurs d'écran (@dnd-kit).
+      dnd: {
+        instructions:
+          "Pour déplacer un élément, appuyez sur Espace ou Entrée. Utilisez les flèches haut et bas pour changer sa place, puis Espace ou Entrée pour la valider, ou Échap pour annuler.",
+        start: "« {title} » saisi, à la place {position} sur {total}.",
+        over: "« {title} » déplacé à la place {position} sur {total}.",
+        end: "« {title} » posé à la place {position} sur {total}.",
+        cancel: "Déplacement annulé. « {title} » est revenu à la place {position}.",
+      },
+    },
+    // Types de question (enum QuestionType).
+    questionTypes: {
+      TEXT: "Texte libre",
+      RATING: "Note de 1 à 5",
+      SINGLE: "Choix unique",
+      MULTI: "Choix multiple",
+      YESNO: "Oui / Non",
+    },
+    // Page d'un micro-test : éditeur de questions.
+    questions: {
+      back: "Corpus",
+      title: "Questions",
+      intro:
+        "Les questions sont posées une par une, dans cet ordre. Visez 3 à 5 questions courtes : le testeur répond avec des boutons dans Discord.",
+      summary: {
+        none: "Aucune question pour l'instant.",
+        one: "1 question",
+        many: "{count} questions",
+      },
+      empty: "Ajoutez une question, ou insérez une question type depuis la banque.",
+      add: "Ajouter une question",
+      fromBank: "Insérer depuis la banque",
+      sentNotice:
+        "Ce micro-test a déjà été envoyé. Vos modifications ne s'appliquent qu'aux prochaines réponses : les réponses déjà reçues gardent la question telle qu'elle a été posée.",
+      card: {
+        position: "Q{position}",
+        optional: "Facultative",
+        answersOne: "1 réponse",
+        answersMany: "{count} réponses",
+        version: "Version {version}",
+        move: "Déplacer « {title} »",
+        edit: "Modifier",
+        editLabel: "Modifier « {title} »",
+        remove: "Supprimer",
+        removeLabel: "Supprimer « {title} »",
+      },
+      form: {
+        addTitle: "Nouvelle question",
+        editTitle: "Modifier la question",
+        description: "Choisissez le type de réponse attendu, puis rédigez la question.",
+        fields: {
+          type: { label: "Type de réponse" },
+          prompt: {
+            label: "Question",
+            hint: "Courte et précise, une seule chose à la fois. {max} caractères au plus.",
+          },
+          options: {
+            label: "Choix proposés",
+            hint: "De {min} à {max} choix, {optionMax} caractères chacun au plus.",
+            item: "Choix {position}",
+            add: "Ajouter un choix",
+            remove: "Retirer le choix {position}",
+          },
+          required: {
+            label: "Réponse obligatoire",
+            hint: "Sinon, le testeur peut passer la question.",
+          },
+        },
+        typeLocked: "Cette question a déjà des réponses : son type ne peut plus changer.",
+        submitAdd: "Ajouter la question",
+        submitEdit: "Enregistrer",
+        submitting: "Enregistrement…",
+        cancel: "Annuler",
+        errors: {
+          invalidType: "Choisissez un type de réponse.",
+          required: "Ce champ est obligatoire.",
+          tooLong: "{max} caractères au plus.",
+          tooFewOptions: "Proposez au moins {min} choix.",
+          tooManyOptions: "{max} choix au plus.",
+          optionTooLong: "Un choix fait plus de {optionMax} caractères.",
+          duplicateOptions: "Deux choix sont identiques.",
+          typeLocked: "Cette question a déjà des réponses : son type ne peut plus changer.",
+        },
+      },
+      remove: {
+        title: "Supprimer « {title} » ?",
+        deleteBody: "Cette question n'a encore aucune réponse : elle sera supprimée.",
+        archiveBody:
+          "Cette question a déjà des réponses. Elle sera archivée : elle ne sera plus posée, mais ses réponses restent dans les résultats.",
+        confirmDelete: "Supprimer",
+        confirmArchive: "Archiver",
+        cancel: "Annuler",
+      },
+      toasts: {
+        added: "Question ajoutée.",
+        saved: "Question enregistrée.",
+        inserted: "Question type ajoutée. Vous pouvez la modifier.",
+        deleted: "Question supprimée.",
+        archived: "Question archivée.",
+        reorderFailed:
+          "L'ordre n'a pas pu être enregistré : les questions ont changé entre-temps. La page a été rechargée.",
+        notFound: "Cette question n'existe plus. La page a été rechargée.",
+      },
+      archived: {
+        title: "Questions archivées",
+        hint: "Elles ne sont plus posées. Leurs réponses restent dans les résultats.",
+      },
+    },
+    // Fenêtre « Insérer depuis la banque ».
+    questionBank: {
+      title: "Banque de questions types",
+      description:
+        "Une question insérée est ajoutée à la fin du micro-test. C'est une copie : vous pouvez la modifier.",
+      insert: "Insérer",
+      insertLabel: "Insérer « {prompt} »",
+      categories: {
+        ease: "Facilité",
+        satisfaction: "Satisfaction",
+        recommendation: "Recommandation",
+        understanding: "Compréhension",
+        feedback: "Retours libres",
+        context: "Contexte",
+      },
     },
     // Libellés des statuts (StatusBadge). Clés = valeurs des enums Prisma.
     status: {
@@ -310,15 +433,6 @@ export const fr = {
         title: "Micro-tests archivés",
         hint: "Ils ne sont plus envoyés. Les réponses déjà reçues restent dans les résultats.",
         item: "Archivé le {date}",
-      },
-      // Annonces du glisser-déposer pour les lecteurs d'écran (@dnd-kit).
-      dnd: {
-        instructions:
-          "Pour déplacer un micro-test, appuyez sur Espace ou Entrée. Utilisez les flèches haut et bas pour changer sa place, puis Espace ou Entrée pour la valider, ou Échap pour annuler.",
-        start: "« {title} » saisi, à la place {position} sur {total}.",
-        over: "« {title} » déplacé à la place {position} sur {total}.",
-        end: "« {title} » posé à la place {position} sur {total}.",
-        cancel: "Déplacement annulé. « {title} » est revenu à la place {position}.",
       },
     },
     campaignForm: {
