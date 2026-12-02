@@ -1,13 +1,17 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_AUTH_SECRET, e2eDatabaseUrl } from "./e2e/support/env";
 
 // Tests de bout en bout du site (e2e/*.spec.ts). Lancer avec `pnpm test:e2e` depuis la racine.
-// En local : `next dev` (un serveur déjà lancé sur le port est réutilisé).
+// Postgres doit tourner : le serveur E2E utilise TEST_DATABASE_URL (migrée par `pnpm test:int`).
+// En local : `next dev` sur le port 3100, pour ne pas réutiliser un `pnpm dev` lancé sur 3000
+// (autre base, autre secret). Un serveur déjà lancé sur 3100 est réutilisé.
 // En CI : `next build` puis `next start`, pour tester ce qui sera déployé.
-const PORT = Number(process.env.E2E_PORT ?? 3000);
+const PORT = Number(process.env.E2E_PORT ?? 3100);
 const isCI = Boolean(process.env.CI);
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: "support/**",
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
@@ -22,10 +26,13 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !isCI,
     timeout: 180_000,
-    // Auth.js refuse de démarrer sans secret. En CI (pas de .env), on lui en donne un de test.
-    // AUTH_TRUST_HOST : `next start` sur localhost, sans AUTH_URL.
+    // Ces variables passent avant le .env de la racine (next.config ne les écrase pas) :
+    // base de test, secret connu des tests (cookies de session signés par la fixture `owner`),
+    // AUTH_URL sur le port E2E (Auth.js construit ses redirections à partir de cette URL).
     env: {
-      AUTH_SECRET: process.env.AUTH_SECRET || "e2e-secret-ne-pas-utiliser-en-production",
+      DATABASE_URL: e2eDatabaseUrl(),
+      AUTH_SECRET: E2E_AUTH_SECRET,
+      AUTH_URL: `http://localhost:${PORT}`,
       AUTH_TRUST_HOST: "true",
     },
   },

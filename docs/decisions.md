@@ -2,6 +2,23 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-02 - Campagnes : validation dans core, code d'invitation, E2E connectés
+
+- Contexte : issue #6. Le porteur crée une campagne en brouillon ; il faut un `inviteCode` unique (lien `/join/[inviteCode]`, #12) et des erreurs de validation par champ.
+- Décision :
+  - **validation dans `packages/core`** (`parseCampaignInput`, Zod) : codes d'erreur par champ (`required`, `tooShort`, `tooLong`, `invalidUrl`, `invalidDate`, `pastDate`), traduits par le site, comme `parseAnswer` ;
+  - limites : nom 100 caractères, description 20 à 5 000 (elle sert à la génération IA), lien `http(s)` avec un nom de domaine, message d'accueil 1 000 (il entre dans un message Discord) ;
+  - **date limite = fin du jour choisi à Paris** (23:59:59 `Europe/Paris`, heure d'été comprise), stockée en UTC. Aujourd'hui est accepté, une date passée non ;
+  - **`inviteCode`** : `XXXX-XXXX` sur 30 symboles sans caractères ambigus (ni 0/O, 1/I/L, U), tirage cryptographique sans biais du modulo. La contrainte unique de la BDD tranche : en cas de collision, un nouveau code est tiré (5 essais) ;
+  - le formulaire n'utilise pas la validation du navigateur (`noValidate`) : une seule source de règles et de messages, celle du serveur ;
+  - routes `/app/campaigns` et `/app/campaigns/new` ; `/app` redirige vers la liste ;
+  - **tests E2E connectés** : le serveur E2E tourne sur `TEST_DATABASE_URL` avec un `AUTH_SECRET` connu des tests. La fixture `owner` crée un `User` et pose un cookie de session signé par `encode` d'Auth.js. Le port E2E par défaut passe à 3100, et le serveur E2E reçoit son propre `AUTH_URL` (Auth.js construit ses redirections à partir de cette variable).
+- Alternatives écartées :
+  - un code dérivé de l'id ou du nom de la campagne : devinable, alors que le lien d'invitation donne accès à la campagne ;
+  - vérifier l'unicité par une lecture avant l'insertion : deux créations simultanées passeraient toutes les deux ;
+  - simuler la connexion Discord dans les E2E (faux serveur OAuth) : beaucoup plus lourd, pour tester du code d'Auth.js plutôt que le nôtre ;
+  - garder le port 3000 pour les E2E : ils réutilisaient le `pnpm dev` du développeur, branché sur la base de dev avec un autre secret.
+
 ## 2026-12-02 - Design system : shadcn/ui (Radix), palette par défaut, pas de mode sombre
 
 - Contexte : issue #1. `docs/design.md` proposait des valeurs « à valider », avec quatre TODO (direction visuelle, nom et logo, bot, mode sombre).

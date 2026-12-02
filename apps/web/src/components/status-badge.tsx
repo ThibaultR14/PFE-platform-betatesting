@@ -1,11 +1,13 @@
 import {
   BanIcon,
   CheckIcon,
+  FlagIcon,
   ClockIcon,
   Loader2Icon,
   MailIcon,
   MoonIcon,
   PauseIcon,
+  PencilIcon,
   PlayIcon,
   SendIcon,
   SkipForwardIcon,
@@ -27,6 +29,8 @@ const ICONS: Record<StatusIcon, LucideIcon> = {
   loader: Loader2Icon,
   check: CheckIcon,
   skip: SkipForwardIcon,
+  pencil: PencilIcon,
+  flag: FlagIcon,
 };
 
 // Fond teinté avec le token, texte plus foncé que le token pour un contraste AA sur 12 px.
@@ -38,7 +42,7 @@ const TONES: Record<StatusTone, string> = {
   neutral: "bg-neutral/15 text-slate-600 border-neutral/30",
 };
 
-/** Badge de statut testeur ou assignment : couleur, icône et libellé. */
+/** Badge de statut testeur, assignment ou campagne : couleur, icône et libellé. */
 export function StatusBadge({ className, ...props }: StatusBadgeProps & { className?: string }) {
   const { label, tone, icon } = statusDisplay(props);
   const Icon = ICONS[icon];

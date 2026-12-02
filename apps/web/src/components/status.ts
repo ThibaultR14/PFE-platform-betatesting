@@ -1,8 +1,8 @@
-import type { AssignmentStatus, TesterStatus } from "@microbeta/db";
+import type { AssignmentStatus, CampaignStatus, TesterStatus } from "@microbeta/db";
 import { t } from "@microbeta/i18n";
 
 /*
- * Affichage des statuts testeur et assignment : un ton (couleur) et une icône en plus du libellé,
+ * Affichage des statuts testeur, assignment et campagne : un ton (couleur) et une icône en plus du libellé,
  * jamais la couleur seule (docs/design.md). Imports de type seulement depuis @microbeta/db :
  * ce fichier est aussi chargé côté navigateur, sans le client Prisma.
  */
@@ -20,7 +20,9 @@ export type StatusIcon =
   | "send"
   | "loader"
   | "check"
-  | "skip";
+  | "skip"
+  | "pencil"
+  | "flag";
 
 export interface StatusDisplay {
   label: string;
@@ -29,7 +31,9 @@ export interface StatusDisplay {
 }
 
 export type StatusBadgeProps =
-  { kind: "tester"; status: TesterStatus } | { kind: "assignment"; status: AssignmentStatus };
+  | { kind: "tester"; status: TesterStatus }
+  | { kind: "assignment"; status: AssignmentStatus }
+  | { kind: "campaign"; status: CampaignStatus };
 
 const TESTER: Record<TesterStatus, Omit<StatusDisplay, "label">> = {
   INVITED: { tone: "info", icon: "mail" },
@@ -48,13 +52,24 @@ const ASSIGNMENT: Record<AssignmentStatus, Omit<StatusDisplay, "label">> = {
   SKIPPED: { tone: "neutral", icon: "skip" },
 };
 
+const CAMPAIGN: Record<CampaignStatus, Omit<StatusDisplay, "label">> = {
+  DRAFT: { tone: "neutral", icon: "pencil" },
+  ACTIVE: { tone: "success", icon: "play" },
+  PAUSED: { tone: "warning", icon: "pause" },
+  DONE: { tone: "neutral", icon: "flag" },
+};
+
 export const TESTER_STATUSES = Object.keys(TESTER) as TesterStatus[];
 export const ASSIGNMENT_STATUSES = Object.keys(ASSIGNMENT) as AssignmentStatus[];
+export const CAMPAIGN_STATUSES = Object.keys(CAMPAIGN) as CampaignStatus[];
 
-/** Libellé, ton et icône d'un statut testeur ou assignment. */
+/** Libellé, ton et icône d'un statut testeur, assignment ou campagne. */
 export function statusDisplay(props: StatusBadgeProps): StatusDisplay {
   if (props.kind === "tester") {
     return { ...TESTER[props.status], label: t(`web.status.tester.${props.status}`) };
   }
-  return { ...ASSIGNMENT[props.status], label: t(`web.status.assignment.${props.status}`) };
+  if (props.kind === "assignment") {
+    return { ...ASSIGNMENT[props.status], label: t(`web.status.assignment.${props.status}`) };
+  }
+  return { ...CAMPAIGN[props.status], label: t(`web.status.campaign.${props.status}`) };
 }

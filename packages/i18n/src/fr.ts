@@ -131,6 +131,12 @@ export const fr = {
         COMPLETED: "Terminé",
         SKIPPED: "Ignoré",
       },
+      campaign: {
+        DRAFT: "Brouillon",
+        ACTIVE: "En cours",
+        PAUSED: "En pause",
+        DONE: "Terminée",
+      },
     },
     home: {
       cta: "Accéder à mon espace",
@@ -205,7 +211,55 @@ export const fr = {
     },
     campaigns: {
       title: "Mes campagnes",
+      new: "Nouvelle campagne",
       empty: "Vous n'avez pas encore de campagne.",
+      emptyHint:
+        "Créez votre première campagne : décrivez votre produit, puis préparez les micro-tests à envoyer à vos testeurs.",
+      columns: {
+        name: "Campagne",
+        status: "Statut",
+        testers: "Testeurs",
+        deadline: "Date limite",
+        createdAt: "Créée le",
+      },
+      noDeadline: "Aucune",
+    },
+    campaignForm: {
+      title: "Nouvelle campagne",
+      intro:
+        "Décrivez votre produit. Vous préparerez ensuite les micro-tests, puis vous inviterez vos testeurs. La campagne reste en brouillon tant que vous ne la lancez pas.",
+      optional: "facultatif",
+      fields: {
+        name: { label: "Nom de la campagne", hint: "Visible par vos testeurs." },
+        productDescription: {
+          label: "Description du produit",
+          hint: "Ce que fait votre produit et pour qui. Elle sert aussi à générer le plan de test avec l'IA.",
+        },
+        productUrl: {
+          label: "Lien du produit",
+          hint: "Site, page de téléchargement ou maquette à tester.",
+        },
+        deadline: {
+          label: "Date limite",
+          hint: "Aucun micro-test n'est envoyé après ce jour (heure de Paris).",
+        },
+        welcomeMessage: {
+          label: "Message d'accueil",
+          hint: "Ajouté au premier message que le bot envoie à chaque testeur.",
+        },
+      },
+      submit: "Créer la campagne",
+      submitting: "Création…",
+      cancel: "Annuler",
+      errorSummary: "Certains champs sont à corriger.",
+      errors: {
+        required: "Ce champ est obligatoire.",
+        tooShort: "Au moins {min} caractères.",
+        tooLong: "{max} caractères au plus.",
+        invalidUrl: "Saisissez une adresse complète, qui commence par https://",
+        invalidDate: "Cette date n'est pas valide.",
+        pastDate: "Choisissez aujourd'hui ou une date à venir.",
+      },
     },
   },
 } as const;
