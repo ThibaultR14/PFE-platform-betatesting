@@ -1,7 +1,14 @@
-import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import { t } from "@microbeta/i18n";
+import type { Metadata } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
+import type { ReactNode } from "react";
+import { Toaster } from "@/components/ui/sonner";
+import { cn } from "@/lib/utils";
 import "./globals.css";
+
+// Polices de docs/design.md, servies par Next (pas d'appel à Google côté navigateur).
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono" });
 
 export const metadata: Metadata = {
   title: t("app.name"),
@@ -10,8 +17,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr">
-      <body className="min-h-screen bg-white font-sans text-slate-900 antialiased">{children}</body>
+    <html lang="fr" className={cn(inter.variable, jetbrainsMono.variable)}>
+      <body className="min-h-screen">
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }

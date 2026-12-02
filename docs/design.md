@@ -1,6 +1,6 @@
 # Design system
 
-> La direction visuelle n'est pas encore choisie. Elle sera tranchée dans l'issue « Design system ». Valeurs proposées par défaut, à valider.
+> Appliqué depuis l'issue #1 : tokens dans `apps/web/src/app/globals.css`, composants dans `apps/web/src/components`, vitrine sur **`/design`**. Le nom, le logo et la direction visuelle définitive restent à confirmer dans #49.
 
 ## Principes
 
@@ -8,7 +8,7 @@
 - **Dense mais aéré** : le tableau de bord contient beaucoup de données, donc une hiérarchie typographique nette.
 - **Mobile d'abord pour les pages testeur** (page web de secours), bureau d'abord pour le porteur.
 
-## Palette (TODO : valider)
+## Palette
 
 | Rôle                          | Token                | Valeur proposée              |
 | ----------------------------- | -------------------- | ---------------------------- |
@@ -21,13 +21,15 @@
 | Succès (complété)             | `--success`          | `#16A34A`                    |
 | Alerte (en retard)            | `--warning`          | `#D97706`                    |
 | Danger (inactif, injoignable) | `--destructive`      | `#DC2626`                    |
-| Neutre (désinscrit)           | `--muted`            | `#94A3B8`                    |
+| Neutre (désinscrit)           | `--neutral`          | `#94A3B8`                    |
+
+Fonds discrets de shadcn/ui (`--secondary`, `--muted`, `--accent`) : `#F1F5F9`. Bordures (`--border`, `--input`) : `#E2E8F0`. Focus (`--ring`) : la couleur primaire. **Pas de mode sombre dans le MVP** : les valeurs sombres ci-dessus ne sont pas appliquées.
 
 Les statuts testeur ont toujours une couleur **et** une icône ou un libellé, jamais la couleur seule (accessibilité).
 
-## Typographie (TODO : valider)
+## Typographie
 
-- Police : **Inter** (UI), **JetBrains Mono** (codes d'invitation, identifiants).
+- Police : **Inter** (UI), **JetBrains Mono** (codes d'invitation, identifiants), servies par `next/font` (classes `font-sans`, `font-mono`).
 - Échelle : 12 / 14 (corps) / 16 / 20 / 24 / 30 px. Interlignage de 1,5 pour le corps.
 - Graisses : 400 corps, 500 libellés, 600 titres.
 
@@ -39,11 +41,13 @@ Les statuts testeur ont toujours une couleur **et** une icône ou un libellé, j
 
 ## Composants de base (shadcn/ui)
 
-Button, Input, Textarea, Select, Checkbox, Dialog, DropdownMenu, Tabs, Table, Badge (statuts), Card, Toast, Skeleton, Progress, Tooltip.
+Installés (#1) : Button, Input, Textarea, Label, Card, Badge, Dialog, Toast (Sonner). Toast se dit **Sonner** dans shadcn/ui : `toast.success(…)` depuis un composant client, le `<Toaster />` est dans le layout racine.
+
+À ajouter au besoin (`pnpm dlx shadcn@latest add <nom>` dans `apps/web`, puis remplacer tout texte anglais par une clé i18n) : Select, Checkbox, Dialog, DropdownMenu, Tabs, Table, Badge (statuts), Card, Toast, Skeleton, Progress, Tooltip.
 
 Composants métier à créer :
 
-- `StatusBadge` (statut testeur ou assignment) ;
+- `StatusBadge` (fait, #1) : `<StatusBadge kind="tester" status={tester.status} />` ou `kind="assignment"`. Couleur, icône et libellé. Le texte du badge est plus foncé que le token (contraste AA en 12 px) ;
 - `QuestionEditor` ;
 - `MicroTestCard` (déplaçable) ;
 - `RatingChart` ;
@@ -64,7 +68,6 @@ Recharts, avec la palette ci-dessus. Notes de 1 à 5 en barres horizontales, cho
 
 ## TODO
 
-- [ ] Choisir la direction visuelle (moodboard, ou une ou deux références)
-- [ ] Nom et logo du produit
-- [ ] Avatar et nom du bot Discord
-- [ ] Mode sombre dans le MVP : oui ou non ?
+Suivi dans #49 : nom et logo du produit, nom et avatar du bot Discord, confirmation de la direction visuelle.
+
+Tranché dans #1 : palette par défaut ci-dessus appliquée ; pas de mode sombre dans le MVP.

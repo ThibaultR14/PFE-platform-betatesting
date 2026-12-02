@@ -110,8 +110,79 @@ export const fr = {
   },
   // Site porteur : vouvoiement (docs/design.md).
   web: {
+    // Textes des composants de base (src/components/ui).
+    ui: {
+      close: "Fermer",
+    },
+    // Libellés des statuts (StatusBadge). Clés = valeurs des enums Prisma.
+    status: {
+      tester: {
+        INVITED: "Invité",
+        ACTIVE: "Actif",
+        PAUSED: "En pause",
+        INACTIVE: "Inactif",
+        UNREACHABLE: "Injoignable",
+        OPTED_OUT: "Désinscrit",
+      },
+      assignment: {
+        SCHEDULED: "Planifié",
+        SENT: "Envoyé",
+        IN_PROGRESS: "En cours",
+        COMPLETED: "Terminé",
+        SKIPPED: "Ignoré",
+      },
+    },
     home: {
       cta: "Accéder à mon espace",
+    },
+    // Page /design : vitrine des composants (outil interne de l'équipe).
+    design: {
+      title: "Design system",
+      intro: "Tous les composants de base et leurs variantes. Référence : docs/design.md.",
+      sections: {
+        colors: "Couleurs",
+        typography: "Typographie",
+        buttons: "Boutons",
+        fields: "Champs",
+        cards: "Cartes",
+        badges: "Badges",
+        testerStatus: "Statuts testeur",
+        assignmentStatus: "Statuts des micro-tests envoyés",
+        dialog: "Fenêtre de dialogue",
+        toast: "Notifications",
+      },
+      sample: {
+        heading: "Lancer la campagne",
+        body: "Le corps de texte fait 14 px, avec un interlignage de 1,5.",
+        small: "Texte secondaire, 12 px.",
+        code: "Code d'invitation : MB-7Q4K-2XZ",
+        button: "Générer le corpus",
+        secondary: "Annuler",
+        outline: "Exporter en CSV",
+        ghost: "Voir plus",
+        destructive: "Supprimer le testeur",
+        link: "Voir la campagne",
+        disabled: "Indisponible",
+        label: "Nom de la campagne",
+        placeholder: "Appli de covoiturage",
+        textareaLabel: "Description du produit",
+        textareaPlaceholder: "Décrivez votre produit en quelques phrases…",
+        invalidLabel: "Lien du produit",
+        invalidHint: "Saisissez une adresse qui commence par https://",
+        cardTitle: "Appli de covoiturage",
+        cardDescription: "12 testeurs · 3 micro-tests",
+        cardBody: "Taux de complétion : 68 %. Prochain envoi dans 2 jours.",
+        badge: "Nouveau",
+        dialogOpen: "Supprimer un testeur",
+        dialogTitle: "Supprimer les données d'Alice ?",
+        dialogBody:
+          "Ses réponses et son historique seront supprimés définitivement. Cette action est irréversible.",
+        dialogConfirm: "Supprimer",
+        toastSuccess: "Afficher un succès",
+        toastSuccessMessage: "Campagne lancée.",
+        toastError: "Afficher une erreur",
+        toastErrorMessage: "Le testeur a fermé ses MP. On lui a envoyé le lien par email.",
+      },
     },
     signIn: {
       title: "Connexion",

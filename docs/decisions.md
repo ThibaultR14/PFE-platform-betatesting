@@ -2,6 +2,24 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-02 - Design system : shadcn/ui (Radix), palette par défaut, pas de mode sombre
+
+- Contexte : issue #1. `docs/design.md` proposait des valeurs « à valider », avec quatre TODO (direction visuelle, nom et logo, bot, mode sombre).
+- Décision :
+  - shadcn/ui 4 avec la base **Radix**, Tailwind v4. Les tokens de `design.md` sont des variables CSS dans `apps/web/src/app/globals.css`, utilisables en classes Tailwind (`bg-primary`, `text-muted-foreground`, `bg-success/10`) ;
+  - la palette indigo proposée est **appliquée telle quelle** ; elle reste ajustable dans #49 sans toucher aux composants ;
+  - **pas de mode sombre dans le MVP** : une seule palette à tester, et aucun porteur ne l'a demandé ;
+  - `--muted` garde son sens shadcn (fond discret) ; le gris « désinscrit » s'appelle `--neutral` ;
+  - Toast = **Sonner** (c'est ce que shadcn/ui fournit désormais) ;
+  - `StatusBadge` affiche couleur, icône et libellé ; la correspondance statut → affichage est une fonction pure testée ;
+  - le code généré par shadcn est relu : textes anglais passés par l'i18n, import `cn` corrigé (le CLI importait un paquet npm `cn` sans rapport), thème clair fixe ;
+  - la page `/design` est publique : elle ne montre que des exemples, et sert de référence à l'équipe ;
+  - nom du produit, logo, nom et avatar du bot, confirmation de la direction visuelle : issue #49.
+- Alternatives écartées :
+  - la base Base UI (défaut du CLI) : moins d'exemples et de composants tiers que Radix pour l'instant ;
+  - un mode sombre dès le MVP : deux fois plus de vérifications de contraste pour les graphiques et les statuts ;
+  - garder la couleur du token pour le texte des badges : `#16A34A` sur fond clair est sous le contraste AA en 12 px.
+
 ## 2026-12-02 - Connexion porteur : Auth.js v5 en sessions JWT, sans adapter Prisma
 
 - Contexte : issue #5. L'issue prévoyait l'adapter Prisma, et la décision du 2026-11-24 laissait ouverte la question des tables Auth.js. Notre `User` (`discordId`, `avatarUrl`) n'a pas le format attendu par l'adapter (`emailVerified`, `image`, tables `Account`, `Session`, `VerificationToken`).
