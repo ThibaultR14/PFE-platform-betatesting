@@ -11,14 +11,11 @@ export default async function OwnerHomePage() {
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{t("web.campaigns.title")}</h1>
       {campaigns.length === 0 ? (
-        <p className="text-slate-500">{t("web.campaigns.empty")}</p>
+        <p className="text-muted-foreground">{t("web.campaigns.empty")}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {campaigns.map((campaign) => (
-            <li
-              key={campaign.id}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm"
-            >
+            <li key={campaign.id} className="rounded-lg border bg-card px-4 py-3 shadow-sm">
               {campaign.name}
             </li>
           ))}
