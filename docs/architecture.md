@@ -93,7 +93,8 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 
 - Les boutons de base répondent tout seuls, à partir des données de la campagne (deadline, progression…).
 - « Question au porteur » ouvre une fenêtre de saisie qui crée un `TesterQuestion` `OPEN`, visible dans l'inbox du site.
-- Quand le porteur répond, une tâche `reply` part et le bot envoie la réponse en message privé.
+- Boîte de réception `/app/inbox` (compteur des questions en attente dans l'en-tête), filtrable par campagne et par état. Toutes les requêtes filtrent sur `tester.campaign.ownerId`.
+- Quand le porteur répond, `replyToQuestion` (`apps/web/src/server/inbox.ts`) fait passer la question en `ANSWERED` par une mise à jour **conditionnelle** (`status = OPEN`) ; seule la requête qui a réussi ce passage envoie la tâche `reply` (un double envoi n'en crée qu'une). Si la tâche ne part pas, la question repasse en `OPEN`. Le bot envoie ensuite la réponse en message privé (#28), sauf à un testeur désinscrit.
 
 ### 5. Paiement
 
