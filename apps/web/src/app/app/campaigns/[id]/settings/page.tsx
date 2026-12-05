@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getOwnerCampaign } from "@/server/campaigns";
 import { requireOwner } from "@/server/session";
+import { InviteLink } from "./invite-link";
 import { RhythmForm } from "./rhythm-form";
 
 export const metadata: Metadata = {
@@ -17,25 +18,39 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
   const campaign = await getOwnerCampaign(owner.id, id);
   if (!campaign) notFound();
   const editable = isCampaignEditable(campaign.status);
+  const webUrl = process.env.PUBLIC_WEB_URL || process.env.AUTH_URL || "";
+  const inviteUrl = `${webUrl.replace(/\/$/, "")}/join/${campaign.inviteCode}`;
 
   return (
-    <section className="flex max-w-3xl flex-col gap-6" aria-labelledby="settings-title">
-      <div className="flex flex-col gap-1">
-        <h2 id="settings-title" className="text-xl font-semibold">
-          {t("web.settings.title")}
+    <div className="flex max-w-3xl flex-col gap-10">
+      <section className="flex flex-col gap-3" aria-labelledby="invite-title">
+        <h2 id="invite-title" className="text-xl font-semibold">
+          {t("web.settings.invite.title")}
         </h2>
-        <p className="max-w-prose text-sm text-muted-foreground">{t("web.settings.intro")}</p>
-      </div>
-      {editable ? null : <p className="text-sm">{t("web.settings.notEditable")}</p>}
-      <RhythmForm
-        campaignId={id}
-        disabled={!editable}
-        initial={{
-          cadenceHours: campaign.cadenceHours,
-          reminder1Hours: campaign.reminder1Hours,
-          reminder2Hours: campaign.reminder2Hours,
-        }}
-      />
-    </section>
+        <p className="max-w-prose text-sm text-muted-foreground">{t("web.settings.invite.hint")}</p>
+        <InviteLink url={inviteUrl} />
+        {campaign.status === "ACTIVE" ? null : (
+          <p className="text-sm text-muted-foreground">{t("web.settings.invite.notActive")}</p>
+        )}
+      </section>
+      <section className="flex flex-col gap-6" aria-labelledby="settings-title">
+        <div className="flex flex-col gap-1">
+          <h2 id="settings-title" className="text-xl font-semibold">
+            {t("web.settings.title")}
+          </h2>
+          <p className="max-w-prose text-sm text-muted-foreground">{t("web.settings.intro")}</p>
+        </div>
+        {editable ? null : <p className="text-sm">{t("web.settings.notEditable")}</p>}
+        <RhythmForm
+          campaignId={id}
+          disabled={!editable}
+          initial={{
+            cadenceHours: campaign.cadenceHours,
+            reminder1Hours: campaign.reminder1Hours,
+            reminder2Hours: campaign.reminder2Hours,
+          }}
+        />
+      </section>
+    </div>
   );
 }

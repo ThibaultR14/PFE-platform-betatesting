@@ -7,7 +7,7 @@ export {
   type JobName,
   type JobPayload,
 } from "./definitions";
-export { PgBoss, createBoss, ensureQueues, startBoss } from "./boss";
+export { PgBoss, createBoss, createSenderBoss, ensureQueues, startBoss } from "./boss";
 export { enqueue, type EnqueueOptions, type JobSender } from "./enqueue";
 export {
   registerWorkers,

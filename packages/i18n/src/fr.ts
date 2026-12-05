@@ -458,6 +458,95 @@ export const fr = {
         notFound: "Cette campagne n'existe plus.",
       },
     },
+    // Lien d'invitation testeur /join/<code> (W8). Vouvoiement, comme le reste du site.
+    join: {
+      title: "Invitation à tester « {campaign} »",
+      by: "Proposé par {owner}",
+      product: "Voir le produit",
+      duration: {
+        none: "Les micro-tests sont en cours de préparation.",
+        one: "1 micro-test d'environ {minutes} min.",
+        many: "{count} micro-tests d'environ {minutes} min chacun, envoyés un par un.",
+      },
+      deadline: "Jusqu'au {date}.",
+      how: {
+        title: "Comment ça marche",
+        steps: {
+          step1: "Vous vous connectez avec Discord : c'est là que vous recevrez les micro-tests.",
+          step2:
+            "Vous rejoignez le serveur Discord de la plateforme, pour que le bot puisse vous écrire en message privé.",
+          step3:
+            "Le bot vous envoie un message de bienvenue. Rien ne part avant que vous cliquiez sur « J'accepte de participer ».",
+          step4: "Vous pouvez faire une pause ou arrêter à tout moment avec /pause ou /stop.",
+        },
+      },
+      connect: "Continuer avec Discord",
+      connectHint:
+        "Discord vous demandera l'accès à votre identité et l'ajout au serveur de la plateforme.",
+      connectedAs: "Connecté avec Discord en tant que {name}.",
+      consent: {
+        title: "Avant de participer",
+        data: "Nous enregistrons votre identifiant et votre pseudo Discord, puis vos réponses aux micro-tests. Ils servent uniquement à cette campagne, et le porteur du projet les voit.",
+        privacy: "Lire la page de confidentialité",
+        accept: "J'accepte et je participe",
+        refuse: "Je refuse",
+      },
+      closed: {
+        DRAFT:
+          "Cette campagne n'a pas encore commencé. Revenez sur ce lien quand le porteur l'aura lancée.",
+        PAUSED:
+          "Cette campagne est en pause : les inscriptions reprendront à sa reprise. Revenez sur ce lien un peu plus tard.",
+        DONE: "Cette campagne est terminée : il n'est plus possible d'y participer. Merci de votre intérêt !",
+      },
+      outcome: {
+        joined:
+          "C'est fait ! Le bot vient de vous écrire en message privé sur Discord : cliquez sur « J'accepte de participer » pour recevoir le premier micro-test.",
+        alreadyJoined:
+          "Vous êtes déjà inscrit à cette campagne. Regardez vos messages privés Discord.",
+        optedOut:
+          "Vous avez quitté cette campagne avec /stop : vous n'y serez pas réinscrit. Contactez le porteur du projet si c'est une erreur.",
+        refused: "C'est noté : rien n'a été enregistré. Vous pouvez fermer cette page.",
+        hubFailed:
+          "Impossible de vous ajouter au serveur Discord de la plateforme (vous avez peut-être atteint la limite de 100 serveurs). Réessayez après en avoir quitté un.",
+        expired: "Votre connexion Discord a expiré. Reconnectez-vous pour continuer.",
+        discordError: "La connexion avec Discord n'a pas abouti. Réessayez.",
+        sessionMismatch: "Votre connexion Discord concernait une autre campagne. Reconnectez-vous.",
+        closed: "Cette campagne n'accepte pas de nouveaux testeurs pour le moment.",
+        notFound: "Cette campagne n'existe plus.",
+      },
+      retry: "Réessayer",
+    },
+    // Page de confidentialité (testeurs). À relire avant la mise en production (#33).
+    privacy: {
+      title: "Confidentialité",
+      updated: "Dernière mise à jour : 5 décembre 2026.",
+      sections: {
+        who: {
+          title: "Qui traite vos données",
+          body: "{app} est un projet de fin d'études. La plateforme envoie des micro-tests aux testeurs d'un porteur de projet (startup, étudiant, créateur d'application) et lui transmet leurs réponses.",
+        },
+        data: {
+          title: "Quelles données",
+          body: "Votre identifiant et votre pseudo Discord, la date de votre accord, vos réponses aux micro-tests, les questions que vous posez au porteur, et votre email seulement si vous le donnez (pour vous joindre si Discord ne fonctionne plus).",
+        },
+        why: {
+          title: "Pourquoi",
+          body: "Pour vous envoyer les micro-tests de la campagne à laquelle vous avez choisi de participer, vous relancer si besoin, et transmettre vos réponses au porteur. Rien n'est vendu ni utilisé pour de la publicité.",
+        },
+        consent: {
+          title: "Votre accord",
+          body: "Aucun micro-test n'est envoyé avant que vous cliquiez sur « J'accepte de participer » dans Discord. Vous pouvez faire une pause avec /pause, et arrêter à tout moment avec /stop : plus rien ne vous est envoyé.",
+        },
+        retention: {
+          title: "Combien de temps",
+          body: "Vos données sont gardées le temps de la campagne et de son analyse par le porteur. Vous pouvez demander leur suppression à tout moment : au porteur du projet, ou à l'équipe de la plateforme.",
+        },
+        access: {
+          title: "Qui les voit",
+          body: "Le porteur de la campagne voit vos réponses et votre pseudo Discord. L'équipe de la plateforme y accède seulement pour la faire fonctionner. Les données sont hébergées dans l'Union européenne quand c'est possible.",
+        },
+      },
+    },
     // Onglet « Réglages » : rythme et relances (W7).
     settings: {
       title: "Rythme et relances",
@@ -490,6 +579,14 @@ export const fr = {
       submitting: "Enregistrement…",
       saved: "Rythme enregistré.",
       notEditable: "Cette campagne est terminée : son rythme ne peut plus changer.",
+      invite: {
+        title: "Lien d'invitation des testeurs",
+        hint: "Envoyez ce lien à vos testeurs. Ils se connectent avec Discord, acceptent, puis le bot leur écrit.",
+        notActive: "Les inscriptions ne sont ouvertes que pendant que la campagne est lancée.",
+        copy: "Copier le lien",
+        copied: "Lien copié.",
+        label: "Lien d'invitation",
+      },
     },
     // Onglet « Corpus » : éditeur des micro-tests.
     corpus: {
