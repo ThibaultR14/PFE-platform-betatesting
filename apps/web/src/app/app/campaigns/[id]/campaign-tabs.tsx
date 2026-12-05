@@ -5,9 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-/** Onglets de la page campagne. Les suivants (réponses, boîte de réception) s'ajoutent ici. */
+/** Onglets de la page campagne. Les suivants (boîte de réception) s'ajoutent ici. */
 const TABS = [
   { segment: "dashboard", label: "web.campaign.tabs.dashboard" },
+  { segment: "results", label: "web.campaign.tabs.results" },
   { segment: "corpus", label: "web.campaign.tabs.corpus" },
   { segment: "settings", label: "web.campaign.tabs.settings" },
 ] as const;

@@ -58,6 +58,13 @@ Composants métier à créer :
 
 Recharts, avec la palette ci-dessus. Notes de 1 à 5 en barres horizontales, choix en barres, oui/non en barre empilée unique.
 
+Appliqué dans l'onglet Réponses (#14, `apps/web/src/app/app/campaigns/[id]/results`) :
+
+- **Barres horizontales** (`HorizontalBars`, notes et choix) : une seule série en primaire (`--primary`), barres de 20 px (24 au plus), extrémité arrondie de 4 px, valeur au bout (« 3 (60 %) ») en texte secondaire, pas d'axe des valeurs (chaque barre est étiquetée), infobulle au survol. Pas de légende : une seule série, le titre de la question la nomme.
+- **Oui / Non** (`YesNoBar`) : barre empilée de 28 px, Oui `#4F46E5` (primaire), Non `#DB2777` (rose), 2 px d'écart entre les blocs, part écrite en blanc dans le bloc s'il a la place (≥ 12 %), légende dessous. Paire validée par le script de la compétence dataviz (luminosité, chroma, daltonisme, vision normale, contraste) ; le gris ardoise échouait (se lit comme « absent ») ; vert et orange évités (couleurs de statut).
+- **Texte libre** : liste, 10 par page, les plus récentes d'abord.
+- Les graphiques sont `aria-hidden` : un tableau (réponse, nombre, part) les accompagne pour les lecteurs d'écran.
+
 ## Ton des textes
 
 - **Tutoiement côté testeur** dans le bot (« Salut ! Je suis le bot de test de _Nom produit_ »). C'est court, sympa, et ça n'est jamais insistant dans les relances.

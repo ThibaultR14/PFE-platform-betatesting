@@ -23,3 +23,10 @@ const timeFormat = new Intl.DateTimeFormat("fr-FR", {
 export function formatTime(date: Date): string {
   return timeFormat.format(date);
 }
+
+const decimalFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+
+/** Nombre à une décimale au plus, à la française, ex. « 3,5 ». */
+export function formatDecimal(value: number): string {
+  return decimalFormat.format(value);
+}

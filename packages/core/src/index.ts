@@ -155,3 +155,16 @@ export {
   type TesterProgress,
   type TesterState,
 } from "./progress";
+export {
+  aggregateAnswers,
+  parseQuestionSnapshot,
+  resultsByVersion,
+  sharePercent,
+  type AnswerRecord,
+  type ChoiceResult,
+  type QuestionResult,
+  type RatingResult,
+  type TextResult,
+  type VersionResult,
+  type YesNoResult,
+} from "./results";
