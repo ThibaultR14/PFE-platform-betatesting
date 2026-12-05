@@ -347,6 +347,31 @@ export const fr = {
       },
       noDeadline: "Aucune",
     },
+    // « Générer avec l'IA » (corpus vide).
+    generation: {
+      open: "Générer avec l'IA",
+      title: "Générer le corpus avec l'IA",
+      description:
+        "L'IA prépare un plan de test à partir de la description de votre produit : quelques micro-tests d'environ 5 minutes, avec leurs questions. C'est un brouillon : vous pourrez tout relire et modifier.",
+      source: "Description utilisée",
+      editHint: "Pour l'améliorer, modifiez la description de la campagne avant de générer.",
+      duration: "La génération prend en général moins d'une minute.",
+      submit: "Générer le corpus",
+      pending: "Génération en cours… Vous pouvez rester sur cette page.",
+      cancel: "Annuler",
+      done: "Brouillon généré : {count} micro-tests. Relisez-les et modifiez-les avant de lancer la campagne.",
+      errors: {
+        invalidOutput:
+          "L'IA n'a pas produit un corpus utilisable, même après un second essai. Réessayez, ou précisez la description du produit.",
+        refused:
+          "L'IA a refusé de traiter cette description. Reformulez-la, ou créez les micro-tests à la main.",
+        unavailable:
+          "Le service d'IA ne répond pas pour le moment. Réessayez dans quelques minutes.",
+        notEmpty:
+          "Ce corpus contient déjà des micro-tests : la génération ne fonctionne que sur un corpus vide.",
+        notFound: "Cette campagne n'existe plus.",
+      },
+    },
     // Page d'une campagne : en-tête et onglets.
     campaign: {
       back: "Mes campagnes",
@@ -365,7 +390,8 @@ export const fr = {
         one: "1 micro-test · {total} min au total",
         many: "{count} micro-tests · {total} min au total",
       },
-      empty: "Ajoutez un premier micro-test : un titre, quelques consignes et une durée estimée.",
+      empty:
+        "Générez un brouillon avec l'IA à partir de la description du produit, ou ajoutez vos micro-tests à la main.",
       add: "Ajouter un micro-test",
       card: {
         position: "N° {position}",

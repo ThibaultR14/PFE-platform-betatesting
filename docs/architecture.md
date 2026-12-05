@@ -24,7 +24,7 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
                  └─────┬───────────────────────────────────────┬────────────────┘
                        ▼                                       ▼
                    Discord API                        Resend (email)
- Services externes appelés par web : Claude API (packages/ai), Stripe
+ Services externes appelés par web : API IA (packages/ai : Groq par défaut), Stripe
 ```
 
 ## Paquets
@@ -45,12 +45,12 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 
 ### 1. Génération et découpage du corpus
 
-1. Le porteur remplit la description du produit, puis clique « Générer ».
-2. Une server action vérifie le quota (`core.quota.canGenerate`) puis appelle `ai.generateCorpus(description)`.
-3. Le LLM renvoie du JSON, validé avec Zod. Une seule nouvelle tentative s'il est invalide.
-4. `ai.splitIntoMicroTests(corpus)` renvoie des micro-tests de 3 à 5 questions.
-5. Le résultat est enregistré comme brouillon (`MicroTest`, `Question`), avec une ligne `AiUsage` par appel.
-6. Le porteur relit et modifie dans l'éditeur, puis lance la campagne.
+1. Sur un corpus vide, le porteur clique « Générer avec l'IA » (onglet Corpus). La fenêtre rappelle la description du produit utilisée.
+2. La server action appelle `generateCampaignCorpus` (`apps/web/src/server/generation.ts`, `server-only`), qui appelle `ai.generateCorpus`. Les quotas (`core.quota.canGenerate`) arrivent avec #19.
+3. `packages/ai` demande une sortie JSON structurée (schéma Zod) au fournisseur (`AiProvider` choisi par `AI_PROVIDER` : Groq par défaut, Gemini, Claude, ou simulé avec `fake`), puis vérifie chaque micro-test et chaque question avec les règles de l'éditeur (`core.parseMicroTestInput`, `core.parseQuestionInput`). Réponse invalide, coupée ou refusée : **une seule** nouvelle tentative, avec la liste des erreurs. Deux échecs : erreur lisible (`invalidOutput`, `refused`, `unavailable`).
+4. Chaque appel facturé (même raté) écrit une ligne `AiUsage` (modèle, tokens, coût calculé par `ai.costUsd`).
+5. Le brouillon est enregistré (`MicroTest`, `Question`) dans une transaction qui verrouille la campagne et revérifie que le corpus est vide : deux générations simultanées n'en enregistrent qu'une.
+6. `ai.splitIntoMicroTests` (#10) découpera ensuite le corpus en micro-tests de ~5 minutes. Le porteur relit et modifie dans l'éditeur, puis lance la campagne.
 
 ### 2. Arrivée d'un testeur
 

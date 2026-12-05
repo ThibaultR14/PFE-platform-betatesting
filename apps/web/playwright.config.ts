@@ -37,6 +37,8 @@ export default defineConfig({
       AUTH_SECRET: E2E_AUTH_SECRET,
       AUTH_URL: `http://localhost:${PORT}`,
       AUTH_TRUST_HOST: "true",
+      // Génération IA simulée : pas d'appel réseau ni de coût (packages/ai/src/fake.ts).
+      AI_PROVIDER: "fake",
     },
   },
 });

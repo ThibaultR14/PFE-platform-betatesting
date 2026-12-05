@@ -2,6 +2,42 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-05 - IA gratuite : Groq par défaut, Gemini en option, Claude seulement avec une clé payante
+
+- Contexte : l'école ne peut pas fournir de clé Anthropic (les 300 € de crédits prévus n'existent pas), et l'API Claude n'a pas d'offre gratuite. La génération du corpus (#9) doit fonctionner sans rien payer.
+- Décision :
+  - **`AI_PROVIDER` choisit le fournisseur** : `groq` (défaut), `gemini`, `anthropic` (si un jour on a une clé), `fake` (tests). `AI_GENERATE_MODEL` choisit le modèle du fournisseur ;
+  - Groq et Gemini passent par **un seul `OpenAiCompatibleProvider`** (SDK `openai`, `baseURL` propre à chacun), avec une sortie JSON imposée par un schéma strict (`response_format: json_schema`, généré par `zodResponseFormat`). Comme pour Claude, on analyse la réponse nous-mêmes avec Zod pour ne jamais perdre l'usage d'un appel ;
+  - **Groq par défaut, modèle `openai/gpt-oss-120b`** : offre gratuite sans carte bancaire, mode strict du schéma JSON pris en charge, très rapide. Limites relevées le 2026-12-05 : 30 requêtes/min, 1 000/jour, **8 000 tokens/min**, d'où une sortie plafonnée à 6 000 tokens ;
+  - **Gemini en option, modèle `gemini-3.8-flash`** (`GEMINI_API_KEY`, Google AI Studio). Réservé au développement et au banc d'essai : les conditions de l'offre gratuite (en vigueur depuis le 2026-03-23) autorisent Google à utiliser les données envoyées pour améliorer ses produits, et **interdisent l'offre gratuite pour une application utilisée par des personnes de l'UE, du Royaume-Uni ou de Suisse**. Donc pas de Gemini gratuit pour les vrais porteurs ;
+  - les modèles gratuits ont un prix de 0 dans `pricing.ts` : `AiUsage` garde les tokens (utiles pour les quotas), avec un coût réel de 0 $ ;
+  - clé absente ou quota du fournisseur dépassé (429) : erreur `unavailable`, sans nouvelle tentative.
+- Alternatives écartées :
+  - Mistral : l'offre gratuite n'a plus d'accès à l'API depuis novembre 2026 ;
+  - un SDK par fournisseur (`groq-sdk`, `@google/genai`) : deux intégrations à maintenir pour la même API compatible OpenAI ;
+  - supprimer `AnthropicProvider` : il ne coûte rien à garder et reste le choix de la SPEC si on obtient des crédits.
+- À vérifier : la politique de Groq sur la conservation des données de l'offre gratuite, avant les campagnes avec de vrais porteurs.
+
+## 2026-12-02 - Génération du corpus : `packages/ai`, Haiku 5.5, sortie structurée, une seule nouvelle tentative
+
+- Contexte : issue #9. Le porteur génère un brouillon de corpus à partir de la description du produit. Chaque appel IA doit être enregistré (`AiUsage`), la clé API ne doit jamais atteindre le navigateur, et la couche IA doit permettre de changer de fournisseur.
+- Décision :
+  - **`packages/ai`** porte une interface `AiProvider` (`generate(request) → { output, usage }`). `AnthropicProvider` (SDK `@anthropic-ai/sdk` 1.16) est la seule implémentation réelle ; `FakeProvider` renvoie un corpus fixe, activé par `AI_PROVIDER=fake` (tests E2E, développement sans clé) ;
+  - **modèle `claude-haiku-5-5` par défaut**, réglable par `AI_GENERATE_MODEL` (parmi les modèles dont le prix est connu). Le choix définitif se fera avec le banc d'essai Haiku / Sonnet (#32). Réflexion adaptative, effort `medium` explicite ;
+  - **sortie JSON structurée** (`output_config.format`, schéma généré par `zodOutputFormat`), appelée avec `messages.create` et analysée par nous : `messages.parse()` lève une erreur sur une sortie hors schéma, et l'usage de cet appel, pourtant facturé, serait perdu ;
+  - le schéma demandé au modèle n'a pas de bornes ; les règles de l'éditeur (`core.parseMicroTestInput`, `core.parseQuestionInput`) et les bornes du corpus (2 à 6 micro-tests, 3 à 5 questions chacun) sont vérifiées ensuite, avec des erreurs précises (« Micro-test 2, question 3 : deux choix identiques ») ;
+  - réponse invalide, coupée (`max_tokens`) ou refusée (`refusal`) : **une seule nouvelle tentative**, la liste des erreurs ajoutée à la demande. Deux échecs : `AiGenerationError` avec un code (`invalidOutput`, `refused`, `unavailable`) que le site traduit. Service indisponible : pas de nouvelle tentative de notre part (le SDK en fait déjà deux) ;
+  - **chaque appel facturé, réussi ou non, écrit une ligne `AiUsage`**, avec un coût calculé par la table de prix de `packages/ai/src/pricing.ts` (Haiku 5.5 : 0,10 $ / 0,50 $ par million de tokens, tarif long contexte au-delà de 100 000 tokens d'entrée). Un modèle sans prix connu lève une erreur plutôt qu'un coût faux ;
+  - le brouillon est une suite de micro-tests enregistrés dans le corpus, modifiables dans l'éditeur. La génération n'est proposée que sur un **corpus vide** ; l'enregistrement verrouille la campagne et revérifie qu'il est vide (deux générations simultanées n'en enregistrent qu'une) ;
+  - côté site, `server/generation.ts` importe `server-only`. Les tests Vitest remplacent ce paquet par un module vide (`test/server-only.ts`). Un test E2E vérifie que le code envoyé au navigateur ne contient pas le client IA ;
+  - la description du produit est placée entre balises, et le prompt système demande de n'y suivre aucune instruction ;
+  - `maxDuration = 120` sur la page Corpus : une génération peut durer une minute.
+- Alternatives écartées :
+  - `messages.parse()` : plus court, mais perd l'usage d'un appel raté ;
+  - des bornes (`min`, `max`) dans le schéma envoyé : l'API n'en accepte pas toutes, et le SDK les retirerait pour les vérifier lui-même, sans message utilisable pour la nouvelle tentative ;
+  - le repli automatique côté serveur (`fallbacks`) en cas de refus : indisponible pour Haiku 5.5. À ajouter si le banc d'essai choisit Sonnet 5.5 ;
+  - générer en arrière-plan avec pg-boss : un délai d'une minute reste acceptable dans une server action, et le bot n'a pas à connaître l'IA.
+
 ## 2026-12-02 - Éditeur de questions : limites du bot, versions, type verrouillé, banque dans le code
 
 - Contexte : issue #8. Le porteur crée et modifie les questions des 5 types, y compris dans un micro-test déjà envoyé. Le bot affiche les questions avec des boutons et des menus Discord, et refuse un clic dont la version ne correspond plus (#25).
