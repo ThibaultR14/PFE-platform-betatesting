@@ -418,6 +418,7 @@ export const fr = {
       tabs: {
         label: "Sections de la campagne",
         dashboard: "Tableau de bord",
+        results: "Réponses",
         corpus: "Corpus",
         settings: "Réglages",
       },
@@ -495,6 +496,54 @@ export const fr = {
       refresh: {
         updated: "Mis à jour à {time}",
         auto: "Actualisé automatiquement toutes les 30 secondes.",
+      },
+    },
+    // Onglet « Réponses » : réponses par question (W10).
+    results: {
+      title: "Réponses par question",
+      intro:
+        "Les réponses sont regroupées question par question. Si vous avez modifié une question en cours de campagne, chaque version a ses propres résultats.",
+      empty:
+        "Aucune réponse pour l'instant. Elles apparaîtront ici dès que les testeurs auront répondu.",
+      noQuestions: "Ce micro-test n'a pas de question.",
+      microTestArchived: "Micro-test supprimé (réponses conservées)",
+      questionArchived: "Question supprimée (réponses conservées)",
+      noAnswer: "Pas encore de réponse.",
+      answers: {
+        one: "1 réponse",
+        many: "{count} réponses",
+      },
+      skipped: {
+        one: "1 passée",
+        many: "{count} passées",
+      },
+      versions: {
+        current: "Version actuelle",
+        previous: "Version {version}",
+        previousPrompt: "Posée ainsi : « {prompt} »",
+        note: "Question modifiée en cours de campagne : les résultats de chaque version sont séparés.",
+      },
+      rating: {
+        mean: "Moyenne",
+        meanValue: "{mean} / 5",
+        none: "—",
+        scale: "Note {rating}",
+      },
+      valueLabel: "{count} ({percent} %)",
+      multiHint: "Plusieurs choix possibles : chaque part est calculée sur {count} répondants.",
+      yes: "Oui",
+      no: "Non",
+      table: {
+        caption: "Répartition des réponses : {prompt}",
+        answer: "Réponse",
+        count: "Nombre",
+        share: "Part",
+      },
+      text: {
+        label: "Réponses libres",
+        pageInfo: "Réponses {from} à {to} sur {total}",
+        newer: "Plus récentes",
+        older: "Plus anciennes",
       },
     },
     // Lien d'invitation testeur /join/<code> (W8). Vouvoiement, comme le reste du site.

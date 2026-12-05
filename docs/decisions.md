@@ -2,6 +2,16 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-05 - Réponses agrégées par version de la question posée
+
+- Contexte : #14. Le corpus reste modifiable pendant la campagne ; une question peut changer d'énoncé ou de choix après avoir reçu des réponses (SPEC, risque n° 5).
+- Décision :
+  - l'agrégation lit la **copie de la question** gardée dans chaque réponse (`questionSnapshot`), pas la question actuelle, et **sépare les versions** : chaque version a sa propre répartition, avec ses propres choix et son énoncé d'époque. La version actuelle d'abord ;
+  - une valeur hors des choix de sa version (donnée ancienne) est montrée à la fin plutôt que perdue ; une réponse à la copie illisible est ignorée ;
+  - les pourcentages se calculent sur les réponses avec une valeur (les questions passées sont comptées à part) ; MULTI : sur le nombre de répondants (la somme dépasse 100 %) ;
+  - couleurs oui/non validées par script (indigo / rose), les autres graphiques en une seule série primaire.
+- Alternatives écartées : agréger toutes les versions ensemble (statistiques qui mélangent deux questions différentes) ; n'afficher que la dernière version (réponses anciennes invisibles) ; fusionner les versions qui ne diffèrent que par l'énoncé (règle floue, difficile à expliquer au porteur).
+
 ## 2026-12-05 - Tableau de bord : « en retard » calculé, taux sans les désinscrits, rafraîchi toutes les 30 s
 
 - Contexte : #13. La SPEC demande de voir, par testeur, le micro-test en cours, en retard, inactif, injoignable ou désinscrit, avec un taux de complétion, mis à jour en continu.

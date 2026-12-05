@@ -86,6 +86,7 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 
 - Onglet ouvert par défaut sur une campagne. `getCampaignProgress` (`apps/web/src/server/progress.ts`) lit testeurs et assignments, puis `core.progressMatrix` donne une case par micro-test actif (`NONE`, statut de l'assignment, ou `LATE` quand la relance 1 est due, `core.isLate`) et `core.completionRate` le taux (désinscrits exclus).
 - `AutoRefresh` recharge les composants serveur (`router.refresh()`) toutes les 30 s quand l'onglet est visible.
+- Onglet Réponses : `getCampaignResults` (`apps/web/src/server/results.ts`) lit les réponses par question ; `core.resultsByVersion` les regroupe par **version de la copie** (`Answer.questionSnapshot`) puis `core.aggregateAnswers` agrège selon le type (moyenne et répartition, comptes par choix, oui/non, textes). Une question modifiée en cours de campagne a donc une série de résultats par version. Micro-tests et questions archivés restent affichés s'ils ont des réponses.
 
 ### 4. Questions des testeurs
 
