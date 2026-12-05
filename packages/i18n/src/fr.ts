@@ -610,6 +610,50 @@ export const fr = {
       },
       optedOut: "Ce testeur s'est désinscrit : le bot ne lui enverra pas la réponse.",
     },
+    // Page web de secours du testeur /t/<jeton> (W13). Vouvoiement, comme le reste du site.
+    testerPage: {
+      title: "Répondre au micro-test",
+      context: "{campaign} · micro-test {number} sur {count}",
+      hello: "Bonjour {name} !",
+      product: "Ouvrir le produit",
+      instructions: "À faire avant de répondre",
+      required: "obligatoire",
+      optional: "facultative",
+      alreadyAnswered: "Déjà répondue : {value}",
+      skipped: "passée",
+      yes: "Oui",
+      no: "Non",
+      ratingScale: "De 1 à 5",
+      submit: "Envoyer mes réponses",
+      submitting: "Envoi…",
+      errorSummary: "Certaines réponses manquent ou ne conviennent pas : voir en rouge.",
+      stale:
+        "Le micro-test a été mis à jour pendant que vous répondiez. Vérifiez les questions, puis renvoyez.",
+      errors: {
+        required: "Cette question est obligatoire.",
+        outOfRange: "Choisissez une des réponses proposées.",
+        tooLong: "{max} caractères au plus.",
+        wrongKind: "Cette réponse n'est pas valide.",
+      },
+      invalid: {
+        title: "Lien invalide ou expiré",
+        body: "Ce lien ne fonctionne plus. Retournez dans Discord : chaque micro-test et chaque relance contient un lien à jour.",
+      },
+      optedOut: {
+        title: "Vous avez quitté cette campagne",
+        body: "Vous ne recevez plus de micro-tests. Merci pour votre aide !",
+      },
+      notSent: {
+        title: "Ce micro-test n'est pas encore ouvert",
+        body: "Le bot vous l'enverra dans Discord au bon moment.",
+      },
+      completed: {
+        title: "Merci !",
+        body: "Vos réponses sont enregistrées.",
+        next: "Le prochain micro-test arrivera dans Discord le {date}.",
+        last: "C'était le dernier micro-test de la campagne. Merci pour votre aide !",
+      },
+    },
     // Lien d'invitation testeur /join/<code> (W8). Vouvoiement, comme le reste du site.
     join: {
       title: "Invitation à tester « {campaign} »",
