@@ -1,3 +1,4 @@
+import { generateInviteCode } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
 import { t } from "@microbeta/i18n";
 import { expect, type Page } from "@playwright/test";
@@ -9,7 +10,7 @@ export async function campaignWith(prisma: PrismaClient, ownerId: string, titles
       ownerId,
       name: "Appli de covoiturage",
       productDescription: "Une appli de covoiturage entre étudiants.",
-      inviteCode: `E2E${Date.now()}${Math.floor(Math.random() * 1000)}`,
+      inviteCode: generateInviteCode(),
     },
   });
   const microTests = [];

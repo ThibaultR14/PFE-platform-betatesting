@@ -2,6 +2,18 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-05 - Lien d'invitation testeur : OAuth à part, ajout au serveur par le site
+
+- Contexte : #12. Le testeur n'a pas de compte ; il faut son id Discord et son accord pour l'ajouter au serveur commun (`guilds.join`), ce qui demande son jeton d'accès Discord.
+- Décision :
+  - **OAuth testeur manuel**, séparé d'Auth.js (qui créerait un `User` porteur). Même application Discord, second redirect `/join/callback` ;
+  - le jeton d'accès vit seulement dans un **cookie chiffré** (JWE A256GCM, clé dérivée d'`AUTH_SECRET`, 15 min, chemin `/join`), effacé dès l'accord ou le refus. Jamais en base ;
+  - **le site ajoute le testeur au serveur commun** au moment de l'accord, avec le jeton du bot (`DISCORD_BOT_TOKEN`, côté serveur seulement). Le confier au bot obligerait à mettre le jeton du testeur dans une tâche pg-boss, donc en base. Échec de l'ajout : rien n'est créé ;
+  - le site envoie `send-welcome` avec un pg-boss **sans supervision ni planification** (`createSenderBoss`) : le bot reste seul à traiter les tâches ;
+  - on garde la décision du #23 : le `Tester` est créé en `INVITED` sans `consentAt` ; l'accord formel est le bouton Discord. Un testeur désinscrit (`OPTED_OUT`) n'est pas réinscrit par le lien ;
+  - `DISCORD_API=fake` simule Discord pour les tests E2E, comme `AI_PROVIDER=fake`.
+- Alternatives écartées : un second fournisseur Auth.js (session porteur créée pour un testeur) ; un cookie seulement signé (jeton lisible) ; l'ajout au serveur par le bot via une tâche (jeton du testeur en base) ; `consentAt` posé par la page web (deux chemins pour l'accord).
+
 ## 2026-12-05 - Cycle de vie d'une campagne et vérifications de lancement
 
 - Contexte : #11 demande de lancer, mettre en pause et reprendre une campagne, sans pouvoir lancer une campagne invalide.

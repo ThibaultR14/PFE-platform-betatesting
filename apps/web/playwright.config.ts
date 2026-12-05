@@ -39,6 +39,8 @@ export default defineConfig({
       AUTH_TRUST_HOST: "true",
       // Génération IA simulée : pas d'appel réseau ni de coût (packages/ai/src/fake.ts).
       AI_PROVIDER: "fake",
+      // Discord simulé pour le lien d'invitation testeur (apps/web/src/server/discord-oauth.ts).
+      DISCORD_API: "fake",
     },
   },
 });

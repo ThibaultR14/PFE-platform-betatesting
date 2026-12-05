@@ -10,7 +10,15 @@ if (existsSync(rootEnv)) {
 }
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@microbeta/ai", "@microbeta/core", "@microbeta/db", "@microbeta/i18n"],
+  transpilePackages: [
+    "@microbeta/ai",
+    "@microbeta/core",
+    "@microbeta/db",
+    "@microbeta/i18n",
+    "@microbeta/jobs",
+  ],
+  // pg-boss reste un module Node chargé tel quel (pas empaqueté).
+  serverExternalPackages: ["pg-boss"],
   images: {
     // Avatars des porteurs (profil Discord).
     remotePatterns: [{ protocol: "https", hostname: "cdn.discordapp.com" }],

@@ -54,7 +54,7 @@ Pour s'y retrouver, on nomme les trois de la même façon :
 4. Onglet **OAuth2** (connexion des porteurs au site) :
    - **Client ID** → `AUTH_DISCORD_ID` (c'est le même nombre que l'Application ID) ;
    - **Reset Secret** → `AUTH_DISCORD_SECRET` ;
-   - **Redirects** → ajoute `http://localhost:3000/api/auth/callback/discord`, puis **Save Changes**.
+   - **Redirects** → ajoute `http://localhost:3000/api/auth/callback/discord` (porteurs) **et** `http://localhost:3000/join/callback` (lien d'invitation testeur), puis **Save Changes**.
 
 ## 4. Créer son serveur de test et y inviter le bot
 
@@ -153,6 +153,15 @@ Il faut `AUTH_SECRET`, `AUTH_DISCORD_ID` et `AUTH_DISCORD_SECRET` dans `.env`, e
 - Dans `pnpm db:studio`, un `User` avec ton `discordId`. Une nouvelle connexion met à jour son nom et son avatar, sans créer de doublon.
 - « Se déconnecter » ramène sur l'accueil. `/app` renvoie de nouveau vers `/connexion`.
 - Si Discord affiche « redirect_uri invalide », le redirect de l'étape 3.4 manque ou n'a pas été enregistré (**Save Changes**).
+
+### Tester le lien d'invitation testeur
+
+Il faut, en plus de la connexion porteur : le redirect `http://localhost:3000/join/callback` (étape 3.4), `DISCORD_BOT_TOKEN` et `DISCORD_HUB_GUILD_ID` dans `.env` (le site ajoute le testeur au serveur commun), et le bot lancé (`pnpm dev`) pour le message d'accueil.
+
+- Lance une campagne qui a au moins un micro-test, puis copie son lien dans l'onglet **Réglages**.
+- Ouvre-le dans une fenêtre privée, avec un **autre** compte Discord que le porteur : « Continuer avec Discord », puis « J'accepte et je participe ».
+- Le compte rejoint ton serveur de test, et le bot lui écrit en privé. Dans `pnpm db:studio`, un `Tester` en `INVITED`, sans `consentAt` (il passe `ACTIVE` au clic sur « J'accepte de participer » dans Discord).
+- Sans Discord, `DISCORD_API="fake"` simule la connexion et l'ajout au serveur (comme les tests E2E).
 
 ### Tester la génération du corpus par l'IA
 

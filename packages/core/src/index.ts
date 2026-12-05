@@ -133,3 +133,11 @@ export {
   type RhythmInput,
   type RhythmInputError,
 } from "./rhythm";
+export {
+  JOIN_SESSION_COOKIE,
+  JOIN_SESSION_TTL_MINUTES,
+  JOIN_STATE_COOKIE,
+  openJoinSession,
+  sealJoinSession,
+  type JoinSession,
+} from "./join-session";
