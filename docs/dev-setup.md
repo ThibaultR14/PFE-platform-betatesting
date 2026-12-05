@@ -78,7 +78,9 @@ Pour s'y retrouver, on nomme les trois de la même façon :
 | `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `DISCORD_HUB_GUILD_ID` | étapes 3 et 4                                                                      | avec la connexion du bot (#22). **Toutes ou aucune** : le bot refuse de démarrer s'il n'en a qu'une partie                        |
 | `PUBLIC_WEB_URL`                                                      | déjà bonne (`http://localhost:3000`)                                               | facultative : sans elle, les messages du bot n'ont pas de lien de confidentialité                                                 |
 | `STRIPE_*`                                                            | dashboard Stripe en mode test                                                      | avec les paiements (#18)                                                                                                          |
-| `ANTHROPIC_API_KEY`                                                   | console Anthropic                                                                  | avec la génération IA (#9)                                                                                                        |
+| `GROQ_API_KEY`                                                        | console.groq.com → **API Keys** (gratuit, sans carte bancaire)                     | avec la génération IA (#9). Sans clé : `AI_PROVIDER="fake"` donne un corpus simulé                                                |
+| `AI_PROVIDER`, `AI_GENERATE_MODEL`                                    | —                                                                                  | facultatives : `groq` (défaut), `gemini`, `anthropic` ou `fake` ; modèle du fournisseur (défaut `openai/gpt-oss-120b` pour Groq)  |
+| `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`                                 | aistudio.google.com, console Anthropic                                             | facultatives : seulement avec `AI_PROVIDER="gemini"` ou `"anthropic"`                                                             |
 | `TESTER_LINK_SECRET`                                                  | `openssl rand -base64 32` (32 caractères au moins), la même pour le site et le bot | facultative pour le bot : sans elle, les micro-tests n'ont pas de bouton « Répondre sur le web ». Le site en aura besoin avec #17 |
 | `RESEND_API_KEY`, `EMAIL_FROM`                                        | dashboard Resend                                                                   | avec l'email de secours (#30)                                                                                                     |
 
@@ -151,6 +153,15 @@ Il faut `AUTH_SECRET`, `AUTH_DISCORD_ID` et `AUTH_DISCORD_SECRET` dans `.env`, e
 - Dans `pnpm db:studio`, un `User` avec ton `discordId`. Une nouvelle connexion met à jour son nom et son avatar, sans créer de doublon.
 - « Se déconnecter » ramène sur l'accueil. `/app` renvoie de nouveau vers `/connexion`.
 - Si Discord affiche « redirect_uri invalide », le redirect de l'étape 3.4 manque ou n'a pas été enregistré (**Save Changes**).
+
+### Tester la génération du corpus par l'IA
+
+Avec `GROQ_API_KEY` dans `.env` (ou `AI_PROVIDER="fake"` pour un corpus simulé, sans réseau) :
+
+- crée une campagne, ouvre son onglet **Corpus** (vide) et clique sur « Générer avec l'IA », puis « Générer le corpus » ;
+- en moins d'une minute, un brouillon de 2 à 6 micro-tests apparaît, chacun avec 3 à 5 questions, modifiables dans l'éditeur ;
+- dans `pnpm db:studio`, une ligne `AiUsage` par appel (`kind` `GENERATE`, modèle, tokens, coût). Une génération qui a dû refaire une tentative en a deux ;
+- coût : 0 $ avec l'offre gratuite de Groq (limite : 1 000 requêtes par jour, 8 000 tokens par minute). Deux générations d'affilée peuvent dépasser la limite par minute : attendre une minute.
 
 ### Lancer et arrêter le bot
 

@@ -1,4 +1,5 @@
 // Tests d'intégration (*.int.test.ts) : ils tournent sur une vraie base Postgres, TEST_DATABASE_URL.
+import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
 import { defineConfig } from "vitest/config";
 
@@ -24,6 +25,10 @@ if (!databaseName(testUrl).includes("test")) {
 }
 
 export default defineConfig({
+  resolve: {
+    // `server-only` lève une erreur hors de Next : remplacé par un module vide dans les tests.
+    alias: { "server-only": fileURLToPath(new URL("./test/server-only.ts", import.meta.url)) },
+  },
   test: {
     include: ["{apps,packages}/*/src/**/*.int.test.ts"],
     environment: "node",

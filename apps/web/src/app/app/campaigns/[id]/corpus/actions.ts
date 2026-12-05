@@ -1,5 +1,6 @@
 "use server";
 
+import type { AiGenerationErrorCode } from "@microbeta/ai";
 import { MICROTEST_FIELDS, parseMicroTestInput } from "@microbeta/core";
 import { revalidatePath } from "next/cache";
 import {
@@ -8,6 +9,7 @@ import {
   reorderMicroTests,
   updateMicroTest,
 } from "@/server/microtests";
+import { generateCampaignCorpus, type GenerationOutcome } from "@/server/generation";
 import { requireOwner } from "@/server/session";
 import type { MicroTestFormState } from "./form-state";
 
@@ -64,4 +66,21 @@ export async function reorderMicroTestsAction(campaignId: string, orderedIds: st
   const ok = await reorderMicroTests(owner.id, campaignId, ids);
   revalidatePath(corpusPath(campaignId));
   return ok;
+}
+
+/**
+ * Génère un brouillon de corpus avec l'IA (campagne au corpus vide). Peut durer une minute :
+ * voir `maxDuration` sur la page Corpus.
+ */
+export async function generateCorpusAction(
+  campaignId: string,
+): Promise<
+  | { status: "generated"; microTestCount: number }
+  | { status: "error"; reason: AiGenerationErrorCode | "notEmpty" | "notFound" }
+> {
+  const owner = await requireOwner();
+  const outcome: GenerationOutcome = await generateCampaignCorpus(owner.id, campaignId);
+  revalidatePath(corpusPath(campaignId));
+  if (outcome.status === "generated") return outcome;
+  return { status: "error", reason: outcome.status === "failed" ? outcome.code : outcome.status };
 }

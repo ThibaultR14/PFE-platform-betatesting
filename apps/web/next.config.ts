@@ -10,7 +10,7 @@ if (existsSync(rootEnv)) {
 }
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@microbeta/core", "@microbeta/db", "@microbeta/i18n"],
+  transpilePackages: ["@microbeta/ai", "@microbeta/core", "@microbeta/db", "@microbeta/i18n"],
   images: {
     // Avatars des porteurs (profil Discord).
     remotePatterns: [{ protocol: "https", hostname: "cdn.discordapp.com" }],

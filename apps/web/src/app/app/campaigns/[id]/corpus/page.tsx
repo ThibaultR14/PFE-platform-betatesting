@@ -6,18 +6,26 @@ import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
+import { getOwnerCampaign } from "@/server/campaigns";
 import { getOwnerCorpus } from "@/server/microtests";
 import { requireOwner } from "@/server/session";
 import { CorpusEditor } from "./corpus-editor";
+import { GenerateDialog } from "./generate-dialog";
 import { MicroTestDialog } from "./microtest-dialog";
+
+// La génération par l'IA (server action de cette page) peut durer une minute.
+export const maxDuration = 120;
 
 export const metadata: Metadata = { title: `${t("web.corpus.title")} · ${t("app.name")}` };
 
 export default async function CorpusPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const owner = await requireOwner();
-  const corpus = await getOwnerCorpus(owner.id, id);
-  if (!corpus) notFound();
+  const [campaign, corpus] = await Promise.all([
+    getOwnerCampaign(owner.id, id),
+    getOwnerCorpus(owner.id, id),
+  ]);
+  if (!campaign || !corpus) notFound();
 
   const { count, totalMinutes } = durationSummary(corpus.active);
   const summary =
@@ -28,11 +36,11 @@ export default async function CorpusPage({ params }: { params: Promise<{ id: str
           total: totalMinutes,
         });
 
-  const addButton = (
+  const addButton = (variant: "default" | "outline") => (
     <MicroTestDialog
       campaignId={id}
       trigger={
-        <Button>
+        <Button variant={variant}>
           <PlusIcon aria-hidden />
           {t("web.corpus.add")}
         </Button>
@@ -51,7 +59,7 @@ export default async function CorpusPage({ params }: { params: Promise<{ id: str
             {summary}
           </p>
         </div>
-        {count > 0 ? addButton : null}
+        {count > 0 ? addButton("default") : null}
       </div>
       <p className="max-w-prose text-sm text-muted-foreground">{t("web.corpus.intro")}</p>
 
@@ -59,7 +67,10 @@ export default async function CorpusPage({ params }: { params: Promise<{ id: str
         <Card>
           <CardContent className="flex flex-col items-start gap-3 py-2">
             <p>{t("web.corpus.empty")}</p>
-            {addButton}
+            <div className="flex flex-wrap gap-2">
+              <GenerateDialog campaignId={id} productDescription={campaign.productDescription} />
+              {addButton("outline")}
+            </div>
           </CardContent>
         </Card>
       ) : (
