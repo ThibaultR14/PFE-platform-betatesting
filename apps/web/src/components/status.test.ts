@@ -32,6 +32,14 @@ describe("statusDisplay", () => {
     expect(statusDisplay({ kind: "campaign", status })).toMatchObject({ label, tone });
   });
 
+  it("« En retard » : ton alerte, avec icône", () => {
+    expect(statusDisplay({ kind: "late" })).toEqual({
+      label: "En retard",
+      tone: "warning",
+      icon: "alarm",
+    });
+  });
+
   it("couvre les 6 statuts testeur, les 5 statuts assignment et les 4 statuts campagne", () => {
     expect(TESTER_STATUSES).toHaveLength(6);
     expect(ASSIGNMENT_STATUSES).toHaveLength(5);

@@ -7,7 +7,10 @@ const corpusTitles = (page: Page) => page.getByTestId("microtest-title").allText
 
 test("ajouter des micro-tests au corpus", async ({ page, owner, prisma }) => {
   const { campaign } = await campaignWith(prisma, owner.id, []);
+  // La campagne s'ouvre sur le tableau de bord ; l'onglet Corpus mène à l'éditeur.
   await page.goto(`/app/campaigns/${campaign.id}`);
+  await expect(page).toHaveURL(new RegExp(`/app/campaigns/${campaign.id}/dashboard$`));
+  await page.getByRole("link", { name: t("web.campaign.tabs.corpus") }).click();
   await expect(page).toHaveURL(new RegExp(`/app/campaigns/${campaign.id}/corpus$`));
   await expect(page.getByText(t("web.corpus.empty"))).toBeVisible();
 

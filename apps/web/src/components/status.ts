@@ -22,7 +22,8 @@ export type StatusIcon =
   | "check"
   | "skip"
   | "pencil"
-  | "flag";
+  | "flag"
+  | "alarm";
 
 export interface StatusDisplay {
   label: string;
@@ -33,7 +34,9 @@ export interface StatusDisplay {
 export type StatusBadgeProps =
   | { kind: "tester"; status: TesterStatus }
   | { kind: "assignment"; status: AssignmentStatus }
-  | { kind: "campaign"; status: CampaignStatus };
+  | { kind: "campaign"; status: CampaignStatus }
+  /** « En retard » : calculé (`core.isLate`), pas un statut enregistré. */
+  | { kind: "late" };
 
 const TESTER: Record<TesterStatus, Omit<StatusDisplay, "label">> = {
   INVITED: { tone: "info", icon: "mail" },
@@ -65,6 +68,9 @@ export const CAMPAIGN_STATUSES = Object.keys(CAMPAIGN) as CampaignStatus[];
 
 /** Libellé, ton et icône d'un statut testeur, assignment ou campagne. */
 export function statusDisplay(props: StatusBadgeProps): StatusDisplay {
+  if (props.kind === "late") {
+    return { tone: "warning", icon: "alarm", label: t("web.status.late") };
+  }
   if (props.kind === "tester") {
     return { ...TESTER[props.status], label: t(`web.status.tester.${props.status}`) };
   }

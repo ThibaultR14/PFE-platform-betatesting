@@ -2,6 +2,16 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-05 - Tableau de bord : « en retard » calculé, taux sans les désinscrits, rafraîchi toutes les 30 s
+
+- Contexte : #13. La SPEC demande de voir, par testeur, le micro-test en cours, en retard, inactif, injoignable ou désinscrit, avec un taux de complétion, mis à jour en continu.
+- Décision :
+  - **« En retard » n'est pas un statut en base** : un micro-test envoyé (`SENT` ou `IN_PROGRESS`) est en retard quand la première relance est due (`reminder1Hours` après l'envoi), calculé par `core.isLate`. Pas de colonne à tenir à jour, et le réglage du rythme s'applique tout de suite ;
+  - **taux de complétion** = micro-tests actifs terminés / (testeurs × micro-tests actifs), **désinscrits exclus** ; inactifs et injoignables comptés, pour que le taux reflète le vrai problème ;
+  - **rafraîchissement par `router.refresh()` toutes les 30 s**, seulement quand l'onglet est visible ; pas de WebSocket ni de temps réel ;
+  - la page d'une campagne s'ouvre sur le tableau de bord.
+- Alternatives écartées : un statut `LATE` en base mis à jour par le bot (état en double, à resynchroniser) ; compter les désinscrits (le taux baisserait sans que le porteur puisse rien y faire) ; Server-Sent Events (un serveur à garder ouvert sur Vercel pour un gain faible à 30 s).
+
 ## 2026-12-05 - Lien d'invitation testeur : OAuth à part, ajout au serveur par le site
 
 - Contexte : #12. Le testeur n'a pas de compte ; il faut son id Discord et son accord pour l'ajouter au serveur commun (`guilds.join`), ce qui demande son jeton d'accès Discord.

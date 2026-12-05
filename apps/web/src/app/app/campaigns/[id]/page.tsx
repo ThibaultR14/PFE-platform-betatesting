@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
-/** La page campagne s'ouvre sur l'onglet Corpus (le tableau de bord arrivera avec W9). */
+/** La page campagne s'ouvre sur le tableau de bord. */
 export default async function CampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  redirect(`/app/campaigns/${id}/corpus`);
+  redirect(`/app/campaigns/${id}/dashboard`);
 }

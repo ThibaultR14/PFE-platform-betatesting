@@ -1,4 +1,5 @@
 import {
+  AlarmClockIcon,
   BanIcon,
   CheckIcon,
   FlagIcon,
@@ -31,6 +32,7 @@ const ICONS: Record<StatusIcon, LucideIcon> = {
   skip: SkipForwardIcon,
   pencil: PencilIcon,
   flag: FlagIcon,
+  alarm: AlarmClockIcon,
 };
 
 // Fond teinté avec le token, texte plus foncé que le token pour un contraste AA sur 12 px.

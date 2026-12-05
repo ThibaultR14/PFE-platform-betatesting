@@ -254,6 +254,8 @@ export const fr = {
         COMPLETED: "Terminé",
         SKIPPED: "Ignoré",
       },
+      // État calculé (pas un statut enregistré) : envoyé, pas fini, première relance due.
+      late: "En retard",
       campaign: {
         DRAFT: "Brouillon",
         ACTIVE: "En cours",
@@ -415,6 +417,7 @@ export const fr = {
       back: "Mes campagnes",
       tabs: {
         label: "Sections de la campagne",
+        dashboard: "Tableau de bord",
         corpus: "Corpus",
         settings: "Réglages",
       },
@@ -456,6 +459,42 @@ export const fr = {
         },
         notAllowed: "Cette action n'est plus possible : la page a été mise à jour.",
         notFound: "Cette campagne n'existe plus.",
+      },
+    },
+    // Onglet « Tableau de bord » : progression par testeur (W9).
+    dashboard: {
+      title: "Progression des testeurs",
+      completion: {
+        label: "Taux de complétion",
+        value: "{percent} %",
+        detail:
+          "{completed} micro-tests terminés sur {expected} attendus (testeurs désinscrits exclus).",
+        none: "—",
+        noneDetail: "Le taux apparaîtra quand la campagne aura des testeurs et des micro-tests.",
+      },
+      testers: {
+        label: "Testeurs",
+        total: "{count} au total",
+      },
+      late: {
+        label: "En retard",
+        none: "Aucun testeur en retard.",
+        one: "1 testeur n'a pas répondu à temps : la relance est due.",
+        many: "{count} testeurs n'ont pas répondu à temps : la relance est due.",
+      },
+      matrix: {
+        caption: "Avancement de chaque testeur, micro-test par micro-test",
+        tester: "Testeur",
+        progress: "Terminés",
+        progressValue: "{completed} / {total}",
+        column: "N° {position}",
+        notAssigned: "Pas encore attribué",
+      },
+      empty: "Aucun testeur pour l'instant. Partagez le lien d'invitation de l'onglet Réglages.",
+      noMicroTests: "Ajoutez des micro-tests dans l'onglet Corpus pour suivre la progression.",
+      refresh: {
+        updated: "Mis à jour à {time}",
+        auto: "Actualisé automatiquement toutes les 30 secondes.",
       },
     },
     // Lien d'invitation testeur /join/<code> (W8). Vouvoiement, comme le reste du site.
