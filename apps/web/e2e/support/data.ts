@@ -58,12 +58,18 @@ export async function moveWithKeyboard(
     total,
   }: { handle: string; title: string; from: number; to: number; total: number },
 ) {
-  const announced = (key: "start" | "over", position: number) =>
-    expect(
+  const announced = async (key: "start" | "over", position: number) => {
+    await expect(
       page
         .getByRole("status")
         .filter({ hasText: t(`web.ui.dnd.${key}`, { title, position, total }) }),
     ).toHaveCount(1);
+    // dnd-kit n'écoute les touches qu'au tour suivant de la boucle d'événements après le début du
+    // déplacement (`setTimeout` dans son KeyboardSensor). Sur une machine chargée (CI), une flèche
+    // envoyée juste après l'annonce était perdue. Un `setTimeout(0)` programmé maintenant passe
+    // après le sien : quand il a tourné, l'écoute est en place.
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  };
   await page.getByRole("button", { name: handle }).focus();
   await page.keyboard.press("Space");
   await announced("start", from);
