@@ -30,3 +30,18 @@ const decimalFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 
 export function formatDecimal(value: number): string {
   return decimalFormat.format(value);
 }
+
+// Locale sv-SE : format ISO « 2026-12-05 14:03 », triable dans un tableur.
+const sortableFormat = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: DISPLAY_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** Date et heure à Paris, triables, ex. « 2026-12-05 14:03 » (export CSV). */
+export function formatSortableDateTime(date: Date): string {
+  return sortableFormat.format(date);
+}
