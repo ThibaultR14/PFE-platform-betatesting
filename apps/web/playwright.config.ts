@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { E2E_AUTH_SECRET, e2eDatabaseUrl } from "./e2e/support/env";
+import { E2E_AUTH_SECRET, E2E_TESTER_LINK_SECRET, e2eDatabaseUrl } from "./e2e/support/env";
 
 // Tests de bout en bout du site (e2e/*.spec.ts). Lancer avec `pnpm test:e2e` depuis la racine.
 // Postgres doit tourner : le serveur E2E utilise TEST_DATABASE_URL (migrée par `pnpm test:int`).
@@ -41,6 +41,8 @@ export default defineConfig({
       AI_PROVIDER: "fake",
       // Discord simulé pour le lien d'invitation testeur (apps/web/src/server/discord-oauth.ts).
       DISCORD_API: "fake",
+      // Liens signés de la page web testeur (/t/<jeton>), signés aussi par les tests.
+      TESTER_LINK_SECRET: E2E_TESTER_LINK_SECRET,
     },
   },
 });

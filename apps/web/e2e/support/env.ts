@@ -10,6 +10,9 @@ if (existsSync(rootEnv)) {
 /** Secret de session du serveur E2E : les tests signent leurs cookies avec lui. */
 export const E2E_AUTH_SECRET = "e2e-secret-ne-pas-utiliser-en-production-0000";
 
+/** Secret des liens signés testeurs du serveur E2E : les tests signent leurs liens avec lui. */
+export const E2E_TESTER_LINK_SECRET = "e2e-secret-liens-testeurs-ne-pas-utiliser-0000";
+
 /** Cookie de session d'Auth.js en HTTP (en HTTPS, il est préfixé par `__Secure-`). */
 export const SESSION_COOKIE = "authjs.session-token";
 

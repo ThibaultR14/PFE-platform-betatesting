@@ -2,6 +2,17 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-05 - Page web de secours : tout le micro-test d'un coup, même fin que le chat
+
+- Contexte : #17. La page `/t/<jeton>` doit enregistrer les réponses et terminer le micro-test « comme le chat », alors que le site et le bot sont deux programmes.
+- Décision :
+  - **`planNextAssignment` passe du bot à `@microbeta/db`** (qui dépend désormais de `core`) : le site et le bot terminent un micro-test et planifient le suivant avec le même code. Côté bot, l'ancien fichier ré-exporte la fonction (aucun appelant modifié) ;
+  - la page envoie **toutes les réponses manquantes d'un coup, tout ou rien** : une erreur, et rien n'est enregistré (le testeur corrige et renvoie). Même verrou que le bot (`FOR UPDATE` sur l'assignment) : Discord et la page web ne peuvent pas terminer le micro-test deux fois ;
+  - **reprise** : une question déjà répondue (dans Discord) est affichée avec sa réponse, en lecture seule, et jamais remplacée (`skipDuplicates`) ;
+  - une question modifiée pendant la saisie (version différente) : rien n'est enregistré, la page se recharge avec la version à jour ;
+  - jeton invalide pour une raison quelconque (expiré, modifié, autre secret, assignment d'un autre testeur) : un seul message, sans détail.
+- Alternatives écartées : recopier la planification dans le site (deux codes qui divergeraient) ; une question par page comme dans le chat (lent sur mobile, et la page sert justement aux micro-tests longs) ; enregistrer les réponses valides et signaler les autres (micro-test à moitié rempli, plus dur à reprendre).
+
 ## 2026-12-05 - Boîte de réception : une réponse, une tâche
 
 - Contexte : #16. Répondre doit passer la question en `ANSWERED` et envoyer **exactement une** tâche `reply`, même avec un double clic ou deux onglets.
