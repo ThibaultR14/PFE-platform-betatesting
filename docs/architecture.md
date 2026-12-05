@@ -60,6 +60,13 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 - **Dans les deux cas**, `send-welcome` envoie le message privé d'accueil avec le bouton « J'accepte de participer ». **Seul ce clic** renseigne `consentAt` et passe le testeur en `ACTIVE` (voir `docs/decisions.md`).
 - Le premier `Assignment` (micro-test n°1, `core.firstAssignment`) est planifié au moment du clic. Un double clic n'en crée qu'un.
 
+### 2 bis. Lancement et cycle de vie de la campagne
+
+- Statuts (`core.nextCampaignStatus`) : `DRAFT` --lancer--> `ACTIVE` <--reprendre/pause--> `PAUSED`, et `ACTIVE` ou `PAUSED` --terminer--> `DONE` (définitif). Toute autre transition est refusée.
+- « Lancer » (en-tête de la campagne) : `changeCampaignStatus` (`apps/web/src/server/campaign-status.ts`) verrouille la campagne, revérifie la transition et le corpus (`core.launchErrors` : au moins un micro-test, chacun avec au moins une question, aucune question vide, date limite à venir) dans la même transaction. Les erreurs s'affichent une par une, avec le micro-test en cause.
+- Pause : le scheduler n'envoie rien (`core.isDue` exige une campagne `ACTIVE`) ; à la reprise, ce qui est arrivé à échéance part au tick suivant.
+- Onglet Réglages : `cadenceHours`, `reminder1Hours`, `reminder2Hours` (`core.parseRhythmInput` : 1 à 720 h, relance 2 après relance 1), modifiables tant que la campagne n'est pas terminée. Valent pour les prochains envois.
+
 ### 3. Envoi, réponse, relance
 
 - **Le scheduler** (cron pg-boss, toutes les minutes) sélectionne les `Assignment` à envoyer d'après `core.isDue` (`SCHEDULED` et `scheduledAt <= now`, testeur `ACTIVE` avec accord, campagne `ACTIVE` avant sa date limite, micro-test non archivé), 100 au plus par tick, et place une tâche `send-microtest` pour chacun. Il sélectionnera aussi ceux à relancer d'après `core.reminders.nextAction(assignment, campaign, now)` (#26).

@@ -5,8 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-/** Onglets de la page campagne. Les suivants (testeurs, réponses, réglages) s'ajoutent ici. */
-const TABS = [{ segment: "corpus", label: "web.campaign.tabs.corpus" }] as const;
+/** Onglets de la page campagne. Les suivants (testeurs, réponses) s'ajoutent ici. */
+const TABS = [
+  { segment: "corpus", label: "web.campaign.tabs.corpus" },
+  { segment: "settings", label: "web.campaign.tabs.settings" },
+] as const;
 
 export function CampaignTabs({ campaignId }: { campaignId: string }) {
   const pathname = usePathname();

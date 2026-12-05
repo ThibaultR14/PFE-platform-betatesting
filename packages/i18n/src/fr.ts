@@ -416,7 +416,80 @@ export const fr = {
       tabs: {
         label: "Sections de la campagne",
         corpus: "Corpus",
+        settings: "Réglages",
       },
+      // Lancer, mettre en pause, reprendre, terminer (W7).
+      actions: {
+        label: "Actions sur la campagne",
+        launch: "Lancer la campagne",
+        pause: "Mettre en pause",
+        resume: "Reprendre",
+        finish: "Terminer",
+        cancel: "Annuler",
+        confirm: {
+          launch: {
+            title: "Lancer la campagne ?",
+            description:
+              "Les testeurs qui ont donné leur accord recevront le premier micro-test, puis les suivants au rythme choisi. Vous pourrez encore modifier les micro-tests pas encore envoyés.",
+            submit: "Lancer",
+          },
+          finish: {
+            title: "Terminer la campagne ?",
+            description:
+              "Plus aucun micro-test ni relance ne partira, et c'est définitif. Les réponses déjà reçues restent consultables.",
+            submit: "Terminer la campagne",
+          },
+        },
+        done: {
+          launch: "Campagne lancée.",
+          pause: "Campagne en pause : aucun envoi ni relance jusqu'à la reprise.",
+          resume: "Campagne reprise : les envois en attente vont partir.",
+          finish: "Campagne terminée.",
+        },
+        cannotLaunch: "La campagne ne peut pas encore être lancée :",
+        launchErrors: {
+          noMicroTests: "Ajoutez au moins un micro-test dans le Corpus.",
+          emptyMicroTest: "Le micro-test « {title} » n'a aucune question.",
+          emptyQuestion: "Le micro-test « {title} » contient une question vide.",
+          deadlinePassed:
+            "La date limite est passée. Créez une nouvelle campagne avec une date à venir.",
+        },
+        notAllowed: "Cette action n'est plus possible : la page a été mise à jour.",
+        notFound: "Cette campagne n'existe plus.",
+      },
+    },
+    // Onglet « Réglages » : rythme et relances (W7).
+    settings: {
+      title: "Rythme et relances",
+      intro:
+        "Le micro-test suivant part quand le testeur a fini le précédent et que le délai est passé. Sans réponse, le bot le relance deux fois, puis le testeur passe « inactif ».",
+      fields: {
+        cadenceHours: {
+          label: "Délai entre deux micro-tests (heures)",
+          hint: "Par exemple 48 h = 2 jours.",
+        },
+        reminder1Hours: {
+          label: "Première relance (heures après l'envoi)",
+          hint: "Par défaut 24 h.",
+        },
+        reminder2Hours: {
+          label: "Seconde relance (heures après l'envoi)",
+          hint: "Par défaut 72 h, après la première relance.",
+        },
+      },
+      errors: {
+        required: "Indiquez un nombre d'heures.",
+        notANumber: "Indiquez un nombre entier d'heures.",
+        outOfRange: "Entre {min} et {max} heures (30 jours).",
+        notAfterReminder1: "La seconde relance doit venir après la première.",
+      },
+      errorSummary: "Corrigez les champs en rouge.",
+      appliesNext:
+        "Un changement vaut pour les prochains envois : ce qui est déjà planifié garde sa date.",
+      submit: "Enregistrer",
+      submitting: "Enregistrement…",
+      saved: "Rythme enregistré.",
+      notEditable: "Cette campagne est terminée : son rythme ne peut plus changer.",
     },
     // Onglet « Corpus » : éditeur des micro-tests.
     corpus: {
