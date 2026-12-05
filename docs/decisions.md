@@ -2,6 +2,16 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-05 - Cycle de vie d'une campagne et vérifications de lancement
+
+- Contexte : #11 demande de lancer, mettre en pause et reprendre une campagne, sans pouvoir lancer une campagne invalide.
+- Décision :
+  - quatre actions, `launch`, `pause`, `resume`, `finish`, et une table de transitions dans `core` (`nextCampaignStatus`). **`DONE` est définitif** : on ne relance pas une campagne terminée (ses testeurs ont pu être prévenus de la fin) ;
+  - lancer exige au moins un micro-test, chacun avec au moins une question, aucune question vide, et une date limite à venir. La vérification se fait dans la transaction qui change le statut, campagne verrouillée ;
+  - le rythme reste modifiable jusqu'à la fin de la campagne ; un changement ne recalcule pas les assignments déjà planifiés (pas de surprise pour un testeur qui attend un micro-test à une date donnée) ;
+  - lancer et terminer demandent une confirmation ; pause et reprise sont immédiates (réversibles).
+- Alternatives écartées : permettre de rouvrir une campagne terminée (états flous pour le bot et les testeurs) ; recalculer les dates planifiées à chaque changement de rythme (envois en rafale si on raccourcit le délai).
+
 ## 2026-12-05 - Découpage par l'IA : elle range les questions, elle ne les réécrit pas
 
 - Contexte : #10 demande de découper le corpus en micro-tests de 3 à 5 questions, sans perdre de question. Un modèle qui réécrit tout peut en oublier, en fusionner ou les reformuler en douce ; et une question déjà posée ne doit pas changer de micro-test.

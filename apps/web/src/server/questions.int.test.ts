@@ -165,6 +165,29 @@ describe("questions", () => {
     expect((await load(owner.id, campaign.id, microTest.id)).active[0]?.version).toBe(2);
   });
 
+  it("modifier une question déjà répondue incrémente la version sans toucher aux réponses", async () => {
+    const { owner, campaign, microTest } = await setup();
+    const q = await addQuestion(owner.id, microTest.id, text("Votre avis ?"));
+    await sendTo(campaign.id, microTest.id, q!.id);
+    const snapshot = { type: "TEXT", prompt: "Votre avis ?", options: null, version: 1 };
+    await prisma.answer.updateMany({
+      where: { questionId: q!.id },
+      data: { questionSnapshot: snapshot },
+    });
+    const before = await prisma.answer.findMany({ where: { questionId: q!.id } });
+
+    expect(await updateQuestion(owner.id, q!.id, text("Votre avis, en une phrase ?"))).toBe(
+      "saved",
+    );
+
+    const stored = await prisma.question.findUniqueOrThrow({ where: { id: q!.id } });
+    expect(stored).toMatchObject({ prompt: "Votre avis, en une phrase ?", version: 2 });
+    // Les réponses gardent la question telle qu'elle a été posée.
+    const after = await prisma.answer.findMany({ where: { questionId: q!.id } });
+    expect(after).toEqual(before);
+    expect(after[0]?.questionSnapshot).toEqual(snapshot);
+  });
+
   it("passer de SINGLE à TEXT efface les choix", async () => {
     const { owner, campaign, microTest } = await setup();
     const q = await addQuestion(owner.id, microTest.id, single("Appareil ?"));

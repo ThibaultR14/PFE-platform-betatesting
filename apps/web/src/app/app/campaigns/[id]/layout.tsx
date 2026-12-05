@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { getOwnerCampaign } from "@/server/campaigns";
 import { requireOwner } from "@/server/session";
+import { CampaignActions } from "./campaign-actions";
 import { CampaignTabs } from "./campaign-tabs";
 
 /** En-tête et onglets d'une campagne. 404 si elle n'existe pas ou n'est pas au porteur. */
@@ -31,9 +32,12 @@ export default async function CampaignLayout({
           <ArrowLeftIcon aria-hidden className="size-4" />
           {t("web.campaign.back")}
         </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{campaign.name}</h1>
-          <StatusBadge kind="campaign" status={campaign.status} />
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-semibold">{campaign.name}</h1>
+            <StatusBadge kind="campaign" status={campaign.status} />
+          </div>
+          <CampaignActions campaignId={campaign.id} status={campaign.status} />
         </div>
         <CampaignTabs campaignId={campaign.id} />
       </div>
