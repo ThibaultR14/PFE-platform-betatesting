@@ -331,6 +331,8 @@ export const fr = {
     header: {
       nav: "Navigation principale",
       campaigns: "Mes campagnes",
+      inbox: "Boîte de réception",
+      inboxCount: "{count} en attente",
       avatarAlt: "Avatar de {name}",
       signOut: "Se déconnecter",
     },
@@ -565,6 +567,48 @@ export const fr = {
         newer: "Plus récentes",
         older: "Plus anciennes",
       },
+    },
+    // Boîte de réception : questions des testeurs (W12).
+    inbox: {
+      title: "Boîte de réception",
+      intro:
+        "Les questions que vos testeurs vous posent depuis Discord arrivent ici. Votre réponse leur est envoyée en message privé par le bot.",
+      filters: {
+        label: "Filtrer les questions",
+        campaign: "Campagne",
+        allCampaigns: "Toutes les campagnes",
+        state: "État",
+        apply: "Filtrer",
+      },
+      states: {
+        open: "En attente",
+        answered: "Répondues",
+        all: "Toutes",
+      },
+      empty: {
+        open: "Aucune question en attente. Tout est à jour !",
+        answered: "Aucune question répondue pour l'instant.",
+        all: "Aucune question pour l'instant.",
+      },
+      from: "{tester} · {campaign}",
+      askedAt: "Posée le {date}",
+      repliedAt: "Répondu le {date}",
+      yourReply: "Votre réponse",
+      reply: {
+        label: "Répondre à {tester}",
+        hint: "Envoyée en message privé par le bot. {max} caractères au plus.",
+        submit: "Envoyer la réponse",
+        submitting: "Envoi…",
+        sent: "Réponse envoyée à {tester}.",
+        errors: {
+          required: "Écrivez une réponse.",
+          tooLong: "{max} caractères au plus.",
+          alreadyAnswered: "Cette question a déjà reçu une réponse (dans un autre onglet ?).",
+          notFound: "Cette question n'existe plus.",
+          failed: "La réponse n'a pas pu être envoyée. Réessayez dans un instant.",
+        },
+      },
+      optedOut: "Ce testeur s'est désinscrit : le bot ne lui enverra pas la réponse.",
     },
     // Lien d'invitation testeur /join/<code> (W8). Vouvoiement, comme le reste du site.
     join: {

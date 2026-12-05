@@ -4,11 +4,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/auth";
 import { Button } from "@/components/ui/button";
+import { openQuestionCount } from "@/server/inbox";
 import { requireOwner } from "@/server/session";
 
 /** Espace porteur : réservé aux porteurs connectés (vérifié en BDD à chaque rendu). */
 export default async function OwnerLayout({ children }: { children: ReactNode }) {
   const owner = await requireOwner();
+  const openCount = await openQuestionCount(owner.id);
 
   async function signOutAction() {
     "use server";
@@ -28,6 +30,23 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
               className="text-sm text-muted-foreground hover:text-foreground"
             >
               {t("web.header.campaigns")}
+            </Link>
+            <Link
+              href="/app/inbox"
+              className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+            >
+              {t("web.header.inbox")}
+              {openCount > 0 ? (
+                <span
+                  className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground tabular-nums"
+                  data-testid="inbox-count"
+                >
+                  <span aria-hidden>{openCount}</span>
+                  <span className="sr-only">
+                    {t("web.header.inboxCount", { count: openCount })}
+                  </span>
+                </span>
+              ) : null}
             </Link>
           </nav>
           <div className="flex items-center gap-3">

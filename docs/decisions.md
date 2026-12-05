@@ -2,6 +2,12 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-05 - Boîte de réception : une réponse, une tâche
+
+- Contexte : #16. Répondre doit passer la question en `ANSWERED` et envoyer **exactement une** tâche `reply`, même avec un double clic ou deux onglets.
+- Décision : mise à jour conditionnelle (`status = OPEN` et campagne du porteur) ; seule la requête qui a fait passer la question en `ANSWERED` envoie la tâche (clé anti-doublon `reply:<id>` en seconde barrière). Si pg-boss refuse la tâche, la question repasse en `OPEN` et le porteur voit une erreur : pas de question « répondue » dont la réponse ne partira jamais. Le site ne vérifie pas le statut du testeur (le bot le fait au moment d'envoyer) mais prévient le porteur quand le testeur s'est désinscrit.
+- Alternatives écartées : envoyer la tâche avant la mise à jour (deux tâches possibles en cas de double clic) ; une transaction qui englobe l'envoi de la tâche (pg-boss utilise sa propre connexion).
+
 ## 2026-12-05 - Export CSV pour Excel en français, formules neutralisées
 
 - Contexte : #15. Les porteurs ouvriront le fichier dans Excel (souvent en français) ; les réponses libres sont écrites par des testeurs.
