@@ -1,5 +1,7 @@
+import { evenSplit } from "@microbeta/core";
 import type { GeneratedCorpus } from "./corpus";
 import type { AiProvider, AiRequest, AiResult } from "./provider";
+import { GeneratedSplitSchema, type GeneratedSplit } from "./split";
 
 /** Modèle inscrit dans `AiUsage` pour les appels simulés. */
 export const FAKE_MODEL = "fake";
@@ -58,15 +60,39 @@ export const FAKE_CORPUS: GeneratedCorpus = {
 };
 
 /**
- * Fournisseur simulé : renvoie `FAKE_CORPUS` sans appel réseau. Seulement pour les tests E2E
+ * Découpage simulé : les références de la demande (`ref="q1"`…), dans l'ordre, en groupes de
+ * 3 à 5 (`core.evenSplit`).
+ */
+export function fakeSplit(prompt: string): GeneratedSplit {
+  const refs = [...prompt.matchAll(/ref="(q\d+)"/g)].map((match) => match[1] ?? "");
+  return {
+    microTests: evenSplit(refs).map((questionRefs, i) => ({
+      title: `Étape ${i + 1}`,
+      instructions: "Suivez le parcours indiqué, puis répondez aux questions.",
+      estimatedMinutes: 5,
+      questionRefs,
+    })),
+  };
+}
+
+/**
+ * Fournisseur simulé : renvoie `FAKE_CORPUS` (ou `fakeSplit` pour un découpage) sans appel réseau. Seulement pour les tests E2E
  * (`AI_PROVIDER=fake`) et le développement sans clé API.
  */
 export class FakeProvider implements AiProvider {
   async generate<T>(request: AiRequest<T>): Promise<AiResult<T>> {
     const usage = { model: FAKE_MODEL, inputTokens: 0, outputTokens: 0, costUsd: 0 };
-    const parsed = request.schema.safeParse(FAKE_CORPUS);
+    const output =
+      (request.schema as unknown) === GeneratedSplitSchema
+        ? fakeSplit(request.prompt)
+        : FAKE_CORPUS;
+    const parsed = request.schema.safeParse(output);
     return parsed.success
       ? { status: "ok", output: parsed.data, usage }
-      : { status: "invalid", detail: "FAKE_CORPUS ne correspond pas au schéma demandé", usage };
+      : {
+          status: "invalid",
+          detail: "la réponse simulée ne correspond pas au schéma demandé",
+          usage,
+        };
   }
 }

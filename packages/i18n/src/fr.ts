@@ -372,6 +372,44 @@ export const fr = {
         notFound: "Cette campagne n'existe plus.",
       },
     },
+    // Découpage du corpus en micro-tests par l'IA (W6).
+    split: {
+      open: "Découper avec l'IA",
+      title: "Découper le corpus en micro-tests",
+      description:
+        "L'IA range vos questions dans des micro-tests d'environ 5 minutes, de 3 à 5 questions chacun. Elle ne modifie pas vos questions, et rien ne change avant que vous appliquiez le découpage.",
+      scope: "{count} questions à répartir, dans {microTests} micro-tests.",
+      kept: "Les micro-tests déjà envoyés à des testeurs ne changent pas ({count}).",
+      tooFew:
+        "Il faut au moins 3 questions dans des micro-tests pas encore envoyés pour pouvoir découper.",
+      duration: "Le découpage prend en général moins d'une minute.",
+      submit: "Proposer un découpage",
+      retry: "Proposer un autre découpage",
+      pending: "Découpage en cours… Vous pouvez rester sur cette page.",
+      before: "Avant",
+      after: "Après",
+      microTestMeta: "{count} questions · {minutes} min",
+      microTestCount: "{count} questions",
+      apply: "Appliquer le découpage",
+      applying: "Application…",
+      cancel: "Annuler",
+      reviewHint:
+        "Après application, vous pourrez renommer, réordonner et modifier chaque micro-test dans l'éditeur.",
+      done: "Corpus découpé : {count} micro-tests. Relisez-les avant de lancer la campagne.",
+      errors: {
+        invalidOutput:
+          "L'IA n'a pas produit un découpage utilisable, même après un second essai. Réessayez.",
+        refused: "L'IA a refusé de traiter ce corpus. Découpez-le à la main dans l'éditeur.",
+        unavailable:
+          "Le service d'IA ne répond pas pour le moment. Réessayez dans quelques minutes.",
+        tooFewQuestions:
+          "Il faut au moins 3 questions dans des micro-tests pas encore envoyés pour pouvoir découper.",
+        notFound: "Cette campagne n'existe plus.",
+        invalid: "Ce découpage n'est pas valide. Demandez-en un nouveau.",
+        changed:
+          "Le corpus a changé depuis la proposition (question ajoutée ou supprimée, micro-test envoyé). Demandez un nouveau découpage.",
+      },
+    },
     // Page d'une campagne : en-tête et onglets.
     campaign: {
       back: "Mes campagnes",

@@ -11,6 +11,7 @@ import {
 } from "@/server/microtests";
 import { generateCampaignCorpus, type GenerationOutcome } from "@/server/generation";
 import { requireOwner } from "@/server/session";
+import { applySplit, proposeSplit, type ApplyOutcome, type ProposeOutcome } from "@/server/split";
 import type { MicroTestFormState } from "./form-state";
 
 /*
@@ -83,4 +84,27 @@ export async function generateCorpusAction(
   revalidatePath(corpusPath(campaignId));
   if (outcome.status === "generated") return outcome;
   return { status: "error", reason: outcome.status === "failed" ? outcome.code : outcome.status };
+}
+
+export type ProposeSplitResult =
+  | Extract<ProposeOutcome, { status: "proposed" }>
+  | { status: "error"; reason: AiGenerationErrorCode | "tooFewQuestions" | "notFound" };
+
+/** Demande un découpage à l'IA (rien n'est enregistré). Peut durer une minute. */
+export async function proposeSplitAction(campaignId: string): Promise<ProposeSplitResult> {
+  const owner = await requireOwner();
+  const outcome = await proposeSplit(owner.id, campaignId);
+  if (outcome.status === "proposed") return outcome;
+  return { status: "error", reason: outcome.status === "failed" ? outcome.code : outcome.status };
+}
+
+/** Applique un découpage proposé ; le serveur revérifie tout (voir `applySplit`). */
+export async function applySplitAction(
+  campaignId: string,
+  proposal: unknown,
+): Promise<ApplyOutcome> {
+  const owner = await requireOwner();
+  const outcome = await applySplit(owner.id, campaignId, proposal);
+  revalidatePath(corpusPath(campaignId));
+  return outcome;
 }
