@@ -2,6 +2,16 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-05 - Export CSV pour Excel en français, formules neutralisées
+
+- Contexte : #15. Les porteurs ouvriront le fichier dans Excel (souvent en français) ; les réponses libres sont écrites par des testeurs.
+- Décision :
+  - **BOM UTF-8 + séparateur `;` + CRLF** : Excel en français lit alors les accents et les colonnes sans assistant d'import ;
+  - **injection de formule** : une cellule texte qui commence par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est préfixée d'une apostrophe (OWASP). Les nombres (notes) restent des nombres ;
+  - la question exportée est **celle posée** (`questionSnapshot`, avec sa version), comme dans l'onglet Réponses ; plusieurs choix dans une cellule, séparés par « | » ; questions passées : réponse vide et colonne « Passée » ;
+  - l'**email des testeurs n'est pas exporté** (minimisation : le porteur n'en a pas besoin pour analyser).
+- Alternatives écartées : virgule comme séparateur (une seule colonne dans Excel en français) ; fichier `.xlsx` (dépendance lourde pour un besoin couvert par le CSV) ; une colonne par question (illisible avec des versions et des questions facultatives).
+
 ## 2026-12-05 - Réponses agrégées par version de la question posée
 
 - Contexte : #14. Le corpus reste modifiable pendant la campagne ; une question peut changer d'énoncé ou de choix après avoir reçu des réponses (SPEC, risque n° 5).

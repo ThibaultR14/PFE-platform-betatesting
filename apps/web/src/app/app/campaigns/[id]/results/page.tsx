@@ -1,7 +1,9 @@
 import { t } from "@microbeta/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DownloadIcon } from "lucide-react";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { Button } from "@/components/ui/button";
 import { getCampaignResults } from "@/server/results";
 import { requireOwner } from "@/server/session";
 import { QuestionResultCard } from "./question-result";
@@ -29,6 +31,19 @@ export default async function ResultsPage({ params }: { params: Promise<{ id: st
         </div>
         <p className="max-w-prose text-sm text-muted-foreground">{t("web.results.intro")}</p>
       </div>
+
+      {results.answerCount > 0 ? (
+        <div className="flex flex-col gap-1">
+          <Button asChild variant="outline" className="w-fit">
+            {/* Lien de téléchargement : la route renvoie le fichier (Content-Disposition). */}
+            <a href={`/app/campaigns/${id}/export`} download>
+              <DownloadIcon aria-hidden />
+              {t("web.results.export.button")}
+            </a>
+          </Button>
+          <p className="text-xs text-muted-foreground">{t("web.results.export.hint")}</p>
+        </div>
+      ) : null}
 
       {results.answerCount === 0 ? (
         <p className="text-sm text-muted-foreground">{t("web.results.empty")}</p>

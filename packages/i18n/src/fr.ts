@@ -539,6 +539,26 @@ export const fr = {
         count: "Nombre",
         share: "Part",
       },
+      export: {
+        button: "Exporter en CSV",
+        hint: "Une ligne par réponse, avec la question telle qu'elle a été posée. S'ouvre dans Excel ou LibreOffice.",
+        headers: {
+          tester: "Testeur",
+          microTest: "Micro-test",
+          question: "Question (telle que posée)",
+          type: "Type",
+          version: "Version",
+          answer: "Réponse",
+          skipped: "Passée",
+          channel: "Canal",
+          date: "Date (heure de Paris)",
+        },
+        skippedYes: "oui",
+        channels: {
+          DISCORD: "Discord",
+          WEB: "Page web",
+        },
+      },
       text: {
         label: "Réponses libres",
         pageInfo: "Réponses {from} à {to} sur {total}",
