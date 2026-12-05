@@ -82,6 +82,11 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 - **Relances** : une au bout de `reminder1Hours`, une au bout de `reminder2Hours`, puis le testeur passe `INACTIVE`.
 - **Discord refuse le message privé** (erreur 50007) : le testeur passe `UNREACHABLE` et une tâche `fallback-email` part si on a son email.
 
+### 3 bis. Tableau de bord du porteur
+
+- Onglet ouvert par défaut sur une campagne. `getCampaignProgress` (`apps/web/src/server/progress.ts`) lit testeurs et assignments, puis `core.progressMatrix` donne une case par micro-test actif (`NONE`, statut de l'assignment, ou `LATE` quand la relance 1 est due, `core.isLate`) et `core.completionRate` le taux (désinscrits exclus).
+- `AutoRefresh` recharge les composants serveur (`router.refresh()`) toutes les 30 s quand l'onglet est visible.
+
 ### 4. Questions des testeurs
 
 - Les boutons de base répondent tout seuls, à partir des données de la campagne (deadline, progression…).

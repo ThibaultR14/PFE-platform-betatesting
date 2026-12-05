@@ -51,7 +51,7 @@ Composants métier à créer :
 - `QuestionEditor` (fait, #8) : fenêtre de question (`apps/web/src/app/app/campaigns/[id]/corpus/[microTestId]`), `<select>` natif pour le type, éditeur de choix (2 à 25), case « obligatoire ». Les listes réordonnables passent par `components/sortable-list.tsx`, les confirmations de suppression par `components/remove-dialog.tsx` ;
 - `MicroTestCard` (fait, #7) : carte déplaçable du corpus (`apps/web/src/app/app/campaigns/[id]/corpus`). Glisser-déposer avec `@dnd-kit` : poignée dédiée (pas toute la carte), déplacement au clavier (Espace, flèches, Espace), annonces en français pour les lecteurs d'écran (`web.corpus.dnd`) ;
 - `RatingChart` ;
-- `ProgressMatrix` (testeurs × micro-tests) ;
+- `ProgressMatrix` (fait, #13) : tableau HTML testeurs × micro-tests (`apps/web/src/app/app/campaigns/[id]/dashboard`). Colonne testeur collée à gauche avec son `StatusBadge`, une case par micro-test avec le `StatusBadge` d'envoi, `<StatusBadge kind="late" />` (« En retard », ton alerte, icône réveil) ou un tiret (« Pas encore attribué » pour les lecteurs d'écran). Défilement horizontal au-delà de la largeur. Au-dessus : taux de complétion, compteurs par statut testeur, nombre de retards ;
 - `QuotaMeter`.
 
 ## Graphiques

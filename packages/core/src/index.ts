@@ -141,3 +141,17 @@ export {
   sealJoinSession,
   type JoinSession,
 } from "./join-session";
+export {
+  cellState,
+  completionPercent,
+  completionRate,
+  isLate,
+  progressMatrix,
+  type AssignmentState,
+  type CellState,
+  type CompletionRate,
+  type ProgressAssignment,
+  type ProgressTester,
+  type TesterProgress,
+  type TesterState,
+} from "./progress";
