@@ -8,6 +8,7 @@ import {
   type DraftCorpus,
 } from "@microbeta/ai";
 import { getPrisma, Prisma } from "@microbeta/db";
+import { recordAiUsage } from "./ai-usage";
 
 /*
  * Génération du corpus par l'IA, côté serveur seulement (`server-only`) : la clé API et le
@@ -57,19 +58,7 @@ export async function generateCampaignCorpus(
         url: campaign.productUrl,
       },
       // Chaque appel facturé, réussi ou non.
-      onUsage: async (usage) => {
-        await prisma.aiUsage.create({
-          data: {
-            userId: ownerId,
-            campaignId,
-            kind: "GENERATE",
-            model: usage.model,
-            inputTokens: usage.inputTokens,
-            outputTokens: usage.outputTokens,
-            costUsd: new Prisma.Decimal(usage.costUsd.toFixed(6)),
-          },
-        });
-      },
+      onUsage: (usage) => recordAiUsage(ownerId, campaignId, "GENERATE", usage),
     });
   } catch (error) {
     if (error instanceof AiGenerationError) {

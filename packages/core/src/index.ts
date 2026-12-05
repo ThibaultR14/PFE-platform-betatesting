@@ -83,6 +83,16 @@ export {
 } from "./corpus";
 export { activeInOrder, type Ordered } from "./order";
 export {
+  MICROTEST_QUESTIONS,
+  canSplit,
+  checkSplit,
+  evenSplit,
+  parseSplitGroups,
+  splitGroupRange,
+  type SplitError,
+  type SplitGroup,
+} from "./split";
+export {
   QUESTION_FIELDS,
   QUESTION_KINDS,
   QUESTION_LIMITS,

@@ -2,6 +2,15 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-05 - Découpage par l'IA : elle range les questions, elle ne les réécrit pas
+
+- Contexte : #10 demande de découper le corpus en micro-tests de 3 à 5 questions, sans perdre de question. Un modèle qui réécrit tout peut en oublier, en fusionner ou les reformuler en douce ; et une question déjà posée ne doit pas changer de micro-test.
+- Décision :
+  - le modèle reçoit les questions avec une référence courte (`q1`, `q2`…) et renvoie des micro-tests (titre, consignes, durée) qui **citent ces références**. Les questions sont déplacées telles quelles (même id, même version). `core.checkSplit` vérifie le découpage exact, pour la réponse de l'IA comme avant d'enregistrer ;
+  - seuls les micro-tests **sans aucun assignment** sont découpés ; ceux déjà attribués à un testeur restent en tête du corpus, inchangés ;
+  - deux temps : proposition (rien n'est enregistré, fenêtre avant / après), puis application, où le serveur revérifie tout et refuse si le corpus a changé entre-temps.
+- Alternatives écartées : laisser l'IA réécrire le corpus (questions perdues ou modifiées, impossible à vérifier simplement) ; enregistrer la proposition en base comme brouillon séparé (une table de plus, une PR de schéma, pour un écran qui tient en mémoire) ; découper aussi les micro-tests déjà envoyés (les réponses existantes seraient rattachées au mauvais micro-test).
+
 ## 2026-12-05 - IA gratuite : Groq par défaut, Gemini en option, Claude seulement avec une clé payante
 
 - Contexte : l'école ne peut pas fournir de clé Anthropic (les 300 € de crédits prévus n'existent pas), et l'API Claude n'a pas d'offre gratuite. La génération du corpus (#9) doit fonctionner sans rien payer.

@@ -9,11 +9,13 @@ import { formatDate } from "@/lib/format";
 import { getOwnerCampaign } from "@/server/campaigns";
 import { getOwnerCorpus } from "@/server/microtests";
 import { requireOwner } from "@/server/session";
+import { splitSummary } from "@/server/split";
 import { CorpusEditor } from "./corpus-editor";
 import { GenerateDialog } from "./generate-dialog";
 import { MicroTestDialog } from "./microtest-dialog";
+import { SplitDialog } from "./split-dialog";
 
-// La génération par l'IA (server action de cette page) peut durer une minute.
+// La génération et le découpage par l'IA (server actions de cette page) peuvent durer une minute.
 export const maxDuration = 120;
 
 export const metadata: Metadata = { title: `${t("web.corpus.title")} · ${t("app.name")}` };
@@ -21,11 +23,12 @@ export const metadata: Metadata = { title: `${t("web.corpus.title")} · ${t("app
 export default async function CorpusPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const owner = await requireOwner();
-  const [campaign, corpus] = await Promise.all([
+  const [campaign, corpus, split] = await Promise.all([
     getOwnerCampaign(owner.id, id),
     getOwnerCorpus(owner.id, id),
+    splitSummary(owner.id, id),
   ]);
-  if (!campaign || !corpus) notFound();
+  if (!campaign || !corpus || !split) notFound();
 
   const { count, totalMinutes } = durationSummary(corpus.active);
   const summary =
@@ -59,7 +62,12 @@ export default async function CorpusPage({ params }: { params: Promise<{ id: str
             {summary}
           </p>
         </div>
-        {count > 0 ? addButton("default") : null}
+        {count > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            <SplitDialog campaignId={id} summary={split} />
+            {addButton("default")}
+          </div>
+        ) : null}
       </div>
       <p className="max-w-prose text-sm text-muted-foreground">{t("web.corpus.intro")}</p>
 

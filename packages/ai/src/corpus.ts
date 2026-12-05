@@ -1,5 +1,6 @@
 import {
   MICROTEST_LIMITS,
+  MICROTEST_QUESTIONS,
   QUESTION_LIMITS,
   parseMicroTestInput,
   parseQuestionInput,
@@ -7,14 +8,17 @@ import {
   type QuestionInput,
 } from "@microbeta/core";
 import { z } from "zod";
-import { AiUnavailableError, type AiCallUsage, type AiProvider, type AiResult } from "./provider";
+import type { AiCallUsage, AiProvider } from "./provider";
+import { generateWithRetry } from "./retry";
+
+export { AiGenerationError, GENERATION_ATTEMPTS, type AiGenerationErrorCode } from "./retry";
 
 /** Bornes du corpus généré (SPEC : micro-tests de ~5 min, 3 à 5 questions chacun). */
 export const CORPUS_LIMITS = {
   microTestsMin: 2,
   microTestsMax: 6,
-  questionsMin: 3,
-  questionsMax: 5,
+  questionsMin: MICROTEST_QUESTIONS.min,
+  questionsMax: MICROTEST_QUESTIONS.max,
 } as const;
 
 /**
@@ -171,21 +175,6 @@ export function corpusPrompt(
   return lines.join("\n");
 }
 
-/** Pourquoi la génération a échoué ; le site traduit le code pour le porteur. */
-export type AiGenerationErrorCode = "invalidOutput" | "refused" | "unavailable";
-
-export class AiGenerationError extends Error {
-  readonly code: AiGenerationErrorCode;
-  constructor(code: AiGenerationErrorCode, message: string, options?: { cause?: unknown }) {
-    super(message, options);
-    this.name = "AiGenerationError";
-    this.code = code;
-  }
-}
-
-/** Nombre d'appels au plus : le premier, plus une seule nouvelle tentative. */
-export const GENERATION_ATTEMPTS = 2;
-
 /**
  * Génère un brouillon de corpus. Une réponse invalide, coupée ou refusée donne une seule
  * nouvelle tentative, avec les erreurs à corriger. Chaque appel facturé est passé à `onUsage`
@@ -204,45 +193,15 @@ export async function generateCorpus({
   onUsage: (usage: AiCallUsage) => Promise<void> | void;
   maxTokens?: number;
 }): Promise<DraftCorpus> {
-  let feedback: string[] = [];
-  let last: Exclude<AiResult<GeneratedCorpus>["status"], "ok"> = "invalid";
-
-  for (let attempt = 1; attempt <= GENERATION_ATTEMPTS; attempt++) {
-    let result: AiResult<GeneratedCorpus>;
-    try {
-      result = await provider.generate({
-        model,
-        system: CORPUS_SYSTEM_PROMPT,
-        prompt: corpusPrompt(product, feedback),
-        schema: GeneratedCorpusSchema,
-        maxTokens,
-      });
-    } catch (error) {
-      if (error instanceof AiUnavailableError) {
-        throw new AiGenerationError("unavailable", error.message, { cause: error });
-      }
-      throw error;
-    }
-    await onUsage(result.usage);
-
-    if (result.status === "ok") {
-      const validation = validateCorpus(result.output);
-      if (validation.ok) return validation.value;
-      last = "invalid";
-      feedback = validation.errors;
-    } else {
-      last = result.status;
-      feedback =
-        result.status === "truncated"
-          ? ["La réponse était trop longue et a été coupée : fais plus court."]
-          : result.status === "invalid"
-            ? ["La réponse n'était pas un JSON conforme au format demandé."]
-            : [];
-    }
-  }
-
-  throw new AiGenerationError(
-    last === "refused" ? "refused" : "invalidOutput",
-    `Génération du corpus impossible après ${GENERATION_ATTEMPTS} essais : ${last}. ${feedback.join(" ")}`.trim(),
-  );
+  return generateWithRetry({
+    provider,
+    model,
+    system: CORPUS_SYSTEM_PROMPT,
+    prompt: (previousErrors) => corpusPrompt(product, previousErrors),
+    schema: GeneratedCorpusSchema,
+    validate: validateCorpus,
+    onUsage,
+    maxTokens,
+    label: "Génération du corpus",
+  });
 }

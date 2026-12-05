@@ -20,7 +20,18 @@ export {
   type GeneratedCorpus,
   type ProductBrief,
 } from "./corpus";
-export { FAKE_CORPUS, FAKE_MODEL, FakeProvider } from "./fake";
+export { FAKE_CORPUS, FAKE_MODEL, FakeProvider, fakeSplit } from "./fake";
+export {
+  GeneratedSplitSchema,
+  SPLIT_SYSTEM_PROMPT,
+  questionRef,
+  splitIntoMicroTests,
+  splitPrompt,
+  validateSplit,
+  type GeneratedSplit,
+  type SplitProposal,
+  type SplitQuestion,
+} from "./split";
 export {
   OPENAI_COMPATIBLE,
   OpenAiCompatibleProvider,
