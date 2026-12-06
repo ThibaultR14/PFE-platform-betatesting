@@ -1,4 +1,5 @@
 import {
+  canAdd,
   isCampaignEditable,
   launchErrors,
   nextCampaignStatus,
@@ -8,6 +9,7 @@ import {
   type RhythmInput,
 } from "@microbeta/core";
 import { getPrisma } from "@microbeta/db";
+import { activeCampaignCount, ownerPlan } from "./quota";
 
 /*
  * Lancement, pause, reprise et fin d'une campagne, et réglage de son rythme. Chaque fonction
@@ -18,13 +20,19 @@ export type StatusChangeOutcome =
   | { status: "changed"; campaignStatus: CampaignStatus }
   | { status: "notFound" }
   | { status: "notAllowed"; campaignStatus: CampaignStatus }
-  | { status: "cannotLaunch"; errors: LaunchError[] };
+  | { status: "cannotLaunch"; errors: LaunchError[] }
+  | { status: "quotaReached" };
 
 /**
  * Applique `action` (lancer, pause, reprendre, terminer) si la transition est permise depuis le
  * statut actuel. Pour lancer, le corpus est vérifié (`core.launchErrors`) dans la même
  * transaction, campagne verrouillée : un double clic ou deux onglets ne lancent qu'une fois, et
  * le corpus vérifié est bien celui du lancement.
+ *
+ * Le lancement est aussi refusé (`quotaReached`) si le porteur a déjà autant de campagnes lancées
+ * (actives ou en pause) que son offre le permet. Le porteur est verrouillé avant le comptage :
+ * deux campagnes lancées en même temps ne dépassent pas la limite. La reprise ne compte pas : une
+ * campagne en pause occupe déjà sa place.
  */
 export async function changeCampaignStatus(
   ownerId: string,
@@ -59,6 +67,13 @@ export async function changeCampaignStatus(
       });
       const errors = launchErrors({ deadline: campaign.deadline, microTests }, now);
       if (errors.length > 0) return { status: "cannotLaunch", errors };
+
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${ownerId} FOR UPDATE`;
+      const [plan, launched] = await Promise.all([
+        ownerPlan(ownerId, tx),
+        activeCampaignCount(ownerId, tx),
+      ]);
+      if (!canAdd(plan, "activeCampaigns", launched)) return { status: "quotaReached" };
     }
 
     await tx.campaign.update({ where: { id: campaignId }, data: { status: next } });

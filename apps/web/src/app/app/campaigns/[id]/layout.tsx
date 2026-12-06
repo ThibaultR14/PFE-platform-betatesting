@@ -37,7 +37,7 @@ export default async function CampaignLayout({
             <h1 className="text-2xl font-semibold">{campaign.name}</h1>
             <StatusBadge kind="campaign" status={campaign.status} />
           </div>
-          <CampaignActions campaignId={campaign.id} status={campaign.status} />
+          <CampaignActions campaignId={campaign.id} status={campaign.status} plan={owner.plan} />
         </div>
         <CampaignTabs campaignId={campaign.id} />
       </div>

@@ -2,6 +2,17 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-06 - Quotas : ce qui compte, et quand c'est vérifié
+
+- Contexte : #19. Les limites de `core.PLAN_LIMITS` (campagnes actives, testeurs par campagne, générations IA par mois) doivent être appliquées côté serveur, sans surprise pour le porteur.
+- Décision :
+  - **campagnes actives** = `ACTIVE` + `PAUSED` : une pause ne libère pas de place (sinon on jonglerait entre pause et reprise). Seul le lancement est vérifié, porteur verrouillé (`FOR UPDATE` sur `User`). Les brouillons sont illimités ;
+  - **testeurs** : tous sauf les désinscrits (`OPTED_OUT`). Vérifié avant l'ajout au serveur commun, puis à la création du testeur, campagne verrouillée ;
+  - **opérations IA** : « Générer » et « Découper » comptent tous les deux. Une opération = un clic : ses appels (premier + nouvelle tentative) partagent `AiUsage.operationId` (#64), on compte les ids distincts. Une opération ratée compte (elle a été facturée). Mois calendaire à l'heure de Paris. Vérifié avant l'appel sans verrou : deux clics simultanés peuvent dépasser d'une opération, accepté ;
+  - passer de Pro à Gratuit ne coupe rien : seules les nouvelles actions au-delà de la limite sont refusées ;
+  - action refusée : message, et lien vers Mon offre pour un porteur Gratuit seulement.
+- Alternatives écartées : compter chaque appel `AiUsage` (une nouvelle tentative automatique aurait coûté une génération de plus au porteur) ; limiter aussi les brouillons (ils ne coûtent rien).
+
 ## 2026-12-05 - Stripe : le webhook relit l'abonnement, idempotent sans table d'événements
 
 - Contexte : #18. Stripe peut renvoyer un même événement plusieurs fois et dans le désordre ; un webhook rejoué ne doit avoir aucun effet de bord.

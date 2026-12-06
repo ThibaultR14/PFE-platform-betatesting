@@ -183,3 +183,15 @@ export {
 export { REPLY_MAX, parseReplyInput, type ParsedReply, type ReplyInputError } from "./reply";
 export { readWebAnswer } from "./web-answer";
 export { PLAN_LIMITS, planFromSubscriptionStatus, syncedPlan, type Plan } from "./billing";
+export {
+  QUOTA_CAMPAIGN_STATUSES,
+  QUOTA_KINDS,
+  UNCOUNTED_TESTER_STATUS,
+  canAdd,
+  countOperations,
+  monthStart,
+  nextMonthStart,
+  quotaStatus,
+  type QuotaKind,
+  type QuotaStatus,
+} from "./quota";

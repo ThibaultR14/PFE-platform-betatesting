@@ -5,11 +5,13 @@ import {
   type CampaignAction,
   type CampaignStatus,
   type LaunchError,
+  type Plan,
 } from "@microbeta/core";
 import { t } from "@microbeta/i18n";
 import { CheckIcon, PauseIcon, PlayIcon, RocketIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { QuotaReached } from "@/components/quota";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,15 +30,18 @@ const ICONS = { launch: RocketIcon, pause: PauseIcon, resume: PlayIcon, finish: 
 const CONFIRMED = new Set<CampaignAction>(["launch", "finish"]);
 
 type Problem =
-  { kind: "cannotLaunch"; errors: LaunchError[] } | { kind: "notAllowed" | "notFound" };
+  | { kind: "cannotLaunch"; errors: LaunchError[] }
+  | { kind: "notAllowed" | "notFound" | "quotaReached" };
 
 /** Boutons de statut de la campagne, dans l'en-tête. */
 export function CampaignActions({
   campaignId,
   status,
+  plan,
 }: {
   campaignId: string;
   status: CampaignStatus;
+  plan: Plan;
 }) {
   const [confirming, setConfirming] = useState<CampaignAction | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -83,7 +88,9 @@ export function CampaignActions({
         })}
       </div>
 
-      {problem ? (
+      {problem?.kind === "quotaReached" ? (
+        <QuotaReached kind="activeCampaigns" plan={plan} />
+      ) : problem ? (
         <div
           role="alert"
           className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-red-700"

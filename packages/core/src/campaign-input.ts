@@ -57,7 +57,7 @@ export type ParsedCampaignInput =
 export type RawCampaignInput = Partial<Record<CampaignField, unknown>>;
 
 /** Décalage (minutes) entre l'heure locale de `timeZone` et UTC, à l'instant donné. */
-function timeZoneOffsetMinutes(instant: Date, timeZone: string): number {
+export function timeZoneOffsetMinutes(instant: Date, timeZone: string): number {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
     hourCycle: "h23",

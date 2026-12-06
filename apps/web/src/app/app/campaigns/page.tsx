@@ -1,18 +1,20 @@
 import { t } from "@microbeta/i18n";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { QuotaMeter } from "@/components/quota";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
 import { listOwnerCampaigns } from "@/server/campaigns";
+import { ownerQuotas } from "@/server/quota";
 import { requireOwner } from "@/server/session";
 
 export const metadata: Metadata = { title: `${t("web.campaigns.title")} · ${t("app.name")}` };
 
 export default async function CampaignsPage() {
   const owner = await requireOwner();
-  const campaigns = await listOwnerCampaigns(owner.id);
+  const [campaigns, quotas] = await Promise.all([listOwnerCampaigns(owner.id), ownerQuotas(owner)]);
 
   return (
     <section className="flex flex-col gap-6">
@@ -24,6 +26,18 @@ export default async function CampaignsPage() {
           </Button>
         ) : null}
       </div>
+
+      <section
+        aria-label={t("web.quota.title")}
+        className="grid gap-4 rounded-lg border bg-card p-4 shadow-sm sm:grid-cols-2"
+      >
+        <QuotaMeter status={quotas.activeCampaigns} plan={owner.plan} />
+        <QuotaMeter
+          status={quotas.aiGenerations}
+          plan={owner.plan}
+          hint={t("web.quota.aiResetsOn", { date: formatDate(quotas.aiResetsAt) })}
+        />
+      </section>
 
       {campaigns.length === 0 ? (
         <Card>

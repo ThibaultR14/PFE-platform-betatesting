@@ -1,9 +1,11 @@
 "use client";
 
+import type { Plan } from "@microbeta/core";
 import { t } from "@microbeta/i18n";
 import { Loader2Icon, SparklesIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { QuotaReached } from "@/components/quota";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,15 +19,18 @@ import {
 } from "@/components/ui/dialog";
 import { generateCorpusAction } from "./actions";
 
-type ErrorKey = "invalidOutput" | "refused" | "unavailable" | "notEmpty" | "notFound";
+type ErrorKey =
+  "invalidOutput" | "refused" | "unavailable" | "notEmpty" | "notFound" | "quotaReached";
 
 /** « Générer avec l'IA » : rappelle la description utilisée, lance la génération, affiche l'issue. */
 export function GenerateDialog({
   campaignId,
   productDescription,
+  plan,
 }: {
   campaignId: string;
   productDescription: string;
+  plan: Plan;
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<ErrorKey | null>(null);
@@ -70,7 +75,9 @@ export function GenerateDialog({
           </blockquote>
           <p className="text-xs text-muted-foreground">{t("web.generation.editHint")}</p>
         </div>
-        {error ? (
+        {error === "quotaReached" ? (
+          <QuotaReached kind="aiGenerationsPerMonth" plan={plan} />
+        ) : error ? (
           <p
             role="alert"
             className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-red-700"

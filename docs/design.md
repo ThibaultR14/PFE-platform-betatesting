@@ -52,7 +52,7 @@ Composants métier à créer :
 - `MicroTestCard` (fait, #7) : carte déplaçable du corpus (`apps/web/src/app/app/campaigns/[id]/corpus`). Glisser-déposer avec `@dnd-kit` : poignée dédiée (pas toute la carte), déplacement au clavier (Espace, flèches, Espace), annonces en français pour les lecteurs d'écran (`web.corpus.dnd`) ;
 - `RatingChart` ;
 - `ProgressMatrix` (fait, #13) : tableau HTML testeurs × micro-tests (`apps/web/src/app/app/campaigns/[id]/dashboard`). Colonne testeur collée à gauche avec son `StatusBadge`, une case par micro-test avec le `StatusBadge` d'envoi, `<StatusBadge kind="late" />` (« En retard », ton alerte, icône réveil) ou un tiret (« Pas encore attribué » pour les lecteurs d'écran). Défilement horizontal au-delà de la largeur. Au-dessus : taux de complétion, compteurs par statut testeur, nombre de retards ;
-- `QuotaMeter`.
+- `QuotaMeter` (fait, #19, `components/quota.tsx`) : libellé, « 3 sur 10 », jauge de 8 px (`role="meter"`) en primaire, **orange** (`--warning`) quand la limite est atteinte, avec une phrase courte et, pour un porteur Gratuit, le lien « Voir l'offre Pro ». `QuotaReached` : encadré d'alerte orange (pas rouge : ce n'est pas une erreur) pour une action refusée, même lien.
 
 ## Graphiques
 

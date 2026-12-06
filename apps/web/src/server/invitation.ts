@@ -1,8 +1,15 @@
 import "server-only";
-import { durationSummary, type CampaignStatus, type JoinSession } from "@microbeta/core";
+import {
+  canAdd,
+  durationSummary,
+  type CampaignStatus,
+  type JoinSession,
+  type Plan,
+} from "@microbeta/core";
 import { getPrisma, Prisma } from "@microbeta/db";
 import { enqueue, type JobSender } from "@microbeta/jobs";
 import { DiscordApiError, type DiscordApi } from "./discord-oauth";
+import { testerCount } from "./quota";
 
 /*
  * Lien d'invitation testeur (`/join/<inviteCode>`). Le testeur n'a pas de compte : il est identifié
@@ -23,7 +30,7 @@ export async function getInvitation(inviteCode: string) {
       productDescription: true,
       productUrl: true,
       deadline: true,
-      owner: { select: { name: true } },
+      owner: { select: { name: true, plan: true } },
       microTests: {
         where: { archivedAt: null },
         select: { estimatedMinutes: true, archivedAt: true },
@@ -32,7 +39,12 @@ export async function getInvitation(inviteCode: string) {
   });
   if (!campaign) return null;
   const { microTests, owner, ...rest } = campaign;
-  return { ...rest, ownerName: owner.name, duration: durationSummary(microTests) };
+  return {
+    ...rest,
+    ownerName: owner.name,
+    duration: durationSummary(microTests),
+    full: !canAdd(owner.plan, "testersPerCampaign", await testerCount(campaign.id)),
+  };
 }
 
 export type Invitation = NonNullable<Awaited<ReturnType<typeof getInvitation>>>;
@@ -50,6 +62,7 @@ export type AcceptOutcome =
   | { status: "alreadyJoined" }
   | { status: "optedOut" }
   | { status: "closed"; campaignStatus: CampaignStatus }
+  | { status: "full" }
   | { status: "notFound" }
   | { status: "sessionMismatch" }
   | { status: "hubFailed" };
@@ -61,6 +74,9 @@ export type AcceptOutcome =
  * - campagne pas `ACTIVE` (brouillon, en pause, terminée) : rien n'est créé ;
  * - déjà inscrit : rien n'est recréé (et l'accueil est relancé s'il est encore `INVITED`, la tâche
  *   étant sans doublon) ; désinscrit (`OPTED_OUT`) : pas de réinscription ;
+ * - campagne complète (limite de testeurs de l'offre du porteur, désinscrits non comptés) : rien
+ *   n'est créé. Vérifié avant l'ajout au serveur, puis revérifié à la création, campagne
+ *   verrouillée : deux inscriptions simultanées ne dépassent pas la limite ;
  * - ajout au serveur impossible : rien n'est créé, le bot ne pourrait pas lui écrire.
  */
 export async function acceptInvitation({
@@ -78,7 +94,7 @@ export async function acceptInvitation({
   const prisma = getPrisma();
   const campaign = await prisma.campaign.findUnique({
     where: { inviteCode },
-    select: { id: true, status: true },
+    select: { id: true, status: true, owner: { select: { plan: true } } },
   });
   if (!campaign) return { status: "notFound" };
   if (campaign.status !== "ACTIVE") return { status: "closed", campaignStatus: campaign.status };
@@ -91,6 +107,8 @@ export async function acceptInvitation({
     }
     return { status: "alreadyJoined" };
   }
+  const hasRoom = (plan: Plan, count: number) => canAdd(plan, "testersPerCampaign", count);
+  if (!hasRoom(campaign.owner.plan, await testerCount(campaign.id))) return { status: "full" };
 
   try {
     await discord.addToHub(session.discordUserId, session.accessToken);
@@ -102,17 +120,25 @@ export async function acceptInvitation({
     throw error;
   }
 
-  let tester: { id: string; status: string };
+  let tester: { id: string } | null;
   try {
-    tester = await prisma.tester.create({
-      data: {
-        campaignId: campaign.id,
-        discordUserId: session.discordUserId,
-        displayName: session.displayName,
-        source: "INVITE_LINK",
-        status: "INVITED",
-      },
-      select: { id: true, status: true },
+    tester = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Campaign" WHERE id = ${campaign.id} FOR UPDATE`;
+      const { owner } = await tx.campaign.findUniqueOrThrow({
+        where: { id: campaign.id },
+        select: { owner: { select: { plan: true } } },
+      });
+      if (!hasRoom(owner.plan, await testerCount(campaign.id, tx))) return null;
+      return tx.tester.create({
+        data: {
+          campaignId: campaign.id,
+          discordUserId: session.discordUserId,
+          displayName: session.displayName,
+          source: "INVITE_LINK",
+          status: "INVITED",
+        },
+        select: { id: true },
+      });
     });
   } catch (error) {
     // Double clic : l'autre requête a créé le testeur entre-temps (contrainte unique).
@@ -121,6 +147,7 @@ export async function acceptInvitation({
     }
     throw error;
   }
+  if (!tester) return { status: "full" };
 
   await enqueue(jobs, "send-welcome", { testerId: tester.id });
   return { status: "joined" };

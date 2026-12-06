@@ -77,7 +77,7 @@ export async function generateCorpusAction(
   campaignId: string,
 ): Promise<
   | { status: "generated"; microTestCount: number }
-  | { status: "error"; reason: AiGenerationErrorCode | "notEmpty" | "notFound" }
+  | { status: "error"; reason: AiGenerationErrorCode | "notEmpty" | "notFound" | "quotaReached" }
 > {
   const owner = await requireOwner();
   const outcome: GenerationOutcome = await generateCampaignCorpus(owner.id, campaignId);
@@ -88,7 +88,10 @@ export async function generateCorpusAction(
 
 export type ProposeSplitResult =
   | Extract<ProposeOutcome, { status: "proposed" }>
-  | { status: "error"; reason: AiGenerationErrorCode | "tooFewQuestions" | "notFound" };
+  | {
+      status: "error";
+      reason: AiGenerationErrorCode | "tooFewQuestions" | "notFound" | "quotaReached";
+    };
 
 /** Demande un découpage à l'IA (rien n'est enregistré). Peut durer une minute. */
 export async function proposeSplitAction(campaignId: string): Promise<ProposeSplitResult> {
