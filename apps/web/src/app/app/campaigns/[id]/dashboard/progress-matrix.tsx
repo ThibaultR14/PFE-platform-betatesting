@@ -2,6 +2,7 @@ import type { CellState } from "@microbeta/core";
 import { t } from "@microbeta/i18n";
 import { StatusBadge } from "@/components/status-badge";
 import type { CampaignProgress } from "@/server/progress";
+import { DeleteTesterDialog } from "./delete-tester-dialog";
 
 /** Case de la matrice : badge d'envoi, « En retard », ou un tiret si pas encore attribué. */
 function Cell({ state }: { state: CellState }) {
@@ -21,7 +22,13 @@ function Cell({ state }: { state: CellState }) {
  * Matrice testeurs × micro-tests (docs/design.md, `ProgressMatrix`). Tableau HTML : en-têtes de
  * ligne et de colonne lus par les lecteurs d'écran, défilement horizontal si besoin.
  */
-export function ProgressMatrix({ progress }: { progress: CampaignProgress }) {
+export function ProgressMatrix({
+  campaignId,
+  progress,
+}: {
+  campaignId: string;
+  progress: CampaignProgress;
+}) {
   const total = progress.microTests.length;
   return (
     <div className="overflow-x-auto rounded-lg border">
@@ -52,11 +59,14 @@ export function ProgressMatrix({ progress }: { progress: CampaignProgress }) {
                 scope="row"
                 className="sticky left-0 bg-background px-3 py-2 text-left font-normal"
               >
-                <span className="flex flex-col gap-1">
-                  <span className="font-medium" data-testid="progress-tester">
-                    {row.displayName}
+                <span className="flex items-start justify-between gap-2">
+                  <span className="flex flex-col gap-1">
+                    <span className="font-medium" data-testid="progress-tester">
+                      {row.displayName}
+                    </span>
+                    <StatusBadge kind="tester" status={row.status} />
                   </span>
-                  <StatusBadge kind="tester" status={row.status} />
+                  <DeleteTesterDialog campaignId={campaignId} tester={row} />
                 </span>
               </th>
               <td className="px-3 py-2 whitespace-nowrap tabular-nums">

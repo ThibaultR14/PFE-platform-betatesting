@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAdminDiscordId, parseAdminDiscordIds } from "./admin";
+import { isAdminDiscordId, parseAdminDiscordIds, parseDiscordUserId } from "./admin";
 
 describe("parseAdminDiscordIds", () => {
   it("sépare par virgules, points-virgules ou espaces, et ignore les vides", () => {
@@ -29,5 +29,27 @@ describe("isAdminDiscordId", () => {
     expect(isAdminDiscordId("", admins)).toBe(false);
     expect(isAdminDiscordId(null, admins)).toBe(false);
     expect(isAdminDiscordId(undefined, parseAdminDiscordIds(""))).toBe(false);
+  });
+});
+
+describe("parseDiscordUserId", () => {
+  it("accepte 17 à 20 chiffres, espaces autour ignorés", () => {
+    expect(parseDiscordUserId(" 123456789012345678 ")).toBe("123456789012345678");
+    expect(parseDiscordUserId("12345678901234567")).toBe("12345678901234567");
+    expect(parseDiscordUserId("12345678901234567890")).toBe("12345678901234567890");
+  });
+
+  it("refuse le reste", () => {
+    for (const raw of [
+      "",
+      "1234567890123456",
+      "123456789012345678901",
+      "fodje_",
+      "1234 5678901234567",
+      null,
+      42,
+    ]) {
+      expect(parseDiscordUserId(raw)).toBeNull();
+    }
   });
 });
