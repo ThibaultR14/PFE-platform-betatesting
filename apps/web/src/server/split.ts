@@ -17,7 +17,9 @@ import {
   type QuestionKind,
 } from "@microbeta/core";
 import { getPrisma, type Prisma } from "@microbeta/db";
+import { randomUUID } from "node:crypto";
 import { recordAiUsage } from "./ai-usage";
+import { canStartAiOperation } from "./quota";
 
 /*
  * Découpage du corpus en micro-tests par l'IA (W6), en deux temps :
@@ -50,6 +52,7 @@ export type ProposeOutcome =
   | { status: "proposed"; before: SplitBefore[]; after: SplitAfter[]; kept: number }
   | { status: "notFound" }
   | { status: "tooFewQuestions"; count: number }
+  | { status: "quotaReached" }
   | { status: "failed"; code: AiGenerationErrorCode };
 
 export type ApplyOutcome =
@@ -115,7 +118,8 @@ export async function splitSummary(ownerId: string, campaignId: string) {
 
 /**
  * Demande à l'IA un découpage des questions des micro-tests découpables. Rien n'est enregistré,
- * sauf l'usage IA (`AiUsage`, `kind = SPLIT`), à chaque appel facturé.
+ * sauf l'usage IA (`AiUsage`, `kind = SPLIT`), à chaque appel facturé. Refusé
+ * (`quotaReached`) si le porteur a épuisé ses opérations IA du mois.
  */
 export async function proposeSplit(
   ownerId: string,
@@ -137,7 +141,9 @@ export async function proposeSplit(
     })),
   );
   if (!canSplit(questions.length)) return { status: "tooFewQuestions", count: questions.length };
+  if (!(await canStartAiOperation(ownerId))) return { status: "quotaReached" };
 
+  const operation = { ownerId, campaignId, kind: "SPLIT" as const, operationId: randomUUID() };
   let proposal: SplitProposal;
   try {
     proposal = await splitIntoMicroTests({
@@ -149,7 +155,7 @@ export async function proposeSplit(
         url: campaign.productUrl,
       },
       questions,
-      onUsage: (usage) => recordAiUsage(ownerId, campaignId, "SPLIT", usage),
+      onUsage: (usage) => recordAiUsage(operation, usage),
     });
   } catch (error) {
     if (error instanceof AiGenerationError) {

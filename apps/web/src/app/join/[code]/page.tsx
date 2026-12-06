@@ -23,6 +23,7 @@ const OUTCOMES = [
   "discordError",
   "sessionMismatch",
   "closed",
+  "full",
   "notFound",
 ] as const;
 type Outcome = (typeof OUTCOMES)[number];
@@ -130,6 +131,10 @@ export default async function JoinPage({
               ? "web.join.outcome.optedOut"
               : "web.join.outcome.alreadyJoined",
           )}
+        </p>
+      ) : invitation.full ? (
+        <p role="status" data-testid="join-full" className="rounded-lg border px-4 py-3 text-sm">
+          {t("web.join.outcome.full")}
         </p>
       ) : session ? (
         <section className="flex flex-col gap-4" aria-labelledby="consent-title">

@@ -46,9 +46,9 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 ### 1. Génération et découpage du corpus
 
 1. Sur un corpus vide, le porteur clique « Générer avec l'IA » (onglet Corpus). La fenêtre rappelle la description du produit utilisée.
-2. La server action appelle `generateCampaignCorpus` (`apps/web/src/server/generation.ts`, `server-only`), qui appelle `ai.generateCorpus`. Les quotas (`core.quota.canGenerate`) arrivent avec #19.
+2. La server action appelle `generateCampaignCorpus` (`apps/web/src/server/generation.ts`, `server-only`), qui appelle `ai.generateCorpus`. Refusé avant tout appel si le porteur a épuisé ses opérations IA du mois (`server/quota.ts`, `core.canAdd`).
 3. `packages/ai` demande une sortie JSON structurée (schéma Zod) au fournisseur (`AiProvider` choisi par `AI_PROVIDER` : Groq par défaut, Gemini, Claude, ou simulé avec `fake`), puis vérifie chaque micro-test et chaque question avec les règles de l'éditeur (`core.parseMicroTestInput`, `core.parseQuestionInput`). Réponse invalide, coupée ou refusée : **une seule** nouvelle tentative, avec la liste des erreurs. Deux échecs : erreur lisible (`invalidOutput`, `refused`, `unavailable`).
-4. Chaque appel facturé (même raté) écrit une ligne `AiUsage` (modèle, tokens, coût calculé par `ai.costUsd`).
+4. Chaque appel facturé (même raté) écrit une ligne `AiUsage` (modèle, tokens, coût calculé par `ai.costUsd`). Les appels d'un même clic partagent un `operationId` : le quota compte les opérations, pas les appels.
 5. Le brouillon est enregistré (`MicroTest`, `Question`) dans une transaction qui verrouille la campagne et revérifie que le corpus est vide : deux générations simultanées n'en enregistrent qu'une.
 6. « Découper avec l'IA » (#10) : `proposeSplit` (`apps/web/src/server/split.ts`) envoie à `ai.splitIntoMicroTests` les questions des micro-tests **jamais attribués** à un testeur, avec des références courtes (`q1`, `q2`…). Le modèle les range dans des micro-tests de 3 à 5 questions sans les réécrire ; `core.checkSplit` vérifie qu'aucune n'est perdue, inventée ou en double (même boucle de nouvelle tentative, `AiUsage.kind = SPLIT`). Rien n'est enregistré : la fenêtre montre l'avant / après.
 7. « Appliquer » : `applySplit` revérifie la proposition (`core.parseSplitGroups`, `core.checkSplit` contre le corpus actuel), verrouille la campagne et ses micro-tests, crée les nouveaux micro-tests après ceux déjà attribués, y déplace les questions (même id, même version) et efface les anciens. Corpus changé entre-temps : `changed`, rien n'est modifié. Le porteur relit et modifie dans l'éditeur, puis lance la campagne.
@@ -101,7 +101,7 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 
 - Page **Mon offre** (`/app/offre`) : « Passer à Pro » crée (une fois) un client Stripe pour le porteur, puis une session **Checkout** (`mode: subscription`, `client_reference_id` = id du porteur). « Gérer mon abonnement » ouvre le **portail client** Stripe (factures, carte, annulation).
 - **Webhook** `POST /api/stripe/webhook` (`apps/web/src/server/billing.ts`) : signature vérifiée sur le corps brut (`STRIPE_WEBHOOK_SECRET`, 400 sinon). Pour `checkout.session.completed` et `customer.subscription.created|updated|deleted`, l'abonnement est **relu chez Stripe** et son état recopié (`core.syncedPlan` : `active`, `trialing`, `past_due` → PRO, le reste → FREE). Idempotent par construction : rejeu et désordre donnent le même résultat. Échec du traitement : 500, Stripe réessaie.
-- Limites des offres : `core.PLAN_LIMITS` (affichées ici, appliquées côté serveur par #19).
+- Limites des offres : `core.PLAN_LIMITS`, appliquées côté serveur (`core/quota.ts` pour les règles, `apps/web/src/server/quota.ts` pour les compteurs) au lancement d'une campagne, à l'inscription d'un testeur et avant chaque opération IA. Refus : `quotaReached`, affiché par `QuotaReached` avec un lien vers Mon offre. Consommation : `QuotaMeter` (liste des campagnes, Mon offre, Corpus, Tableau de bord). Détails : docs/decisions.md (2026-12-06).
 
 ### 6. Connexion du porteur
 

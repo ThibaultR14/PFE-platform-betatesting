@@ -1,12 +1,14 @@
-import { completionPercent } from "@microbeta/core";
+import { completionPercent, quotaStatus } from "@microbeta/core";
 import { t } from "@microbeta/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { QuotaMeter } from "@/components/quota";
 import { StatusBadge } from "@/components/status-badge";
 import { TESTER_STATUSES } from "@/components/status";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCampaignProgress } from "@/server/progress";
+import { testerCount } from "@/server/quota";
 import { requireOwner } from "@/server/session";
 import { ProgressMatrix } from "./progress-matrix";
 
@@ -21,6 +23,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ id: 
   const now = new Date();
   const progress = await getCampaignProgress(owner.id, id, now);
   if (!progress) notFound();
+  const testerQuota = quotaStatus(owner.plan, "testersPerCampaign", await testerCount(id));
 
   const percent = completionPercent(progress.completion.rate);
   const testerTotal = progress.rows.length;
@@ -67,6 +70,12 @@ export default async function DashboardPage({ params }: { params: Promise<{ id: 
                 </li>
               ))}
             </ul>
+            <QuotaMeter
+              status={testerQuota}
+              plan={owner.plan}
+              hint={t("web.quota.testersHint")}
+              className="mt-auto pt-2"
+            />
           </CardContent>
         </Card>
         <Card>

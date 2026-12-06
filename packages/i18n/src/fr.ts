@@ -655,6 +655,33 @@ export const fr = {
         last: "C'était le dernier micro-test de la campagne. Merci pour votre aide !",
       },
     },
+    // Quotas des offres Gratuit et Pro (W15).
+    quota: {
+      title: "Utilisation de votre offre",
+      usage: "{used} sur {limit}",
+      meters: {
+        activeCampaigns: "Campagnes lancées (actives ou en pause)",
+        testersPerCampaign: "Testeurs inscrits",
+        aiGenerationsPerMonth: "Opérations IA ce mois-ci (générations et découpages)",
+      },
+      aiResetsOn: "Remise à zéro le {date}.",
+      testersHint: "Les testeurs désinscrits ne comptent pas.",
+      reachedShort: {
+        activeCampaigns: "Limite atteinte : terminez une campagne pour en lancer une autre.",
+        testersPerCampaign: "Limite atteinte : les nouvelles inscriptions sont refusées.",
+        aiGenerationsPerMonth: "Limite atteinte pour ce mois-ci.",
+      },
+      refused: {
+        activeCampaigns:
+          "Vous avez atteint le nombre de campagnes lancées en même temps permis par votre offre (les campagnes en pause comptent). Terminez une campagne pour lancer celle-ci.",
+        testersPerCampaign:
+          "Cette campagne a atteint le nombre de testeurs permis par votre offre.",
+        aiGenerationsPerMonth:
+          "Vous avez utilisé toutes les opérations IA de votre offre pour ce mois-ci. Vous pouvez continuer à la main dans l'éditeur.",
+      },
+      upgradeHint: "L'offre Pro permet d'aller plus loin.",
+      upgrade: "Voir l'offre Pro",
+    },
     // Page « Mon offre » : Gratuit et Pro, Stripe (W14).
     plan: {
       title: "Mon offre",
@@ -742,6 +769,7 @@ export const fr = {
         discordError: "La connexion avec Discord n'a pas abouti. Réessayez.",
         sessionMismatch: "Votre connexion Discord concernait une autre campagne. Reconnectez-vous.",
         closed: "Cette campagne n'accepte pas de nouveaux testeurs pour le moment.",
+        full: "Cette campagne est complète : elle n'accepte plus de nouveaux testeurs. Merci de votre intérêt !",
         notFound: "Cette campagne n'existe plus.",
       },
       retry: "Réessayer",

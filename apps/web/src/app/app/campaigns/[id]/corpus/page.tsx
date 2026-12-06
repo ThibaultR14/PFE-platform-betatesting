@@ -3,11 +3,13 @@ import { t } from "@microbeta/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PlusIcon } from "lucide-react";
+import { QuotaMeter } from "@/components/quota";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
 import { getOwnerCampaign } from "@/server/campaigns";
 import { getOwnerCorpus } from "@/server/microtests";
+import { ownerQuotas } from "@/server/quota";
 import { requireOwner } from "@/server/session";
 import { splitSummary } from "@/server/split";
 import { CorpusEditor } from "./corpus-editor";
@@ -23,10 +25,11 @@ export const metadata: Metadata = { title: `${t("web.corpus.title")} · ${t("app
 export default async function CorpusPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const owner = await requireOwner();
-  const [campaign, corpus, split] = await Promise.all([
+  const [campaign, corpus, split, quotas] = await Promise.all([
     getOwnerCampaign(owner.id, id),
     getOwnerCorpus(owner.id, id),
     splitSummary(owner.id, id),
+    ownerQuotas(owner),
   ]);
   if (!campaign || !corpus || !split) notFound();
 
@@ -64,19 +67,29 @@ export default async function CorpusPage({ params }: { params: Promise<{ id: str
         </div>
         {count > 0 ? (
           <div className="flex flex-wrap gap-2">
-            <SplitDialog campaignId={id} summary={split} />
+            <SplitDialog campaignId={id} summary={split} plan={owner.plan} />
             {addButton("default")}
           </div>
         ) : null}
       </div>
       <p className="max-w-prose text-sm text-muted-foreground">{t("web.corpus.intro")}</p>
+      <QuotaMeter
+        status={quotas.aiGenerations}
+        plan={owner.plan}
+        hint={t("web.quota.aiResetsOn", { date: formatDate(quotas.aiResetsAt) })}
+        className="max-w-sm"
+      />
 
       {count === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-start gap-3 py-2">
             <p>{t("web.corpus.empty")}</p>
             <div className="flex flex-wrap gap-2">
-              <GenerateDialog campaignId={id} productDescription={campaign.productDescription} />
+              <GenerateDialog
+                campaignId={id}
+                productDescription={campaign.productDescription}
+                plan={owner.plan}
+              />
               {addButton("outline")}
             </div>
           </CardContent>

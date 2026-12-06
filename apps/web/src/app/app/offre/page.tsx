@@ -3,8 +3,11 @@ import { t } from "@microbeta/i18n";
 import type { Metadata } from "next";
 import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { QuotaMeter } from "@/components/quota";
 import { Card, CardContent } from "@/components/ui/card";
+import { formatDate } from "@/lib/format";
 import { billingGateway } from "@/server/billing";
+import { ownerQuotas } from "@/server/quota";
 import { requireOwner } from "@/server/session";
 import { manageAction, upgradeAction } from "./actions";
 
@@ -72,6 +75,7 @@ export default async function PlanPage({ searchParams }: { searchParams: SearchP
   const etat = (await searchParams).etat;
   const state = Array.isArray(etat) ? etat[0] : etat;
   const isPro = owner.plan === "PRO";
+  const quotas = await ownerQuotas(owner);
 
   const notice =
     state === "merci"
@@ -107,6 +111,23 @@ export default async function PlanPage({ searchParams }: { searchParams: SearchP
           {t("web.plan.errors.unavailable")}
         </p>
       ) : null}
+
+      <section
+        aria-labelledby="quota-title"
+        className="flex flex-col gap-4 rounded-lg border bg-card p-4 shadow-sm"
+      >
+        <h2 id="quota-title" className="font-semibold">
+          {t("web.quota.title")}
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <QuotaMeter status={quotas.activeCampaigns} plan={owner.plan} />
+          <QuotaMeter
+            status={quotas.aiGenerations}
+            plan={owner.plan}
+            hint={t("web.quota.aiResetsOn", { date: formatDate(quotas.aiResetsAt) })}
+          />
+        </div>
+      </section>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <PlanCard plan="FREE" price={t("web.plan.priceFree")} current={!isPro} />

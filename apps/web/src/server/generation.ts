@@ -8,7 +8,9 @@ import {
   type DraftCorpus,
 } from "@microbeta/ai";
 import { getPrisma, Prisma } from "@microbeta/db";
+import { randomUUID } from "node:crypto";
 import { recordAiUsage } from "./ai-usage";
+import { canStartAiOperation } from "./quota";
 
 /*
  * Génération du corpus par l'IA, côté serveur seulement (`server-only`) : la clé API et le
@@ -19,6 +21,7 @@ export type GenerationOutcome =
   | { status: "generated"; microTestCount: number }
   | { status: "notFound" }
   | { status: "notEmpty" }
+  | { status: "quotaReached" }
   | { status: "failed"; code: AiGenerationErrorCode };
 
 /** Micro-tests actifs de la campagne (le corpus est « vide » s'il n'y en a aucun). */
@@ -33,6 +36,8 @@ async function activeMicroTestCount(tx: Prisma.TransactionClient, campaignId: st
  * L'appel IA se fait hors transaction (il peut durer une minute). Avant d'enregistrer, la
  * campagne est verrouillée et le corpus revérifié : deux générations lancées en même temps
  * (double clic, deux onglets) n'en enregistrent qu'une.
+ *
+ * Refusé (`quotaReached`) si le porteur a épuisé ses opérations IA du mois (`core/quota.ts`).
  */
 export async function generateCampaignCorpus(
   ownerId: string,
@@ -46,7 +51,9 @@ export async function generateCampaignCorpus(
   });
   if (!campaign) return { status: "notFound" };
   if ((await activeMicroTestCount(prisma, campaignId)) > 0) return { status: "notEmpty" };
+  if (!(await canStartAiOperation(ownerId))) return { status: "quotaReached" };
 
+  const operation = { ownerId, campaignId, kind: "GENERATE" as const, operationId: randomUUID() };
   let draft: DraftCorpus;
   try {
     draft = await generateCorpus({
@@ -58,7 +65,7 @@ export async function generateCampaignCorpus(
         url: campaign.productUrl,
       },
       // Chaque appel facturé, réussi ou non.
-      onUsage: (usage) => recordAiUsage(ownerId, campaignId, "GENERATE", usage),
+      onUsage: (usage) => recordAiUsage(operation, usage),
     });
   } catch (error) {
     if (error instanceof AiGenerationError) {
