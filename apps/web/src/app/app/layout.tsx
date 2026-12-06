@@ -31,6 +31,9 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
             >
               {t("web.header.campaigns")}
             </Link>
+            <Link href="/app/offre" className="text-sm text-muted-foreground hover:text-foreground">
+              {t("web.header.plan")}
+            </Link>
             <Link
               href="/app/inbox"
               className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"

@@ -333,6 +333,7 @@ export const fr = {
       campaigns: "Mes campagnes",
       inbox: "Boîte de réception",
       inboxCount: "{count} en attente",
+      plan: "Mon offre",
       avatarAlt: "Avatar de {name}",
       signOut: "Se déconnecter",
     },
@@ -652,6 +653,39 @@ export const fr = {
         body: "Vos réponses sont enregistrées.",
         next: "Le prochain micro-test arrivera dans Discord le {date}.",
         last: "C'était le dernier micro-test de la campagne. Merci pour votre aide !",
+      },
+    },
+    // Page « Mon offre » : Gratuit et Pro, Stripe (W14).
+    plan: {
+      title: "Mon offre",
+      current: "Votre offre actuelle : {plan}",
+      names: {
+        FREE: "Gratuit",
+        PRO: "Pro",
+      },
+      priceFree: "0 €",
+      pricePro: "{price} par mois",
+      priceUnknown: "Prix affiché au paiement",
+      limits: {
+        activeCampaigns: "{count} campagnes lancées en même temps",
+        activeCampaignsOne: "1 campagne lancée à la fois",
+        testersPerCampaign: "{count} testeurs par campagne",
+        aiGenerationsPerMonth: "{count} générations IA par mois",
+      },
+      provisional: "Limites provisoires, ajustées d'après les premiers usages.",
+      upgrade: "Passer à Pro",
+      manage: "Gérer mon abonnement",
+      manageHint: "Factures, moyen de paiement, annulation : dans le portail sécurisé de Stripe.",
+      yourPlan: "Votre offre",
+      secure: "Paiement sécurisé par Stripe. Résiliable à tout moment.",
+      returned: {
+        success: "Merci ! Votre paiement est reçu : l'offre Pro s'active dans quelques secondes.",
+        active: "Votre offre Pro est active. Merci !",
+        cancelled: "Paiement annulé : rien n'a été prélevé.",
+      },
+      errors: {
+        unavailable:
+          "Le paiement est indisponible pour le moment. Réessayez dans quelques minutes.",
       },
     },
     // Lien d'invitation testeur /join/<code> (W8). Vouvoiement, comme le reste du site.

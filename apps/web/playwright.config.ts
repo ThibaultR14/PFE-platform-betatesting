@@ -1,5 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
-import { E2E_AUTH_SECRET, E2E_TESTER_LINK_SECRET, e2eDatabaseUrl } from "./e2e/support/env";
+import {
+  E2E_AUTH_SECRET,
+  E2E_STRIPE_WEBHOOK_SECRET,
+  E2E_TESTER_LINK_SECRET,
+  e2eDatabaseUrl,
+} from "./e2e/support/env";
 
 // Tests de bout en bout du site (e2e/*.spec.ts). Lancer avec `pnpm test:e2e` depuis la racine.
 // Postgres doit tourner : le serveur E2E utilise TEST_DATABASE_URL (migrée par `pnpm test:int`).
@@ -18,7 +23,9 @@ export default defineConfig({
   reporter: isCI ? [["list"], ["html", { open: "never" }]] : "list",
   // Premières réponses lentes : serveur fraîchement construit (CI) ou route compilée à la
   // demande par next dev (local). 5 s par défaut ne suffisent pas toujours.
-  expect: { timeout: 10_000 },
+  // En local, `next dev` compile chaque route à sa première visite ; avec toute la suite en
+  // parallèle, une compilation dépasse parfois 10 s (« Rendering… »). La CI teste un build : 10 s.
+  expect: { timeout: isCI ? 10_000 : 20_000 },
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "on-first-retry",
@@ -43,6 +50,9 @@ export default defineConfig({
       DISCORD_API: "fake",
       // Liens signés de la page web testeur (/t/<jeton>), signés aussi par les tests.
       TESTER_LINK_SECRET: E2E_TESTER_LINK_SECRET,
+      // Stripe simulé (apps/web/src/server/billing.ts) ; le webhook vérifie de vraies signatures.
+      STRIPE_API: "fake",
+      STRIPE_WEBHOOK_SECRET: E2E_STRIPE_WEBHOOK_SECRET,
     },
   },
 });
