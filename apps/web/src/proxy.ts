@@ -5,8 +5,8 @@ import { authConfig } from "./auth.config";
 const { auth } = NextAuth(authConfig);
 
 /**
- * Contrôle optimiste : sans cookie de session valide, `/app/...` redirige vers la connexion.
- * Il ne lit pas la BDD. La vraie vérification est faite par `requireOwner()` (src/server/session.ts).
+ * Contrôle optimiste : sans cookie de session valide, `/app/...` et `/admin` redirigent vers la connexion.
+ * Il ne lit pas la BDD. La vraie vérification est faite par `requireOwner()` / `requireAdmin()` (src/server/session.ts).
  */
 export default auth((request) => {
   if (!request.auth?.user?.id) {
@@ -18,5 +18,5 @@ export default auth((request) => {
 });
 
 export const config = {
-  matcher: ["/app", "/app/:path*"],
+  matcher: ["/app", "/app/:path*", "/admin", "/admin/:path*"],
 };

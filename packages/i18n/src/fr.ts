@@ -655,6 +655,55 @@ export const fr = {
         last: "C'était le dernier micro-test de la campagne. Merci pour votre aide !",
       },
     },
+    // Page admin /admin (W16) : coûts IA et envois échoués.
+    admin: {
+      title: "Admin",
+      subtitle: "Coûts IA et suivi des envois, tous porteurs confondus.",
+      back: "Espace porteur",
+      link: "Admin",
+      totals: {
+        label: "Chiffres clés",
+        cost: "Coût IA total",
+        costDetail: "{calls} appels depuis le début",
+        month: "Coût IA ce mois-ci",
+        monthDetail: "{calls} appels",
+        failed: "Envois échoués",
+        failedDetail: "dont {count} ces {days} derniers jours",
+      },
+      costs: {
+        title: "Coût IA par mois et par porteur",
+        empty: "Aucun appel IA enregistré.",
+        monthTotal: "Total du mois",
+        columns: {
+          owner: "Porteur",
+          plan: "Offre",
+          operations: "Opérations",
+          calls: "Appels",
+          tokens: "Tokens (entrée / sortie)",
+          cost: "Coût",
+        },
+        tokens: "{input} / {output}",
+      },
+      failed: {
+        title: "Derniers envois échoués",
+        empty: "Aucun envoi échoué.",
+        columns: {
+          date: "Date",
+          kind: "Type",
+          campaign: "Campagne",
+          owner: "Porteur",
+          error: "Erreur",
+        },
+        noError: "Pas de détail",
+        kinds: {
+          WELCOME: "Accueil",
+          MICROTEST: "Micro-test",
+          REMINDER: "Relance",
+          REPLY: "Réponse du porteur",
+          FALLBACK_EMAIL: "Email de secours",
+        },
+      },
+    },
     // Quotas des offres Gratuit et Pro (W15).
     quota: {
       title: "Utilisation de votre offre",

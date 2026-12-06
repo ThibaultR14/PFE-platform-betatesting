@@ -45,3 +45,35 @@ const sortableFormat = new Intl.DateTimeFormat("sv-SE", {
 export function formatSortableDateTime(date: Date): string {
   return sortableFormat.format(date);
 }
+
+const usdFormat = new Intl.NumberFormat("fr-FR", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4,
+});
+
+/** Montant en dollars, jusqu'à 4 décimales (les appels IA coûtent des fractions de centime). */
+export function formatUsd(amount: { toNumber(): number } | number): string {
+  return usdFormat.format(typeof amount === "number" ? amount : amount.toNumber());
+}
+
+const integerFormat = new Intl.NumberFormat("fr-FR");
+
+/** Entier avec séparateur de milliers, ex. « 12 300 ». */
+export function formatInteger(value: number): string {
+  return integerFormat.format(value);
+}
+
+const monthFormat = new Intl.DateTimeFormat("fr-FR", {
+  timeZone: "UTC",
+  month: "long",
+  year: "numeric",
+});
+
+/** `AAAA-MM` → « Décembre 2026 » (majuscule : le mois ouvre une ligne de tableau). */
+export function formatMonth(month: string): string {
+  const [year, m] = month.split("-").map(Number);
+  const label = monthFormat.format(new Date(Date.UTC(year ?? 1970, (m ?? 1) - 1, 1)));
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}

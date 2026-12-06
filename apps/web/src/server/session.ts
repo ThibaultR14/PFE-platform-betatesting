@@ -1,7 +1,8 @@
 import "server-only";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "../auth";
+import { isAdmin } from "./admin";
 import { findOwner, type Owner } from "./owner";
 
 /**
@@ -20,5 +21,12 @@ export async function requireOwner(): Promise<Owner> {
   if (!owner) {
     redirect("/connexion");
   }
+  return owner;
+}
+
+/** Le porteur connecté s'il est admin (`ADMIN_DISCORD_IDS`) ; sinon 404, pour ne pas révéler la page. */
+export async function requireAdmin(): Promise<Owner> {
+  const owner = await requireOwner();
+  if (!(await isAdmin(owner.id))) notFound();
   return owner;
 }
