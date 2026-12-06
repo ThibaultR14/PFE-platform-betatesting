@@ -261,6 +261,9 @@ model AiUsage {
   campaignId   String?
   campaign     Campaign?   @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   kind         AiUsageKind
+  /// Les appels d'une même opération (un clic : premier appel + nouvelle tentative) partagent cet
+  /// id. Le quota mensuel compte les opérations distinctes, pas les appels (#19).
+  operationId  String?
   model        String
   inputTokens  Int
   outputTokens Int
