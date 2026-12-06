@@ -4,13 +4,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/auth";
 import { Button } from "@/components/ui/button";
+import { isAdmin } from "@/server/admin";
 import { openQuestionCount } from "@/server/inbox";
 import { requireOwner } from "@/server/session";
 
 /** Espace porteur : réservé aux porteurs connectés (vérifié en BDD à chaque rendu). */
 export default async function OwnerLayout({ children }: { children: ReactNode }) {
   const owner = await requireOwner();
-  const openCount = await openQuestionCount(owner.id);
+  const [openCount, admin] = await Promise.all([openQuestionCount(owner.id), isAdmin(owner.id)]);
 
   async function signOutAction() {
     "use server";
@@ -51,6 +52,11 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
                 </span>
               ) : null}
             </Link>
+            {admin ? (
+              <Link href="/admin" className="text-sm text-muted-foreground hover:text-foreground">
+                {t("web.admin.link")}
+              </Link>
+            ) : null}
           </nav>
           <div className="flex items-center gap-3">
             {owner.avatarUrl ? (

@@ -2,6 +2,12 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-06 - Admin : liste blanche en variable d'environnement, 404 pour les autres
+
+- Contexte : #20. Seuls les deux membres de l'équipe doivent voir les coûts IA de tous les porteurs.
+- Décision : `ADMIN_DISCORD_IDS` (ids Discord), vérifié en BDD à chaque rendu par `requireAdmin()`. Un non-admin reçoit une 404, pour ne pas révéler la page. Agrégats en SQL par mois (heure de Paris) et par porteur, coûts gardés en `Decimal`. Les envois échoués n'affichent ni pseudo ni email de testeur.
+- Alternatives écartées : un rôle `ADMIN` sur `User` (migration, et une interface pour le donner, pour deux personnes) ; une 403 (confirme que la page existe).
+
 ## 2026-12-06 - Quotas : ce qui compte, et quand c'est vérifié
 
 - Contexte : #19. Les limites de `core.PLAN_LIMITS` (campagnes actives, testeurs par campagne, générations IA par mois) doivent être appliquées côté serveur, sans surprise pour le porteur.

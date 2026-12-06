@@ -16,6 +16,9 @@ export const E2E_TESTER_LINK_SECRET = "e2e-secret-liens-testeurs-ne-pas-utiliser
 /** Secret des webhooks Stripe du serveur E2E : les tests signent leurs événements avec lui. */
 export const E2E_STRIPE_WEBHOOK_SECRET = "whsec_e2e_ne_pas_utiliser_en_production";
 
+/** Seul id Discord admin du serveur E2E (`ADMIN_DISCORD_IDS`). */
+export const E2E_ADMIN_DISCORD_ID = "e2e-admin";
+
 /** Cookie de session d'Auth.js en HTTP (en HTTPS, il est préfixé par `__Secure-`). */
 export const SESSION_COOKIE = "authjs.session-token";
 

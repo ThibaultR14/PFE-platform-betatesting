@@ -109,6 +109,11 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 - `apps/web/src/proxy.ts` redirige `/app/...` vers `/connexion` sans cookie valide (contrôle optimiste, sans BDD).
 - Chaque page et action porteur appelle `requireOwner()` (`apps/web/src/server/session.ts`), qui relit le `User` en BDD. Les lectures de données porteur (`apps/web/src/server/`) prennent toujours l'id du porteur et filtrent dessus.
 
+### 7. Page admin
+
+- `/admin` (`apps/web/src/app/admin`) : `requireAdmin()` relit le porteur connecté et vérifie son `discordId` dans `ADMIN_DISCORD_IDS` (`core.parseAdminDiscordIds`). Non-admin : 404 ; sans session : le proxy redirige vers la connexion.
+- `apps/web/src/server/admin.ts` : coût IA total et du mois, coût par mois (heure de Paris) et par porteur agrégé en SQL (opérations = `operationId` distincts, comme le quota), derniers `OutboundMessage` en échec sans donnée du testeur.
+
 ## Fiabilité des tâches
 
 - Chaque tâche relit l'état en BDD avant d'agir et ne fait rien si c'est déjà fait. Elle peut donc tourner deux fois sans doublon.

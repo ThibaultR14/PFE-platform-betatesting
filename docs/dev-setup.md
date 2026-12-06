@@ -182,6 +182,10 @@ Avec `GROQ_API_KEY` dans `.env` (ou `AI_PROVIDER="fake"` pour un corpus simulé,
 - dans `pnpm db:studio`, une ligne `AiUsage` par appel (`kind` `GENERATE`, modèle, tokens, coût). Une génération qui a dû refaire une tentative en a deux ;
 - coût : 0 $ avec l'offre gratuite de Groq (limite : 1 000 requêtes par jour, 8 000 tokens par minute). Deux générations d'affilée peuvent dépasser la limite par minute : attendre une minute.
 
+### Tester la page admin
+
+Mets ton id Discord dans `ADMIN_DISCORD_IDS` (`.env`), puis connecte-toi : un lien **Admin** apparaît dans l'en-tête de l'espace porteur. Après `pnpm db:seed`, `/admin` montre 0,1127 $US de coût IA (les 3 lignes `AiUsage` de démo) et 1 envoi échoué. Sans ton id dans la liste, `/admin` répond 404.
+
 ### Lancer et arrêter le bot
 
 Postgres doit tourner (`docker compose up -d --wait`).
