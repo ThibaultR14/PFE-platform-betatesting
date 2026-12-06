@@ -2,6 +2,16 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-05 - Stripe : le webhook relit l'abonnement, idempotent sans table d'événements
+
+- Contexte : #18. Stripe peut renvoyer un même événement plusieurs fois et dans le désordre ; un webhook rejoué ne doit avoir aucun effet de bord.
+- Décision :
+  - pour chaque événement d'abonnement, le serveur **relit l'abonnement chez Stripe** et recopie son état (`core.syncedPlan`) au lieu d'appliquer le contenu de l'événement. Rejeu et désordre aboutissent au même état ; pas besoin de garder les ids d'événements traités (donc pas de migration) ;
+  - `past_due` garde Pro (Stripe relance le paiement), tout statut terminal donne Gratuit ; un ancien abonnement annulé ne fait pas repasser en Gratuit un porteur qui a souscrit de nouveau ;
+  - signature vérifiée sur le corps brut, 400 sinon ; 500 en cas d'échec du traitement pour que Stripe réessaie ;
+  - le prix affiché est lu chez Stripe, jamais écrit en dur ; `STRIPE_API=fake` pour les tests E2E, de vraies signatures dans les tests du webhook.
+- Alternatives écartées : une table des événements déjà traités (migration, et ne règle pas le désordre) ; appliquer `event.data.object` tel quel (un vieil événement rejoué pourrait écraser un état plus récent) ; couper Pro dès `past_due` (perte d'accès pour un simple échec de carte).
+
 ## 2026-12-05 - Page web de secours : tout le micro-test d'un coup, même fin que le chat
 
 - Contexte : #17. La page `/t/<jeton>` doit enregistrer les réponses et terminer le micro-test « comme le chat », alors que le site et le bot sont deux programmes.

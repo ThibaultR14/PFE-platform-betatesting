@@ -163,6 +163,16 @@ Il faut, en plus de la connexion porteur : le redirect `http://localhost:3000/jo
 - Le compte rejoint ton serveur de test, et le bot lui écrit en privé. Dans `pnpm db:studio`, un `Tester` en `INVITED`, sans `consentAt` (il passe `ACTIVE` au clic sur « J'accepte de participer » dans Discord).
 - Sans Discord, `DISCORD_API="fake"` simule la connexion et l'ajout au serveur (comme les tests E2E).
 
+### Tester le paiement Stripe (mode test)
+
+Sans compte Stripe, `STRIPE_API="fake"` simule Checkout et le portail (comme les tests E2E). Pour le vrai parcours, en **mode test** :
+
+1. Dashboard Stripe (mode test) → **Produits** → un produit « MicroBeta Pro », prix récurrent mensuel → copier son id `price_…` dans `STRIPE_PRICE_PRO_MONTHLY`. **Développeurs → Clés API** → `sk_test_…` dans `STRIPE_SECRET_KEY`. **Paramètres → Portail client** : l'activer (annulation autorisée).
+2. [Stripe CLI](https://docs.stripe.com/stripe-cli) : `stripe login`, puis `stripe listen --forward-to localhost:3000/api/stripe/webhook`. Copier le `whsec_…` affiché dans `STRIPE_WEBHOOK_SECRET`, puis relancer le site.
+3. `/app/offre` → « Passer à Pro » → carte de test `4242 4242 4242 4242`, date future, CVC quelconque. Retour sur la page : l'offre passe à **Pro** dès que le webhook arrive (quelques secondes ; `pnpm db:studio` : `plan = PRO`, `stripeSubscriptionId` rempli).
+4. « Gérer mon abonnement » → annuler l'abonnement **immédiatement** (`customer.subscription.deleted`) : l'offre repasse à **Gratuit**. Une annulation « à la fin de la période » garde Pro jusqu'à cette date, c'est normal.
+5. Rejeu : `stripe events resend <evt_…>` sur un événement déjà reçu : rien ne change.
+
 ### Tester la génération du corpus par l'IA
 
 Avec `GROQ_API_KEY` dans `.env` (ou `AI_PROVIDER="fake"` pour un corpus simulé, sans réseau) :

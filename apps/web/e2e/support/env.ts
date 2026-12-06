@@ -13,6 +13,9 @@ export const E2E_AUTH_SECRET = "e2e-secret-ne-pas-utiliser-en-production-0000";
 /** Secret des liens signés testeurs du serveur E2E : les tests signent leurs liens avec lui. */
 export const E2E_TESTER_LINK_SECRET = "e2e-secret-liens-testeurs-ne-pas-utiliser-0000";
 
+/** Secret des webhooks Stripe du serveur E2E : les tests signent leurs événements avec lui. */
+export const E2E_STRIPE_WEBHOOK_SECRET = "whsec_e2e_ne_pas_utiliser_en_production";
+
 /** Cookie de session d'Auth.js en HTTP (en HTTPS, il est préfixé par `__Secure-`). */
 export const SESSION_COOKIE = "authjs.session-token";
 

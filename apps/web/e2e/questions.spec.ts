@@ -33,6 +33,9 @@ async function openMicroTest(page: Page, campaignId: string, microTestId: string
 }
 
 test("chaque type de question se crée", async ({ page, owner, prisma }) => {
+  // Cinq questions créées l'une après l'autre (fenêtre + server action chacune) : ~27 s seul,
+  // au-delà des 30 s par défaut quand toute la suite tourne en parallèle.
+  test.slow();
   const { campaign, microTests } = await campaignWith(prisma, owner.id, ["Inscription"]);
   await page.goto(`/app/campaigns/${campaign.id}/corpus`);
   await page.getByRole("link", { name: "Inscription" }).click();

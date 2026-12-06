@@ -99,7 +99,9 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 
 ### 5. Paiement
 
-Stripe Checkout, puis webhook `checkout.session.completed` et `customer.subscription.*`, qui met à jour `User.plan`. Les quotas sont toujours vérifiés côté serveur avec `core.quota`.
+- Page **Mon offre** (`/app/offre`) : « Passer à Pro » crée (une fois) un client Stripe pour le porteur, puis une session **Checkout** (`mode: subscription`, `client_reference_id` = id du porteur). « Gérer mon abonnement » ouvre le **portail client** Stripe (factures, carte, annulation).
+- **Webhook** `POST /api/stripe/webhook` (`apps/web/src/server/billing.ts`) : signature vérifiée sur le corps brut (`STRIPE_WEBHOOK_SECRET`, 400 sinon). Pour `checkout.session.completed` et `customer.subscription.created|updated|deleted`, l'abonnement est **relu chez Stripe** et son état recopié (`core.syncedPlan` : `active`, `trialing`, `past_due` → PRO, le reste → FREE). Idempotent par construction : rejeu et désordre donnent le même résultat. Échec du traitement : 500, Stripe réessaie.
+- Limites des offres : `core.PLAN_LIMITS` (affichées ici, appliquées côté serveur par #19).
 
 ### 6. Connexion du porteur
 
