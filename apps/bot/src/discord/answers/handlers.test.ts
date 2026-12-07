@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DmMessage } from "../../messaging";
 import type { AnswerRequest, RecordAnswerResult } from "../../microtest/answer";
 import { answerText, completionContent } from "../../microtest/message";
+import { testerPanel } from "../../tester/message";
 import {
   fakeButtonInteraction,
   fakeModalInteraction,
@@ -92,7 +93,7 @@ describe("bouton de réponse", () => {
       status: "recorded",
       testerId: "tester-1",
       value: true,
-      then: { kind: "completed", nextAt },
+      then: { kind: "completed", nextAt, testerStatus: "ACTIVE" },
     });
     const { interaction } = fakeButtonInteraction("ans:a1:q1:1:yes");
 
@@ -100,8 +101,26 @@ describe("bouton de réponse", () => {
 
     expect(send).toHaveBeenCalledExactlyOnceWith(TESTER, {
       content: completionContent(nextAt, now),
-      components: [],
+      components: testerPanel("tester-1", "ACTIVE"),
     });
+  });
+
+  it("dernière question d'un testeur en pause : le suivant attend, le panneau propose Reprendre", async () => {
+    const nextAt = new Date("2026-11-29T12:00:00Z");
+    const { answerDeps, send } = deps({
+      status: "recorded",
+      testerId: "tester-1",
+      value: true,
+      then: { kind: "completed", nextAt, testerStatus: "PAUSED" },
+    });
+    const { interaction } = fakeButtonInteraction("ans:a1:q1:1:yes");
+
+    await answerButton(answerDeps).execute(interaction, "a1:q1:1:yes");
+
+    const [, message] = send.mock.calls[0] ?? [];
+    expect(message?.content).toBe(`${t("bot.answer.completed")}\n${t("bot.answer.paused")}`);
+    expect(message?.components).toEqual(testerPanel("tester-1", "PAUSED"));
+    expect(JSON.stringify(message?.components)).toContain("resume:tester-1");
   });
 
   it("clic sur une question déjà répondue : ignoré poliment, le message ne change pas", async () => {

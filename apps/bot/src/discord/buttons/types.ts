@@ -1,10 +1,13 @@
 import type { APIModalInteractionResponseCallbackData } from "discord.js";
-import type { EphemeralReply } from "../commands";
+import type { ActionRow, EphemeralReply } from "../commands/types";
 
-/** Nouveau contenu d'un message modifié après un clic (les boutons sont retirés). */
+/**
+ * Nouveau contenu d'un message modifié après un clic : ses composants sont remplacés (`[]` les
+ * retire, un panneau de boutons de base peut basculer de « Pause » à « Reprendre »).
+ */
 export interface MessageUpdate {
   content: string;
-  components: [];
+  components: ActionRow[];
 }
 
 /**

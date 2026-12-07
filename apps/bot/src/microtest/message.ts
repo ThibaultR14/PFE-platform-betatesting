@@ -189,9 +189,11 @@ export function answerText(value: AnswerValue): string {
 /**
  * Message de fin de micro-test : merci, puis quand arrive le suivant.
  * `nextAt` vaut `null` s'il n'y en a pas (dernier micro-test, ou suivant après la date limite).
+ * Testeur en pause (`paused`) : le suivant attend qu'il reprenne.
  */
-export function completionContent(nextAt: Date | null, now: Date): string {
+export function completionContent(nextAt: Date | null, now: Date, paused = false): string {
   if (!nextAt) return `${t("bot.answer.completed")}\n${t("bot.answer.last")}`;
+  if (paused) return `${t("bot.answer.completed")}\n${t("bot.answer.paused")}`;
   const hours = hoursBetween(now, nextAt);
   const next =
     hours < 1 ? t("bot.answer.nextSoon") : t("bot.answer.nextIn", { delay: formatDelay(hours) });
@@ -267,17 +269,17 @@ function withNote(original: string, note: string): string {
   return `${cut(original, DISCORD_MESSAGE_MAX - note.length - 2)}\n\n${note}`;
 }
 
-/** Consignes en citation Discord (`> ` devant chaque ligne), coupées si elles sont trop longues. */
-function quote(text: string | null): string | null {
+/** Texte en citation Discord (`> ` devant chaque ligne), coupé s'il est trop long. */
+export function quote(text: string | null, max: number = INSTRUCTIONS_MAX): string | null {
   const trimmed = text?.trim();
   if (!trimmed) return null;
-  return cut(trimmed, INSTRUCTIONS_MAX)
+  return cut(trimmed, max)
     .split("\n")
     .map((line) => `> ${line}`)
     .join("\n");
 }
 
 /** Coupe un texte à `max` caractères, points de suspension compris. */
-function cut(text: string, max: number): string {
+export function cut(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }

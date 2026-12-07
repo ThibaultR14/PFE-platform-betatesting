@@ -4,8 +4,9 @@ import type { Client } from "discord.js";
 import { loadConfig, type DiscordConfig } from "./config";
 import { createComponents } from "./discord/buttons";
 import { startDiscord } from "./discord/client";
-import { commands } from "./discord/commands";
+import { createCommands } from "./discord/commands";
 import { discordDmSender } from "./discord/dm";
+import { createTesterDeps } from "./discord/tester";
 import { createJobHandlers } from "./jobs";
 import { createShutdown, type ShutdownStep } from "./shutdown";
 
@@ -61,10 +62,12 @@ process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
 async function connectDiscord(discordConfig: DiscordConfig, db: PrismaClient): Promise<Client> {
   try {
-    return await startDiscord(discordConfig, commands, (client) =>
+    const tester = createTesterDeps(db, config.webUrl);
+    return await startDiscord(discordConfig, createCommands(tester), (client) =>
       createComponents({
         prisma: db,
         dm: discordDmSender(client),
+        tester,
         webUrl: config.webUrl,
         testerLinkSecret: config.testerLinkSecret,
       }),

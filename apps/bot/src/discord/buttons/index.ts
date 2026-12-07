@@ -11,6 +11,7 @@ import {
   writeButton,
   type AnswerDeps,
 } from "../answers/handlers";
+import { testerComponents, type TesterDeps } from "../tester";
 import { consentButton } from "./consent";
 import type { BotButton, BotModal, BotSelect } from "./types";
 
@@ -34,14 +35,16 @@ export interface BotComponents {
 }
 
 /**
- * Contrairement aux commandes, les composants ont besoin de la BDD, du lien web et d'un `DmSender`
- * (pour envoyer la question suivante en message privé).
+ * Les composants ont besoin de la BDD, du lien web, d'un `DmSender` (pour envoyer la question
+ * suivante en message privé) et des dépendances des boutons de base (`tester`).
  */
 export function createComponents({
   prisma,
   dm,
+  tester,
   ...webLink
-}: { prisma: PrismaClient; dm: DmSender } & WebLinkConfig): BotComponents {
+}: { prisma: PrismaClient; dm: DmSender; tester: TesterDeps } & WebLinkConfig): BotComponents {
+  const base = testerComponents(tester);
   const answers: AnswerDeps = {
     record: (request) => recordAnswer(prisma, request),
     webLink: (testerId, assignmentId) => testerWebLink(webLink, testerId, assignmentId),
@@ -53,8 +56,9 @@ export function createComponents({
       answerButton(answers),
       skipButton(answers),
       writeButton(),
+      ...base.buttons,
     ],
-    selects: [pickSelect(answers)],
+    selects: [pickSelect(answers), ...base.selects],
     modals: [textModal(answers)],
   };
 }

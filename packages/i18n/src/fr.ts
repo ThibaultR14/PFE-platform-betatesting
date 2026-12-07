@@ -13,6 +13,19 @@ export const fr = {
         name: "aide",
         description: "Découvrir ce que fait ce bot et les commandes disponibles",
       },
+      pause: {
+        name: "pause",
+        description:
+          "Faire une pause : je ne t'envoie plus de micro-test jusqu'à ce que tu reprennes",
+      },
+      reprendre: {
+        name: "reprendre",
+        description: "Reprendre après une pause : je recommence à t'envoyer les micro-tests",
+      },
+      stop: {
+        name: "stop",
+        description: "Quitter une campagne : je ne t'enverrai plus rien pour elle",
+      },
     },
     help: {
       body:
@@ -20,7 +33,9 @@ export const fr = {
         "• Un micro-test prend environ 5 minutes : quelques questions, auxquelles tu réponds avec des boutons ou un court texte.\n" +
         "• Je ne t'envoie aucun micro-test avant que tu aies accepté de participer à une campagne.\n\n" +
         "**Commandes**\n" +
-        "• `/aide` : afficher ce message",
+        "• `/aide` : afficher ce message, avec les boutons de ta campagne\n" +
+        "• `/pause` et `/reprendre` : faire une pause, puis reprendre\n" +
+        "• `/stop` : quitter une campagne",
     },
     // Message privé d'accueil, envoyé une seule fois par campagne (tâche send-welcome).
     welcome: {
@@ -38,7 +53,9 @@ export const fr = {
     },
     // Réponses au clic sur « J'accepte de participer ».
     consent: {
-      accepted: "✅ C'est noté, merci ! Ton premier micro-test arrive très vite.",
+      accepted:
+        "✅ C'est noté, merci ! Ton premier micro-test arrive très vite.\n" +
+        "Les boutons ci-dessous te permettent de suivre ta progression, de faire une pause ou d'arrêter quand tu veux.",
       alreadyAccepted: "C'est déjà noté : tu participes à cette campagne.",
       optedOut: "Tu as quitté cette campagne : je ne t'enverrai plus rien.",
       notYou: "Cette invitation ne t'est pas destinée.",
@@ -87,6 +104,7 @@ export const fr = {
       nextIn: "Le prochain arrive dans environ {delay}.",
       nextSoon: "Le prochain arrive dans quelques instants.",
       last: "C'était le dernier micro-test de cette campagne. Merci beaucoup pour ton aide !",
+      paused: "Tu es en pause : le prochain partira quand tu reprendras.",
       delay: {
         hour: "1 heure",
         hours: "{count} heures",
@@ -100,6 +118,87 @@ export const fr = {
       notYou: "Ce micro-test ne t'est pas destiné.",
       unknown: "Ce micro-test n'existe plus.",
       invalid: "Cette réponse n'est pas valable. Réessaie avec les boutons de la question.",
+    },
+    // Boutons de base de chaque campagne (« panneau ») et commandes /pause, /reprendre, /stop.
+    tester: {
+      // Libellés de boutons : 80 caractères max.
+      button: {
+        info: "ℹ️ Qui es-tu ?",
+        until: "⏰ Jusqu'à quand ?",
+        where: "📊 Où j'en suis ?",
+        pause: "⏸️ Pause",
+        resume: "▶️ Reprendre",
+        stop: "🛑 Stop",
+        stopConfirm: "Oui, quitter la campagne",
+      },
+      // Menu de choix de la campagne : texte du menu (150 caractères max) et question au-dessus.
+      pickCampaign: "Choisis la campagne",
+      pick: {
+        panel: "Tu participes à plusieurs campagnes. Laquelle veux-tu voir ?",
+        pause: "Tu participes à plusieurs campagnes. Laquelle veux-tu mettre en pause ?",
+        resume: "Tu participes à plusieurs campagnes. Laquelle veux-tu reprendre ?",
+        stop: "Tu participes à plusieurs campagnes. Laquelle veux-tu quitter ?",
+      },
+      // Statut du testeur sous chaque campagne du menu : 100 caractères max.
+      status: {
+        INVITED: "En attente de ton accord",
+        ACTIVE: "En cours",
+        PAUSED: "En pause",
+        INACTIVE: "En attente de tes réponses",
+        UNREACHABLE: "Envois arrêtés",
+        OPTED_OUT: "Quittée",
+      },
+      panelHeader: "Ta campagne : **{campaignName}**, un projet de **{ownerName}**.",
+      noCampaign:
+        "Tu ne participes à aucune campagne en cours. Quand un porteur de projet t'invitera, je t'écrirai ici.",
+      // ℹ️ Qui es-tu ? Suivi de la description du produit, puis des liens de `bot.welcome`.
+      info: "Je suis le bot **{appName}**. Je t'envoie les micro-tests de **{campaignName}**, un projet de **{ownerName}**, et je lui transmets tes réponses.",
+      // ⏰ Jusqu'à quand ? Les dates sont des horodatages Discord, affichés dans le fuseau du testeur.
+      until: {
+        deadline: "⏰ La campagne **{campaignName}** se termine le {date} ({relative}).",
+        noDeadline: "⏰ La campagne **{campaignName}** n'a pas de date limite.",
+        remainingOne: "Il te reste **1 micro-test**, d'environ {minutes} minutes.",
+        remainingMany: "Il te reste **{count} micro-tests**, d'environ {minutes} minutes chacun.",
+        allDone: "Tu as terminé tous tes micro-tests, merci !",
+        cadence: "Je t'en envoie un environ {delay} après la fin du précédent.",
+      },
+      // 📊 Où j'en suis ?
+      where: {
+        completed: "📊 **{campaignName}** : {completed}/{total} micro-tests terminés.",
+        current: "En cours : « {title} », question {number}/{count}.",
+        next: "Prochain micro-test : {relative}.",
+        nextNow: "Prochain micro-test : dans quelques instants.",
+        noNext: "Aucun autre micro-test n'est prévu pour l'instant.",
+        allDone: "🎉 Tu as terminé tous les micro-tests, merci beaucoup !",
+        campaignPaused: "⏸️ {ownerName} a mis la campagne en pause : rien ne part pour l'instant.",
+        campaignDone: "🏁 La campagne est terminée. Merci pour ta participation !",
+      },
+      // Pourquoi rien ne part, selon le statut. Aussi la réponse à une pause ou une reprise refusée.
+      state: {
+        INVITED:
+          "Tu n'as pas encore accepté de participer à **{campaignName}** : je ne t'envoie rien pour l'instant.",
+        PAUSED:
+          "⏸️ Tu es en pause pour **{campaignName}** : je ne t'envoie rien jusqu'à ce que tu reprennes (bouton « Reprendre » ou `/reprendre`).",
+        INACTIVE:
+          "Tu n'as pas répondu à tes derniers micro-tests de **{campaignName}**, alors je ne t'envoie plus rien pour l'instant.",
+        UNREACHABLE:
+          "Je n'arrivais plus à t'écrire en privé, alors j'ai arrêté les envois de **{campaignName}**.",
+      },
+      paused:
+        "⏸️ C'est noté : je ne t'envoie plus de micro-test pour **{campaignName}** jusqu'à ce que tu reprennes (bouton « Reprendre » ou `/reprendre`). Si un micro-test est en cours, tu peux quand même le finir.",
+      resumed: "▶️ C'est reparti pour **{campaignName}** : je reprends les envois.",
+      alreadyActive:
+        "Tu n'es pas en pause pour **{campaignName}** : les micro-tests continuent d'arriver.",
+      stopConfirm:
+        "🛑 Tu veux vraiment quitter **{campaignName}** ? Je ne t'enverrai plus rien pour cette campagne, et tu ne pourras pas la rejoindre à nouveau.",
+      stopped:
+        "🛑 C'est fait : tu as quitté **{campaignName}**. Je ne t'enverrai plus rien pour cette campagne.",
+      // RGPD : rappeler comment faire supprimer ses réponses.
+      stoppedData:
+        "Tes réponses déjà envoyées restent chez **{ownerName}**. Pour les faire supprimer, demande-le-lui.",
+      optedOut: "Tu as quitté **{campaignName}** : je ne t'enverrai plus rien pour cette campagne.",
+      notYou: "Ces boutons ne te sont pas destinés.",
+      unknown: "Cette participation n'existe plus.",
     },
     errors: {
       unknownCommand:

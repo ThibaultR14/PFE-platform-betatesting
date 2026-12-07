@@ -3,17 +3,25 @@ import {
   InteractionContextType,
   MessageFlags,
   SlashCommandBuilder,
+  type APIActionRowComponent,
+  type APIComponentInMessageActionRow,
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
 } from "discord.js";
 
-/** Réponse visible par le seul utilisateur qui a lancé la commande. */
+/** Une rangée de boutons ou un menu de sélection, sous un message. */
+export type ActionRow = APIActionRowComponent<APIComponentInMessageActionRow>;
+
+/** Réponse visible par le seul utilisateur qui a lancé la commande, avec ou sans boutons. */
 export interface EphemeralReply {
   content: string;
   flags: MessageFlags.Ephemeral;
+  components?: ActionRow[];
 }
 
-export function ephemeral(content: string): EphemeralReply {
-  return { content, flags: MessageFlags.Ephemeral };
+export function ephemeral(content: string, components?: ActionRow[]): EphemeralReply {
+  return components
+    ? { content, flags: MessageFlags.Ephemeral, components }
+    : { content, flags: MessageFlags.Ephemeral };
 }
 
 /**
@@ -22,6 +30,8 @@ export function ephemeral(content: string): EphemeralReply {
  */
 export interface CommandInteraction {
   readonly commandName: string;
+  /** L'utilisateur Discord qui a lancé la commande. */
+  readonly user: { readonly id: string };
   readonly replied: boolean;
   readonly deferred: boolean;
   reply(options: EphemeralReply): Promise<unknown>;

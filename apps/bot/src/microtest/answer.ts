@@ -8,7 +8,7 @@ import {
   type AnswerValue,
   type QuestionStep,
 } from "@microbeta/core";
-import { Prisma, type PrismaClient, type QuestionModel } from "@microbeta/db";
+import { Prisma, type PrismaClient, type QuestionModel, type TesterStatus } from "@microbeta/db";
 import { planNextAssignment } from "./next-assignment";
 
 /** Une réponse reçue de Discord, pour la question affichée au testeur. */
@@ -27,10 +27,11 @@ export interface AnswerRequest {
  * - `question` : la question à poser maintenant ;
  * - `completed` : le micro-test est terminé. `nextAt` est la date du suivant, ou `null` s'il n'y en
  *   a pas (dernier micro-test, ou suivant qui tomberait après la date limite de la campagne).
+ *   `testerStatus` dit si le testeur est en pause (message de fin et bouton Pause ou Reprendre).
  */
 export type AfterAnswer =
   | { kind: "question"; step: QuestionStep<QuestionModel> }
-  | { kind: "completed"; nextAt: Date | null };
+  | { kind: "completed"; nextAt: Date | null; testerStatus: TesterStatus };
 
 /**
  * Résultat d'une réponse :
@@ -136,7 +137,7 @@ export async function recordAnswer(
         planned && beforeDeadline(microTest.campaign.deadline, planned.scheduledAt)
           ? planned.scheduledAt
           : null;
-      return { kind: "completed", nextAt };
+      return { kind: "completed", nextAt, testerStatus: tester.status };
     };
 
     const question = questions.find((q) => q.id === questionId);

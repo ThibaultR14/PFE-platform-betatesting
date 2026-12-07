@@ -120,7 +120,7 @@ pnpm --filter @microbeta/bot welcome:test <ton Discord ID> --reset
 ```
 
 - Le bot t'envoie en privé le message d'accueil de la campagne de démo, avec le bouton « J'accepte de participer ».
-- Au clic, le bouton disparaît et une confirmation s'ajoute au message. Dans `pnpm db:studio`, ton testeur (« Testeur manuel ») passe `ACTIVE`, avec un `Assignment` `SCHEDULED`.
+- Au clic, une confirmation s'ajoute au message et le bouton est remplacé par les boutons de base de la campagne (ℹ️ ⏰ 📊 ⏸ 🛑). Dans `pnpm db:studio`, ton testeur (« Testeur manuel ») passe `ACTIVE`, avec un `Assignment` `SCHEDULED`.
 - Relancé **sans** `--reset`, le script ne provoque aucun second message (log `notInvited` ou `alreadySent`).
 
 ### Tester l'envoi d'un micro-test
@@ -138,10 +138,20 @@ Suite du test précédent : après le clic sur « J'accepte », le scheduler (un
 Suite du test précédent. Le micro-test n° 1 de la démo contient une note, un texte libre, un oui/non et un choix unique.
 
 - Réponds aux 4 questions avec les boutons (« ✏️ Répondre » ouvre une fenêtre de saisie pour le texte). À chaque réponse, le message de la question perd ses boutons et affiche « ✅ Ta réponse : … », puis la question suivante arrive dans un nouveau message.
-- Après la dernière : « 🎉 Micro-test terminé, merci ! » et « Le prochain arrive dans environ 2 jours ».
+- Après la dernière : « 🎉 Micro-test terminé, merci ! » et « Le prochain arrive dans environ 2 jours », avec les boutons de base de la campagne.
 - Si Discord affiche encore un ancien bouton, un nouveau clic donne une réponse visible par toi seul, et rien ne change.
 - Dans `pnpm db:studio` : 4 `Answer` (`channel` `DISCORD`, avec `questionSnapshot`), l'`Assignment` n° 1 `COMPLETED`, et un `Assignment` `SCHEDULED` pour le micro-test n° 2, 48 h plus tard.
 - Pour recevoir le micro-test n° 2 sans attendre, avance son `scheduledAt` dans `db:studio` : il arrive dans la minute. Sa première question est un choix multiple (menu de sélection).
+
+### Tester les boutons de base et les commandes
+
+Suite des tests précédents (testeur `ACTIVE` sur la campagne de démo). Les boutons sont sous le message d'accueil, sous chaque message de fin de micro-test, et dans la réponse à `/aide`.
+
+- ℹ️ _Qui es-tu ?_, ⏰ _Jusqu'à quand ?_ et 📊 _Où j'en suis ?_ répondent en message visible par toi seul, avec les données de la campagne de démo : porteur, description, date limite (affichée dans ton fuseau horaire), micro-tests terminés, prochain envoi.
+- ⏸ _Pause_ : le bouton devient ▶️ _Reprendre_ et une confirmation s'affiche. Dans `db:studio`, le testeur passe `PAUSED`. Avance le `scheduledAt` du prochain `Assignment` : rien ne part. ▶️ _Reprendre_ : il part dans la minute.
+- `/aide` affiche l'aide et les boutons de la campagne ; `/pause` et `/reprendre` agissent tout de suite.
+- 🛑 _Stop_ demande une confirmation ; « Oui, quitter la campagne » passe le testeur `OPTED_OUT`, et plus rien ne part (le terminal du bot n'affiche plus de `send-microtest` pour lui). `/stop` désinscrit sans confirmation. `welcome:test --reset` remet le testeur au départ.
+- Plusieurs campagnes : crée un second testeur à ton Discord ID sur une autre campagne lancée (`db:studio`, avec `consentAt` et le statut `ACTIVE`). `/aide`, `/pause`, `/reprendre` et `/stop` proposent alors un menu pour choisir la campagne.
 
 Autres commandes utiles : `pnpm db:studio` (parcourir la base dans le navigateur), `pnpm --filter @microbeta/web dev` (le site seul).
 

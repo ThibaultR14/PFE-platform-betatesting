@@ -1,4 +1,5 @@
 import { t, type MessageKey } from "@microbeta/i18n";
+import { testerPanel } from "../../tester/message";
 import type { ConsentResult } from "../../welcome/consent";
 import { ephemeral } from "../commands/types";
 import { CONSENT_PREFIX } from "./custom-id";
@@ -16,7 +17,8 @@ const EPHEMERAL_REPLIES: Record<Exclude<ConsentResult, "accepted">, MessageKey> 
 
 /**
  * Bouton « J'accepte de participer » du message d'accueil (`consent:<testerId>`).
- * Accord enregistré : le message d'accueil est modifié (bouton retiré, confirmation ajoutée).
+ * Accord enregistré : le message d'accueil est modifié (confirmation ajoutée, et le bouton remplacé
+ * par les boutons de base de la campagne).
  * Sinon : réponse éphémère, et le message ne change pas.
  */
 export function consentButton(accept: AcceptConsent): BotButton {
@@ -27,7 +29,7 @@ export function consentButton(accept: AcceptConsent): BotButton {
       if (result === "accepted") {
         await interaction.update({
           content: `${interaction.message.content}\n\n${t("bot.consent.accepted")}`,
-          components: [],
+          components: testerPanel(testerId, "ACTIVE"),
         });
         return;
       }

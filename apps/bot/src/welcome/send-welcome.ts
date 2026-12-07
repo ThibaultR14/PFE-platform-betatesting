@@ -1,4 +1,4 @@
-import { durationSummary } from "@microbeta/core";
+import { durationSummary, mayContact } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
 import { DmUnavailableError, type DmSender } from "../messaging";
 import { buildWelcomeMessage } from "./message";
@@ -42,7 +42,7 @@ export async function sendWelcome(
   });
 
   if (!tester) return "unknownTester";
-  if (tester.status !== "INVITED" || tester.consentAt !== null) return "notInvited";
+  if (!mayContact(tester.status, "WELCOME") || tester.consentAt !== null) return "notInvited";
   if (tester.campaign.status !== "ACTIVE") return "campaignNotActive";
   if (tester.outboundMessages.length > 0) return "alreadySent";
 
