@@ -101,7 +101,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ id: 
       ) : progress.microTests.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("web.dashboard.noMicroTests")}</p>
       ) : (
-        <ProgressMatrix progress={progress} />
+        <ProgressMatrix campaignId={id} progress={progress} />
       )}
     </section>
   );

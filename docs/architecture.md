@@ -114,6 +114,11 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 - `/admin` (`apps/web/src/app/admin`) : `requireAdmin()` relit le porteur connecté et vérifie son `discordId` dans `ADMIN_DISCORD_IDS` (`core.parseAdminDiscordIds`). Non-admin : 404 ; sans session : le proxy redirige vers la connexion.
 - `apps/web/src/server/admin.ts` : coût IA total et du mois, coût par mois (heure de Paris) et par porteur agrégé en SQL (opérations = `operationId` distincts, comme le quota), derniers `OutboundMessage` en échec sans donnée du testeur.
 
+### 8. Suppression RGPD d'un testeur
+
+- `apps/web/src/server/tester-deletion.ts` : supprime la ligne `Tester` ; la cascade (`onDelete: Cascade`) emporte `Assignment`, `Answer`, `TesterQuestion` et `OutboundMessage`. Côté porteur, `deleteOwnerTester` filtre sur `campaign.ownerId` (bouton dans la matrice du tableau de bord). Côté admin, `findTesterRecords` / `deleteTesterRecords` travaillent sur l'id Discord, toutes campagnes confondues (section de `/admin`, recherche `?discord=<id>`, validé par `core.parseDiscordUserId`).
+- Les tâches pg-boss déjà en file pour ce testeur relisent la BDD et s'arrêtent (`unknownTester`, `unknownAssignment`).
+
 ## Fiabilité des tâches
 
 - Chaque tâche relit l'état en BDD avant d'agir et ne fait rien si c'est déjà fait. Elle peut donc tourner deux fois sans doublon.

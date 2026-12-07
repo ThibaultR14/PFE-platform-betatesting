@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatDate, formatInteger, formatMonth, formatTime, formatUsd } from "@/lib/format";
 import { adminTotals, aiCostsByMonth, recentFailedSends } from "@/server/admin";
 import { requireAdmin } from "@/server/session";
+import { EraseSection } from "./erase-section";
 
 export const metadata: Metadata = {
   title: `${t("web.admin.title")} · ${t("app.name")}`,
@@ -39,9 +40,17 @@ function Stat({
 const th = "px-4 py-3 font-medium";
 const num = "px-4 py-3 text-right tabular-nums";
 
-/** Page admin : coûts IA (total, mois, par porteur) et envois échoués. 404 pour un non-admin. */
-export default async function AdminPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+/**
+ * Page admin : coûts IA (total, mois, par porteur), envois échoués et suppression RGPD des données
+ * d'un testeur. 404 pour un non-admin.
+ */
+export default async function AdminPage({ searchParams }: { searchParams: SearchParams }) {
   await requireAdmin();
+  const discordQuery = first((await searchParams).discord);
   const [totals, months, failed] = await Promise.all([
     adminTotals(),
     aiCostsByMonth(),
@@ -201,6 +210,8 @@ export default async function AdminPage() {
           </div>
         )}
       </section>
+
+      <EraseSection query={discordQuery} />
     </main>
   );
 }

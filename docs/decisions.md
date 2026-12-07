@@ -2,6 +2,12 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-06 - RGPD : suppression réelle des données d'un testeur
+
+- Contexte : #21. Un testeur peut demander la suppression de ses données, au porteur ou à l'équipe de la plateforme (page de confidentialité).
+- Décision : on supprime la ligne `Tester`, et la cascade du schéma emporte assignments, réponses, questions au porteur et journal d'envois. Les réponses partent aussi : un texte libre peut contenir des données personnelles. Tableau de bord, résultats et export étant calculés à la volée, ils suivent. Le porteur supprime depuis la matrice du tableau de bord ; l'admin retrouve toutes les participations d'un compte par son id Discord (`/admin?discord=<id>`) et les supprime d'un coup. Toujours une confirmation. Aucune trace de la suppression n'est gardée (un journal avec l'id Discord serait lui-même une donnée personnelle). Les messages déjà reçus sur Discord restent dans la conversation du testeur.
+- Alternatives écartées : anonymiser (garder les réponses sous un pseudo « Testeur supprimé ») : les textes libres restent identifiants, et la SPEC demande une suppression ; une suppression « douce » (`deletedAt`) : les données resteraient en base.
+
 ## 2026-12-06 - Admin : liste blanche en variable d'environnement, 404 pour les autres
 
 - Contexte : #20. Seuls les deux membres de l'équipe doivent voir les coûts IA de tous les porteurs.

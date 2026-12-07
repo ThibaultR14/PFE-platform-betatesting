@@ -4,7 +4,7 @@ import {
   E2E_STRIPE_WEBHOOK_SECRET,
   E2E_TESTER_LINK_SECRET,
   e2eDatabaseUrl,
-  E2E_ADMIN_DISCORD_ID,
+  E2E_ADMIN_DISCORD_IDS,
 } from "./e2e/support/env";
 
 // Tests de bout en bout du site (e2e/*.spec.ts). Lancer avec `pnpm test:e2e` depuis la racine.
@@ -55,7 +55,7 @@ export default defineConfig({
       STRIPE_API: "fake",
       STRIPE_WEBHOOK_SECRET: E2E_STRIPE_WEBHOOK_SECRET,
       // Liste blanche de la page admin : la fixture donne cet id Discord au porteur admin.
-      ADMIN_DISCORD_IDS: E2E_ADMIN_DISCORD_ID,
+      ADMIN_DISCORD_IDS: E2E_ADMIN_DISCORD_IDS.join(","),
     },
   },
 });

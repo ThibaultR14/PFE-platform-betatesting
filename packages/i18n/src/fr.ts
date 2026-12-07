@@ -500,6 +500,17 @@ export const fr = {
         updated: "Mis à jour à {time}",
         auto: "Actualisé automatiquement toutes les 30 secondes.",
       },
+      // Suppression RGPD des données d'un testeur (W17).
+      deleteTester: {
+        button: "Supprimer les données",
+        label: "Supprimer les données de {name}",
+        title: "Supprimer les données de {name} ?",
+        body: "Ses réponses, ses questions et son historique d'envois seront supprimés définitivement, et il ne recevra plus rien. Cette action est irréversible.",
+        confirm: "Supprimer définitivement",
+        cancel: "Annuler",
+        deleted: "Les données de {name} ont été supprimées.",
+        notFound: "Ce testeur n'existe plus.",
+      },
     },
     // Onglet « Réponses » : réponses par question (W10).
     results: {
@@ -702,6 +713,42 @@ export const fr = {
           REPLY: "Réponse du porteur",
           FALLBACK_EMAIL: "Email de secours",
         },
+      },
+      // Suppression RGPD sur demande d'un testeur (W17).
+      erase: {
+        title: "Supprimer les données d'un testeur",
+        intro:
+          "Sur demande d'un testeur : saisissez son id Discord (17 à 20 chiffres) pour retrouver toutes ses participations, puis supprimez-les.",
+        field: "Id Discord du testeur",
+        placeholder: "123456789012345678",
+        search: "Rechercher",
+        invalid: "Saisissez un id Discord : 17 à 20 chiffres.",
+        none: "Aucune donnée pour ce compte Discord.",
+        found: {
+          one: "1 participation trouvée.",
+          many: "{count} participations trouvées.",
+        },
+        columns: {
+          campaign: "Campagne",
+          owner: "Porteur",
+          name: "Pseudo",
+          status: "Statut",
+          answers: "Réponses",
+          joined: "Inscrit le",
+        },
+        button: "Tout supprimer",
+        dialogTitle: "Supprimer toutes les données de ce testeur ?",
+        dialogBody: {
+          one: "Sa participation, avec ses réponses, ses questions et son historique d'envois, sera supprimée définitivement. Cette action est irréversible.",
+          many: "Ses {count} participations, avec leurs réponses, questions et historique d'envois, seront supprimées définitivement. Cette action est irréversible.",
+        },
+        confirm: "Supprimer définitivement",
+        cancel: "Annuler",
+        deleted: {
+          one: "1 participation supprimée.",
+          many: "{count} participations supprimées.",
+        },
+        nothing: "Plus rien à supprimer pour ce compte.",
       },
     },
     // Quotas des offres Gratuit et Pro (W15).

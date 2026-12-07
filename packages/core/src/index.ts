@@ -195,4 +195,4 @@ export {
   type QuotaKind,
   type QuotaStatus,
 } from "./quota";
-export { isAdminDiscordId, parseAdminDiscordIds } from "./admin";
+export { isAdminDiscordId, parseAdminDiscordIds, parseDiscordUserId } from "./admin";
