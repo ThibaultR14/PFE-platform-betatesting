@@ -1,4 +1,5 @@
 import { activeInOrder, type Ordered } from "./order";
+import { mayContact } from "./tester-status";
 import { addHours } from "./time";
 
 /** Ce que la planification a besoin de savoir d'un micro-test. */
@@ -53,7 +54,10 @@ export function beforeDeadline(deadline: Date | null, date: Date): boolean {
   return deadline === null || date.getTime() < deadline.getTime();
 }
 
-/** Seul statut de testeur à qui l'on envoie un micro-test (accord donné, ni en pause ni parti). */
+/**
+ * Seul statut de testeur à qui l'on envoie un micro-test (accord donné, ni en pause ni parti), pour
+ * filtrer en SQL. Même règle que `mayContact(status, "MICROTEST")`.
+ */
 export const SENDABLE_TESTER_STATUS = "ACTIVE";
 /** Seul statut de campagne pour lequel des micro-tests partent. */
 export const SENDABLE_CAMPAIGN_STATUS = "ACTIVE";
@@ -79,7 +83,7 @@ export function isDue(candidate: DueCandidate, now: Date): boolean {
   return (
     candidate.status === PENDING_ASSIGNMENT_STATUS &&
     candidate.scheduledAt.getTime() <= now.getTime() &&
-    tester.status === SENDABLE_TESTER_STATUS &&
+    mayContact(tester.status, "MICROTEST") &&
     tester.consentAt !== null &&
     campaign.status === SENDABLE_CAMPAIGN_STATUS &&
     beforeDeadline(campaign.deadline, now) &&

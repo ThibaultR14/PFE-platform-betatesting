@@ -92,7 +92,11 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 
 ### 4. Questions des testeurs
 
-- Les boutons de base répondent tout seuls, à partir des données de la campagne (deadline, progression…).
+- **Boutons de base** (« panneau », `apps/bot/src/tester/message.ts`) : ℹ️ _Qui es-tu ?_, ⏰ _Jusqu'à quand ?_, 📊 _Où j'en suis ?_, puis ⏸ _Pause_ (▶️ _Reprendre_ en pause) et 🛑 _Stop_. Ils portent l'id du testeur (`<préfixe>:<testerId>`), donc la campagne. Ils remplacent le bouton « J'accepte » après l'accord, et suivent chaque message de fin de micro-test.
+- ℹ️ ⏰ 📊 relisent la BDD à chaque clic (`loadTesterOverview`) et répondent en éphémère ; la progression vient de `core.testerJourney`. Les dates sont des horodatages Discord (`<t:…:D>`, `<t:…:R>`), affichés dans le fuseau du testeur.
+- Pause, reprise et stop passent par `changeTesterStatus` (`apps/bot/src/tester/status.ts`) : transitions de `core.testerActionOutcome` (ACTIVE ⇄ PAUSED, tout sauf OPTED_OUT → OPTED_OUT), mise à jour **conditionnelle** (`status IN from`). Le statut suffit : le scheduler et `send-microtest` (`core.isDue`), `recordAnswer` et `send-welcome` le relisent. 🛑 demande une confirmation ; `/stop` non.
+- **Règle commune des envois** : `core.mayContact(status, kind)` dit quel type de message (`OutboundMessage.kind`) peut partir à quel statut. Un désinscrit ne reçoit plus rien. Toute tâche qui écrit à un testeur la vérifie au moment d'envoyer.
+- Commandes `/aide`, `/pause`, `/reprendre`, `/stop` : elles agissent sur les campagnes en cours du compte Discord (`ongoingCampaigns` : accord donné, pas désinscrit, campagne `ACTIVE` ou `PAUSED`). Plusieurs campagnes : un menu de sélection (`campaign:<action>`) demande laquelle.
 - « Question au porteur » ouvre une fenêtre de saisie qui crée un `TesterQuestion` `OPEN`, visible dans l'inbox du site.
 - Boîte de réception `/app/inbox` (compteur des questions en attente dans l'en-tête), filtrable par campagne et par état. Toutes les requêtes filtrent sur `tester.campaign.ownerId`.
 - Quand le porteur répond, `replyToQuestion` (`apps/web/src/server/inbox.ts`) fait passer la question en `ANSWERED` par une mise à jour **conditionnelle** (`status = OPEN`) ; seule la requête qui a réussi ce passage envoie la tâche `reply` (un double envoi n'en crée qu'une). Si la tâche ne part pas, la question repasse en `OPEN`. Le bot envoie ensuite la réponse en message privé (#28), sauf à un testeur désinscrit.

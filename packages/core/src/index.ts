@@ -196,3 +196,16 @@ export {
   type QuotaStatus,
 } from "./quota";
 export { isAdminDiscordId, parseAdminDiscordIds, parseDiscordUserId } from "./admin";
+export {
+  CONTACT_KINDS,
+  TESTER_ACTIONS,
+  isTesterAction,
+  mayContact,
+  testerActionOutcome,
+  testerTransition,
+  type ContactKind,
+  type TesterAction,
+  type TesterActionOutcome,
+  type TesterTransition,
+} from "./tester-status";
+export { testerJourney, type JourneyAssignment, type TesterJourney } from "./journey";

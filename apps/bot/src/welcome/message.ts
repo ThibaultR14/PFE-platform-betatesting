@@ -76,4 +76,4 @@ function links({ productUrl, webUrl }: WelcomeData): string {
 }
 
 /** `<url>` : Discord affiche le lien sans en générer l'aperçu, qui alourdirait le message. */
-const noEmbed = (url: string): string => `<${url}>`;
+export const noEmbed = (url: string): string => `<${url}>`;

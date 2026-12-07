@@ -8,6 +8,7 @@ import {
   type APIModalInteractionResponseCallbackData,
 } from "discord.js";
 import type { DmSender } from "../../messaging";
+import { testerPanel } from "../../tester/message";
 import type { AfterAnswer, AnswerRequest, RecordAnswerResult } from "../../microtest/answer";
 import {
   answeredContent,
@@ -176,7 +177,8 @@ async function respond(
 }
 
 /**
- * Nouveau message privé : la question suivante, ou la fin du micro-test. Il passe par le
+ * Nouveau message privé : la question suivante, ou la fin du micro-test (avec les boutons de base
+ * de la campagne, le bon moment pour faire une pause). Il passe par le
  * `DmSender`, comme l'intro du micro-test : envoyé en suite de l'interaction (`followUp`), Discord
  * l'afficherait comme une réponse, avec un aperçu de la question précédente au-dessus.
  * S'il échoue, la réponse reste enregistrée : les relances (#26) reposeront la question en cours.
@@ -191,7 +193,10 @@ async function sendNext(
   const to = interaction.user.id;
   if (then.kind === "completed") {
     const now = deps.now?.() ?? new Date();
-    await deps.dm.send(to, { content: completionContent(then.nextAt, now), components: [] });
+    await deps.dm.send(to, {
+      content: completionContent(then.nextAt, now, then.testerStatus === "PAUSED"),
+      components: testerPanel(testerId, then.testerStatus),
+    });
     return;
   }
   const { question, number, count } = then.step;

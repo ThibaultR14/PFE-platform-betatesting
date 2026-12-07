@@ -1,10 +1,22 @@
+import type { TesterDeps } from "../tester/handlers";
 import { aide } from "./aide";
+import { testerCommand } from "./tester";
 import type { BotCommand } from "./types";
 
 export type { BotCommand, CommandInteraction, EphemeralReply } from "./types";
 
-/** Toutes les slash commands du bot. Une commande retirée d'ici disparaît de Discord au démarrage suivant. */
-export const commands: readonly BotCommand[] = [aide];
+/**
+ * Toutes les slash commands du bot. Une commande retirée d'ici disparaît de Discord au démarrage
+ * suivant. `/question` viendra avec #28.
+ */
+export function createCommands(deps: TesterDeps): readonly BotCommand[] {
+  return [
+    aide(deps),
+    testerCommand("pause", "pause", deps),
+    testerCommand("reprendre", "resume", deps),
+    testerCommand("stop", "stop", deps),
+  ];
+}
 
 /** Indexe les commandes par nom. Deux commandes du même nom sont une erreur de code. */
 export function commandMap(list: readonly BotCommand[]): ReadonlyMap<string, BotCommand> {

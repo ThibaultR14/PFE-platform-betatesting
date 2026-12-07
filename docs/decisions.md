@@ -2,6 +2,19 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-07 - Boutons de base du testeur : panneau par campagne, stop confirmé, règle d'envoi commune
+
+- Contexte : #27. Le testeur doit pouvoir demander qui écrit, jusqu'à quand, où il en est, faire une pause et arrêter, sans passer par le porteur. Un compte Discord peut participer à plusieurs campagnes, et le bot ne lit pas les messages écrits.
+- Décision :
+  - un **panneau de boutons par campagne** (deux rangées : ℹ️ ⏰ 📊, puis ⏸/▶️ et 🛑), dont les `customId` portent l'id du testeur. Il remplace le bouton « J'accepte » après l'accord, et suit chaque message de fin de micro-test. Pas sous les questions, qui ont déjà leurs boutons de réponse ;
+  - commandes `/aide`, `/pause`, `/reprendre`, `/stop`. `/reprendre` s'ajoute à la liste de la SPEC : plus clair qu'un `/pause` qui basculerait. Une seule campagne en cours : la commande agit tout de suite ; plusieurs : un menu demande laquelle ;
+  - **🛑 demande une confirmation, `/stop` non** : un clic de travers serait définitif (un désinscrit n'est pas réinscrit), alors qu'une commande tapée est un geste volontaire. Le message de fin rappelle comment faire supprimer ses réponses ;
+  - pause et reprise seulement entre `ACTIVE` et `PAUSED`. La réactivation d'un testeur `INACTIVE` ou `UNREACHABLE` se décidera avec les relances (#26) et l'email de secours (#30) ;
+  - un seul état à changer, le statut du testeur, par une mise à jour conditionnelle. Pause : le micro-test en cours peut être fini (décision du 2026-11-27) ;
+  - **`core.mayContact(status, kind)`** : la règle commune de tous les envois aux testeurs, par type d'`OutboundMessage`. `isDue` et `send-welcome` s'en servent ; `reminder` (#26), `reply` (#28) et `fallback-email` (#30) devront s'en servir. `OPTED_OUT` n'autorise rien ;
+  - dates en **horodatage Discord** (`<t:…:D>`, `<t:…:R>`) : affichées dans le fuseau et la langue du testeur.
+- Alternatives écartées : une option `campagne` avec autocomplétion sur chaque commande (plus de code, et le testeur doit taper un nom) ; le panneau sous chaque question (jusqu'à quatre rangées de boutons) ; un bouton Pause qui bascule selon l'état en BDD (un ancien panneau ferait reprendre un testeur en pause) ; des dates écrites à l'heure de Paris (fausses dans un autre fuseau).
+
 ## 2026-12-06 - RGPD : suppression réelle des données d'un testeur
 
 - Contexte : #21. Un testeur peut demander la suppression de ses données, au porteur ou à l'équipe de la plateforme (page de confidentialité).
