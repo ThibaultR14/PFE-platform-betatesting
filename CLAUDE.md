@@ -29,6 +29,7 @@ Plateforme de micro-testing : l'IA génère et découpe un plan de test, un bot 
 - Aucun texte écrit en dur dans les composants ni dans le bot : il passe par `packages/i18n`.
 - La logique métier va dans `packages/core`, jamais directement dans `apps/web` ni `apps/bot`.
 - Les tâches pg-boss doivent pouvoir être rejouées sans doublon (vérifier l'état avant d'envoyer).
+- Avant tout envoi à un testeur (ou pour dire au porteur si un message partira), vérifier `core.mayContact(status, kind)` plutôt qu'un statut en dur : un désinscrit (`OPTED_OUT`) ne reçoit plus rien.
 - Chaque appel IA est enregistré dans `AiUsage` (modèle, tokens, coût).
 - Chaque réponse garde une copie de la question posée (`questionSnapshot`).
 
