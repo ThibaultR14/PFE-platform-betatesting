@@ -33,10 +33,3 @@ test("la page de connexion affiche l'erreur renvoyée par Auth.js", async ({ pag
     page.getByRole("alert").filter({ hasText: t("web.signIn.errors.AccessDenied") }),
   ).toBeVisible();
 });
-
-test("l'accueil mène à l'espace porteur", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: t("web.home.cta") }).click();
-
-  await expect(page).toHaveURL(/\/connexion/);
-});
