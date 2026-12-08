@@ -362,8 +362,62 @@ export const fr = {
         DONE: "Terminée",
       },
     },
+    // Page d'accueil publique (W18).
     home: {
       cta: "Accéder à mon espace",
+      nav: {
+        signIn: "Se connecter",
+        space: "Mon espace",
+      },
+      hero: {
+        intro:
+          "Décrivez votre produit : l'IA prépare un plan de test et le découpe en micro-tests de 5 minutes. Notre bot Discord les envoie à vos testeurs, au rythme que vous choisissez, et relance ceux qui oublient. Toutes les réponses arrivent ici.",
+        hint: "Gratuit pour commencer, sans carte bancaire.",
+        devLogin: "Connexion de développement",
+      },
+      // Aperçu illustratif d'un micro-test reçu dans Discord (exemple fictif).
+      preview: {
+        label: "Exemple de micro-test reçu par un testeur dans Discord",
+        bot: "Pipette",
+        badge: "APP",
+        time: "Aujourd'hui à 10:42",
+        intro: "Micro-test 2 sur 4 · environ 5 minutes",
+        question: "Sur 5, à quel point l'inscription a-t-elle été facile ?",
+        answered: "✅ Ta réponse : 4",
+        next: "Qu'est-ce qui t'a bloqué, s'il y a eu quelque chose ?",
+        reply: "✏️ Répondre",
+      },
+      steps: {
+        title: "Comment ça marche",
+        describe: {
+          title: "Décrivez votre produit",
+          body: "Un nom, une description, un lien. L'IA en tire un plan de test, que vous relisez et modifiez librement.",
+        },
+        split: {
+          title: "Découpez en micro-tests",
+          body: "3 à 5 questions par micro-test, environ 5 minutes : notes, choix, oui ou non, texte libre.",
+        },
+        send: {
+          title: "Le bot s'occupe des envois",
+          body: "Un micro-test à la fois, sur Discord, au rythme choisi. Les testeurs silencieux sont relancés.",
+        },
+        follow: {
+          title: "Suivez les réponses",
+          body: "Progression de chaque testeur, réponses regroupées par question, export CSV.",
+        },
+      },
+      testers: {
+        title: "Et vos testeurs ?",
+        body: "Pas de compte à créer : ils rejoignent votre campagne avec leur compte Discord et donnent leur accord avant de recevoir quoi que ce soit. Ils répondent dans la conversation ou sur une page web, peuvent vous poser une question, faire une pause ou arrêter à tout moment.",
+      },
+      plans: {
+        title: "Offres",
+        freeHint: "Pour essayer avec quelques testeurs.",
+        proHint: "Pour mener plusieurs campagnes en parallèle.",
+      },
+      footer: {
+        privacy: "Confidentialité",
+      },
     },
     // Page /design : vitrine des composants (outil interne de l'équipe).
     design: {
@@ -425,6 +479,15 @@ export const fr = {
         Configuration:
           "La connexion avec Discord est mal configurée. Réessayez plus tard ou contactez-nous.",
         generic: "La connexion a échoué. Réessayez.",
+      },
+      // Connexion de développement : affichée seulement en local (next dev), jamais en production.
+      dev: {
+        title: "Connexion de développement",
+        intro:
+          "Visible seulement en local. Connectez-vous sous l'identité d'un porteur de la base locale, sans Discord.",
+        as: "Se connecter en tant que {name}",
+        empty:
+          "Aucun porteur dans la base locale. Lancez pnpm db:seed pour créer les données de démo.",
       },
     },
     header: {

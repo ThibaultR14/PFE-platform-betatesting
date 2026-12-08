@@ -1,8 +1,8 @@
-import { PLAN_LIMITS, type Plan } from "@microbeta/core";
+import type { Plan } from "@microbeta/core";
 import { t } from "@microbeta/i18n";
 import type { Metadata } from "next";
-import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PlanLimits } from "@/components/plan-limits";
 import { QuotaMeter } from "@/components/quota";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
@@ -14,8 +14,6 @@ import { manageAction, upgradeAction } from "./actions";
 export const metadata: Metadata = { title: `${t("web.plan.title")} · ${t("app.name")}` };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-const LIMIT_KEYS = ["activeCampaigns", "testersPerCampaign", "aiGenerationsPerMonth"] as const;
 
 async function proPriceText() {
   try {
@@ -53,16 +51,7 @@ function PlanCard({
           ) : null}
         </div>
         <p className="text-2xl font-semibold">{price}</p>
-        <ul className="flex flex-col gap-2 text-sm">
-          {LIMIT_KEYS.map((key) => (
-            <li key={key} className="flex items-start gap-2">
-              <CheckIcon aria-hidden className="mt-0.5 size-4 text-success" />
-              {key === "activeCampaigns" && PLAN_LIMITS[plan][key] === 1
-                ? t("web.plan.limits.activeCampaignsOne")
-                : t(`web.plan.limits.${key}`, { count: PLAN_LIMITS[plan][key] })}
-            </li>
-          ))}
-        </ul>
+        <PlanLimits plan={plan} />
         {action}
       </CardContent>
     </Card>
