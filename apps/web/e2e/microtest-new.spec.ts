@@ -22,7 +22,7 @@ test("créer un micro-test complet : modèle, formats choisis, banque, ordre", a
     .getByLabel(t("web.corpus.form.fields.title.label"), { exact: true })
     .fill("Réserver un trajet");
   await page
-    .getByLabel(t("web.corpus.form.fields.instructions.label"), { exact: true })
+    .getByLabel(t("web.corpus.form.fields.instructions.label"))
     .fill("Réservez une place sur le trajet de demain matin.");
 
   // Une question à choix multiple, ajoutée sur place.
