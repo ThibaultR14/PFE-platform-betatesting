@@ -1,0 +1,13 @@
+# Contexte de build de l'image du bot (apps/bot/Dockerfile).
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+.git
+.env
+.env.*
+!.env.example
+packages/db/src/generated

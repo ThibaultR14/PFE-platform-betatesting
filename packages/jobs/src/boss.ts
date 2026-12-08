@@ -13,13 +13,14 @@ export function createBoss(connectionString: string): PgBoss {
 
 /**
  * Instance pg-boss qui ne fait qu'envoyer des tâches (site web) : ni supervision ni planification,
- * qui restent au bot (toujours allumé). À démarrer avec `startBoss`.
+ * qui restent au bot (toujours allumé). Pool de 2 connexions : sur Vercel, chaque instance du site
+ * a le sien. À démarrer avec `startBoss`.
  */
 export function createSenderBoss(connectionString: string): PgBoss {
   if (!connectionString) {
     throw new Error("DATABASE_URL manquante : impossible d'envoyer une tâche pg-boss.");
   }
-  return new PgBoss({ connectionString, supervise: false, schedule: false });
+  return new PgBoss({ connectionString, supervise: false, schedule: false, max: 2 });
 }
 
 /**

@@ -2,6 +2,18 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-08 - Déploiement : image Docker du bot, migrations au déploiement du bot
+
+- Contexte : #33. Mise en production sur Vercel (site) et Railway (bot, Postgres).
+- Décision :
+  - le bot est construit par **`apps/bot/Dockerfile`** (Node 24, pnpm, OpenSSL pour Prisma), décrit dans `railway.json` : on sait ce qui est installé (dont `tsx` et `prisma`, des dépendances de dev). Lancé par `tsx` directement, pour que SIGTERM arrive au bot (arrêt propre vérifié) ;
+  - **migrations dans le `preDeployCommand` du bot** (`pnpm db:deploy`), un seul endroit, avant que la nouvelle version démarre. Conséquence : une migration doit rester compatible avec la version précédente du code (le site et le bot ne se mettent pas à jour au même instant) ;
+  - **pools de connexions réduits** : `DATABASE_POOL_MAX` pour Prisma (3 sur Vercel), 2 connexions pour l'envoi pg-boss du site. Sans limite, chaque instance Vercel ouvre 20 connexions, et Railway en accepte une centaine ;
+  - fonctions Vercel en `fra1`, base Railway en Europe de l'Ouest ;
+  - import (#76) ramené à **4 Mo** : Vercel refuse un corps de requête de plus de 4,5 Mo ;
+  - la permission Discord _Create Instant Invite_ est requise pour ajouter un testeur au serveur commun (`guilds.join`) ; elle manquait dans le guide d'installation.
+- Alternatives écartées : la détection automatique de Railway (Railpack) sans Dockerfile (installation des dépendances de dev et OpenSSL moins explicites) ; les migrations au build Vercel (lancées à chaque prévisualisation, et en parallèle des builds) ; compiler le bot en JavaScript (les paquets du monorepo sont consommés en TypeScript, `tsx` suffit).
+
 ## 2026-12-08 - Import d'un plan de test existant : lu en mémoire, rangé par l'IA
 
 - Contexte : #76, retour de test. Un porteur a souvent déjà son plan (un Excel) et veut que l'IA le découpe en micro-tests.
