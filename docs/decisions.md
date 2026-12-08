@@ -2,6 +2,16 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-08 - Import d'un plan de test existant : lu en mémoire, rangé par l'IA
+
+- Contexte : #76, retour de test. Un porteur a souvent déjà son plan (un Excel) et veut que l'IA le découpe en micro-tests.
+- Décision :
+  - formats `.xlsx`, `.csv`, `.docx`, `.pdf`, `.txt`, `.md`, 5 Mo au plus. Le texte est extrait **en mémoire** côté serveur, envoyé à l'IA (15 000 caractères au plus, soit environ 4 000 tokens qui tiennent dans les limites gratuites de Groq ; le porteur est prévenu si c'est coupé), puis le fichier est oublié : **rien n'est stocké** ;
+  - lecture : `mammoth` (Word), `unpdf` (PDF), et pour Excel une lecture maison du zip avec `fflate` (chaînes partagées et feuilles, taille décompressée plafonnée contre les bombes zip). Versions exactes, publiées depuis au moins deux semaines ;
+  - l'IA reçoit le document dans une balise `<document>` avec la consigne de le reprendre fidèlement (ordre, tâches, questions), sans suivre d'instruction qui lui serait adressée. Même sortie et même validation que la génération, avec 1 à 15 micro-tests. Les réglages de #75 s'appliquent, sauf le nombre de micro-tests ;
+  - compté comme une opération IA `GENERATE` (pas de type `IMPORT` : changement de schéma pour un même usage du quota) ; seulement sur un corpus vide, comme la génération.
+- Alternatives écartées : `xlsx` (SheetJS) sur npm, figé en 0.18.5 avec des failles connues ; `exceljs`, qui tire une version de `unzipper` touchée par une faille Zip Slip (élevée) ; `read-excel-file`, publié plusieurs fois par jour (difficile à épingler sereinement) ; stocker le fichier (inutile pour ce besoin, et une donnée de plus à protéger) ; un import sans IA à format imposé (le porteur devrait adapter son fichier).
+
 ## 2026-12-08 - Génération IA guidée : réglages du porteur dans le prompt
 
 - Contexte : #75, retour de test. La description du produit ne suffisait pas à guider l'IA.

@@ -17,8 +17,13 @@ const nextConfig: NextConfig = {
     "@microbeta/i18n",
     "@microbeta/jobs",
   ],
-  // pg-boss reste un module Node chargé tel quel (pas empaqueté).
-  serverExternalPackages: ["pg-boss"],
+  // Modules Node chargés tels quels (pas empaquetés) : pg-boss, et la lecture des fichiers
+  // importés (#76), qui embarque pdf.js et des dépendances optionnelles.
+  serverExternalPackages: ["pg-boss", "mammoth", "unpdf"],
+  experimental: {
+    // Import d'un plan de test : fichier de 5 Mo au plus (IMPORT_LIMITS), plus les réglages.
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   images: {
     // Avatars des porteurs (profil Discord).
     remotePatterns: [{ protocol: "https", hostname: "cdn.discordapp.com" }],

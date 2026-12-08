@@ -23,6 +23,13 @@ export {
 } from "./corpus";
 export { FAKE_CORPUS, FAKE_MODEL, FakeProvider, fakeCorpus, fakeSplit } from "./fake";
 export {
+  IMPORT_RANGE,
+  importCorpus,
+  importPrompt,
+  importSystemPrompt,
+  type ImportedDocument,
+} from "./import";
+export {
   GeneratedSplitSchema,
   SPLIT_SYSTEM_PROMPT,
   questionRef,

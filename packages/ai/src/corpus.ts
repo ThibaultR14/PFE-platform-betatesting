@@ -51,6 +51,17 @@ export const GeneratedCorpusSchema = z.object({
 
 export type GeneratedCorpus = z.infer<typeof GeneratedCorpusSchema>;
 
+/** Nombre de micro-tests admis quand le porteur n'en fixe pas. */
+export interface MicroTestRange {
+  min: number;
+  max: number;
+}
+
+export const GENERATION_RANGE: MicroTestRange = {
+  min: CORPUS_LIMITS.microTestsMin,
+  max: CORPUS_LIMITS.microTestsMax,
+};
+
 /** Corpus prêt à enregistrer : chaque élément a passé les règles de l'éditeur. */
 export interface DraftCorpus {
   microTests: { microTest: MicroTestInput; questions: QuestionInput[] }[];
@@ -84,6 +95,7 @@ const MICROTEST_ERRORS: Record<string, string> = {
 export function validateCorpus(
   corpus: GeneratedCorpus,
   guidance: GenerationGuidance = DEFAULT_GUIDANCE,
+  range: MicroTestRange = GENERATION_RANGE,
 ): CorpusValidation {
   const errors: string[] = [];
   const count = corpus.microTests.length;
@@ -91,10 +103,8 @@ export function validateCorpus(
     if (count !== guidance.microTestCount) {
       errors.push(`${count} micro-tests : il en faut exactement ${guidance.microTestCount}.`);
     }
-  } else if (count < CORPUS_LIMITS.microTestsMin || count > CORPUS_LIMITS.microTestsMax) {
-    errors.push(
-      `${count} micro-tests : il en faut entre ${CORPUS_LIMITS.microTestsMin} et ${CORPUS_LIMITS.microTestsMax}.`,
-    );
+  } else if (count < range.min || count > range.max) {
+    errors.push(`${count} micro-tests : il en faut entre ${range.min} et ${range.max}.`);
   }
 
   const microTests: DraftCorpus["microTests"] = [];
@@ -154,12 +164,15 @@ const TYPE_RULES: Record<QuestionKind, string> = {
 };
 
 /** Message système : les règles du plan, adaptées aux réglages du porteur. */
-export function corpusSystemPrompt(guidance: GenerationGuidance = DEFAULT_GUIDANCE): string {
+export function corpusSystemPrompt(
+  guidance: GenerationGuidance = DEFAULT_GUIDANCE,
+  range: MicroTestRange = GENERATION_RANGE,
+): string {
   const types = guidance.questionTypes;
   const count =
     guidance.microTestCount !== null
       ? `Prévois exactement ${guidance.microTestCount} micro-tests.`
-      : `Prévois ${CORPUS_LIMITS.microTestsMin} à ${CORPUS_LIMITS.microTestsMax} micro-tests au total.`;
+      : `Prévois ${range.min} à ${range.max} micro-tests au total.`;
   const textRule =
     types.includes("TEXT") && types.length > 1
       ? "- Varie les types ; au plus une question TEXT par micro-test, de préférence la dernière, et facultative (required: false)."

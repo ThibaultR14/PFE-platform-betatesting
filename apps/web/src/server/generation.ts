@@ -3,9 +3,13 @@ import {
   AiGenerationError,
   generateCorpus,
   generationConfig,
+  importCorpus,
+  type AiCallUsage,
   type AiGenerationErrorCode,
   type AiProvider,
   type DraftCorpus,
+  type ImportedDocument,
+  type ProductBrief,
 } from "@microbeta/ai";
 import { DEFAULT_GUIDANCE, type GenerationGuidance } from "@microbeta/core";
 import { getPrisma, Prisma } from "@microbeta/db";
@@ -30,22 +34,27 @@ async function activeMicroTestCount(tx: Prisma.TransactionClient, campaignId: st
   return tx.microTest.count({ where: { campaignId, archivedAt: null } });
 }
 
+/** Ce qu'il faut à l'IA pour produire un brouillon : la fiche du produit et l'enregistrement de l'usage. */
+type DraftProducer = (
+  product: ProductBrief,
+  onUsage: (usage: AiCallUsage) => Promise<void>,
+) => Promise<DraftCorpus>;
+
 /**
- * Génère un brouillon de corpus pour une campagne du porteur dont le corpus est vide, et
- * l'enregistre (micro-tests et questions modifiables dans l'éditeur).
+ * Produit un brouillon de corpus par l'IA (génération ou import) pour une campagne du porteur
+ * dont le corpus est vide, et l'enregistre (micro-tests et questions modifiables dans l'éditeur).
  *
  * L'appel IA se fait hors transaction (il peut durer une minute). Avant d'enregistrer, la
- * campagne est verrouillée et le corpus revérifié : deux générations lancées en même temps
+ * campagne est verrouillée et le corpus revérifié : deux opérations lancées en même temps
  * (double clic, deux onglets) n'en enregistrent qu'une.
  *
  * Refusé (`quotaReached`) si le porteur a épuisé ses opérations IA du mois (`core/quota.ts`).
  */
-export async function generateCampaignCorpus(
+async function produceCampaignCorpus(
   ownerId: string,
   campaignId: string,
-  config: { provider: AiProvider; model: string } = generationConfig(),
-  /** Réglages du porteur (#75), déjà validés par `core.parseGenerationGuidance`. */
-  guidance: GenerationGuidance = DEFAULT_GUIDANCE,
+  label: string,
+  produce: DraftProducer,
 ): Promise<GenerationOutcome> {
   const prisma = getPrisma();
   const campaign = await prisma.campaign.findFirst({
@@ -56,24 +65,19 @@ export async function generateCampaignCorpus(
   if ((await activeMicroTestCount(prisma, campaignId)) > 0) return { status: "notEmpty" };
   if (!(await canStartAiOperation(ownerId))) return { status: "quotaReached" };
 
+  // Génération et import comptent tous deux comme une opération GENERATE (pas de type IMPORT :
+  // il demanderait un changement de schéma pour un même usage du quota).
   const operation = { ownerId, campaignId, kind: "GENERATE" as const, operationId: randomUUID() };
   let draft: DraftCorpus;
   try {
-    draft = await generateCorpus({
-      provider: config.provider,
-      model: config.model,
-      product: {
-        name: campaign.name,
-        description: campaign.productDescription,
-        url: campaign.productUrl,
-      },
-      guidance,
+    draft = await produce(
+      { name: campaign.name, description: campaign.productDescription, url: campaign.productUrl },
       // Chaque appel facturé, réussi ou non.
-      onUsage: (usage) => recordAiUsage(operation, usage),
-    });
+      (usage) => recordAiUsage(operation, usage),
+    );
   } catch (error) {
     if (error instanceof AiGenerationError) {
-      console.error(`[ai] génération du corpus ${campaignId} : ${error.code}`, error.message);
+      console.error(`[ai] ${label} ${campaignId} : ${error.code}`, error.message);
       return { status: "failed", code: error.code };
     }
     throw error;
@@ -105,4 +109,30 @@ export async function generateCampaignCorpus(
     }
     return { status: "generated" as const, microTestCount: draft.microTests.length };
   });
+}
+
+/** Génère un brouillon à partir de la description du produit et des réglages du porteur (#75). */
+export async function generateCampaignCorpus(
+  ownerId: string,
+  campaignId: string,
+  config: { provider: AiProvider; model: string } = generationConfig(),
+  /** Réglages du porteur, déjà validés par `core.parseGenerationGuidance`. */
+  guidance: GenerationGuidance = DEFAULT_GUIDANCE,
+): Promise<GenerationOutcome> {
+  return produceCampaignCorpus(ownerId, campaignId, "génération du corpus", (product, onUsage) =>
+    generateCorpus({ ...config, product, guidance, onUsage }),
+  );
+}
+
+/** Transforme le plan existant du porteur (texte déjà extrait du fichier) en brouillon (#76). */
+export async function importCampaignCorpus(
+  ownerId: string,
+  campaignId: string,
+  document: ImportedDocument,
+  guidance: GenerationGuidance = DEFAULT_GUIDANCE,
+  config: { provider: AiProvider; model: string } = generationConfig(),
+): Promise<GenerationOutcome> {
+  return produceCampaignCorpus(ownerId, campaignId, "import du corpus", (product, onUsage) =>
+    importCorpus({ ...config, product, document, guidance, onUsage }),
+  );
 }
