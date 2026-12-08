@@ -14,11 +14,15 @@ test("créer un micro-test complet : modèle, formats choisis, banque, ordre", a
   // Un modèle de départ préremplit les questions et propose un titre.
   await page.getByTestId("starter-quick").click();
   await expect(page.getByTestId("draft-question")).toHaveCount(3);
-  await expect(page.getByLabel(t("web.corpus.form.fields.title.label"))).toHaveValue("Avis rapide");
+  await expect(
+    page.getByLabel(t("web.corpus.form.fields.title.label"), { exact: true }),
+  ).toHaveValue("Avis rapide");
 
-  await page.getByLabel(t("web.corpus.form.fields.title.label")).fill("Réserver un trajet");
   await page
-    .getByLabel(t("web.corpus.form.fields.instructions.label"))
+    .getByLabel(t("web.corpus.form.fields.title.label"), { exact: true })
+    .fill("Réserver un trajet");
+  await page
+    .getByLabel(t("web.corpus.form.fields.instructions.label"), { exact: true })
     .fill("Réservez une place sur le trajet de demain matin.");
 
   // Une question à choix multiple, ajoutée sur place.
@@ -27,12 +31,16 @@ test("créer un micro-test complet : modèle, formats choisis, banque, ordre", a
   await multi
     .getByLabel(t("web.questions.form.fields.prompt.label"), { exact: true })
     .fill("Qu'avez-vous comparé ?");
-  await multi.getByLabel(t("web.questions.form.fields.options.item", { position: 1 })).fill("Prix");
   await multi
-    .getByLabel(t("web.questions.form.fields.options.item", { position: 2 }))
+    .getByLabel(t("web.questions.form.fields.options.item", { position: 1 }), { exact: true })
+    .fill("Prix");
+  await multi
+    .getByLabel(t("web.questions.form.fields.options.item", { position: 2 }), { exact: true })
     .fill("Horaire");
   await multi.getByRole("button", { name: t("web.questions.form.fields.options.add") }).click();
-  await multi.getByLabel(t("web.questions.form.fields.options.item", { position: 3 })).fill("Avis");
+  await multi
+    .getByLabel(t("web.questions.form.fields.options.item", { position: 3 }), { exact: true })
+    .fill("Avis");
 
   // Une question de la banque, puis on la remonte en première position.
   const nps = QUESTION_BANK.find((q) => q.id === "recommendation-nps")!;
@@ -86,7 +94,9 @@ test("une question incomplète est signalée sous son champ, rien n'est créé",
 }) => {
   const { campaign } = await campaignWith(prisma, owner.id, []);
   await page.goto(`/app/campaigns/${campaign.id}/corpus/nouveau`);
-  await page.getByLabel(t("web.corpus.form.fields.title.label")).fill("Inscription");
+  await page
+    .getByLabel(t("web.corpus.form.fields.title.label"), { exact: true })
+    .fill("Inscription");
   await page.getByTestId("add-SINGLE").click();
   await page.getByRole("button", { name: t("web.microTestNew.submit") }).click();
 
