@@ -10,6 +10,7 @@ test("un lien et un PDF ajoutés au micro-test s'ouvrent depuis la page testeur"
   page,
   owner,
   prisma,
+  request,
 }) => {
   const { campaign, microTests } = await campaignWith(prisma, owner.id, ["Inscription"]);
   const mt = microTests[0]!;
@@ -86,6 +87,7 @@ test("un lien et un PDF ajoutés au micro-test s'ouvrent depuis la page testeur"
   // Sans lien signé valide, ni session porteur : rien.
   const resourceId = (await fileLink.getAttribute("href"))!.split("/").pop();
   expect((await page.request.get(`/t/${token}x/documents/${resourceId}`)).status()).toBe(404);
-  const anonymous = await page.request.get(ownerHref!, { maxRedirects: 0 });
+  // `request` n'a pas les cookies du navigateur (contrairement à `page.request`).
+  const anonymous = await request.get(ownerHref!, { maxRedirects: 0 });
   expect(anonymous.status()).toBe(307);
 });
