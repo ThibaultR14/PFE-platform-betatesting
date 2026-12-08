@@ -199,6 +199,14 @@ Avec `GROQ_API_KEY` dans `.env` (ou `AI_PROVIDER="fake"` pour un corpus simulé,
 - dans `pnpm db:studio`, une ligne `AiUsage` par appel (`kind` `GENERATE`, modèle, tokens, coût). Une génération qui a dû refaire une tentative en a deux ;
 - coût : 0 $ avec l'offre gratuite de Groq (limite : 1 000 requêtes par jour, 8 000 tokens par minute). Deux générations d'affilée peuvent dépasser la limite par minute : attendre une minute.
 
+### Tester l'import d'un plan de test
+
+Même configuration que la génération. Onglet **Corpus** (vide) → « Importer un fichier » : dépose un `.xlsx`, `.csv`, `.docx`, `.pdf` ou `.txt` (5 Mo au plus), une ligne ou un paragraphe par question idéalement.
+
+- l'IA reprend les tâches et les questions du document et les range en micro-tests, modifiables ensuite ; une ligne `AiUsage` `GENERATE` par appel ;
+- le fichier n'est pas conservé (lu en mémoire) ; au-delà de 15 000 caractères de texte, seul le début est lu et un message le signale ;
+- avec `AI_PROVIDER="fake"`, chaque ligne du document devient une question, par groupes de 3 à 5.
+
 ### Tester la page admin
 
 Mets ton id Discord dans `ADMIN_DISCORD_IDS` (`.env`), puis connecte-toi : un lien **Admin** apparaît dans l'en-tête de l'espace porteur. Après `pnpm db:seed`, `/admin` montre 0,1127 $US de coût IA (les 3 lignes `AiUsage` de démo) et 1 envoi échoué. Sans ton id dans la liste, `/admin` répond 404.

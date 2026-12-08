@@ -17,7 +17,12 @@ import {
   reorderMicroTests,
   updateMicroTest,
 } from "@/server/microtests";
-import { generateCampaignCorpus, type GenerationOutcome } from "@/server/generation";
+import {
+  generateCampaignCorpus,
+  importCampaignCorpus,
+  type GenerationOutcome,
+} from "@/server/generation";
+import { extractImportText } from "@/server/import-file";
 import { requireOwner } from "@/server/session";
 import { applySplit, proposeSplit, type ApplyOutcome, type ProposeOutcome } from "@/server/split";
 import type { MicroTestFormState } from "./form-state";
@@ -107,6 +112,65 @@ export async function generateCorpusAction(
   );
   revalidatePath(corpusPath(campaignId));
   if (outcome.status === "generated") return outcome;
+  return { status: "error", reason: outcome.status === "failed" ? outcome.code : outcome.status };
+}
+
+export type ImportCorpusResult =
+  | { status: "imported"; microTestCount: number; truncated: boolean }
+  | { status: "invalid"; errors: Partial<Record<GuidanceField, GuidanceError>> }
+  | {
+      status: "error";
+      reason:
+        | AiGenerationErrorCode
+        | "notEmpty"
+        | "notFound"
+        | "quotaReached"
+        | "noFile"
+        | "unsupported"
+        | "tooLarge"
+        | "empty"
+        | "unreadable";
+    };
+
+/**
+ * Importe le plan de test du porteur (#76) : lit le fichier en mémoire (rien n'est stocké), puis
+ * l'IA le range en micro-tests. Peut durer une minute.
+ */
+export async function importCorpusAction(
+  campaignId: string,
+  formData: FormData,
+): Promise<ImportCorpusResult> {
+  const owner = await requireOwner();
+  const guidance = parseGenerationGuidance({
+    notes: formData.get("notes"),
+    minutes: formData.get("minutes"),
+    questionTypes: formData.getAll("questionTypes"),
+    tone: formData.get("tone"),
+  });
+  if (!guidance.ok) return { status: "invalid", errors: guidance.errors };
+
+  const file = formData.get("file");
+  // Aucun fichier choisi : le navigateur envoie un fichier vide sans nom.
+  if (!(file instanceof File) || file.name === "") {
+    return { status: "error", reason: "noFile" };
+  }
+  const extracted = await extractImportText(file);
+  if (extracted.status !== "ok") return { status: "error", reason: extracted.status };
+
+  const outcome = await importCampaignCorpus(
+    owner.id,
+    campaignId,
+    { fileName: file.name, text: extracted.text },
+    guidance.value,
+  );
+  revalidatePath(corpusPath(campaignId));
+  if (outcome.status === "generated") {
+    return {
+      status: "imported",
+      microTestCount: outcome.microTestCount,
+      truncated: extracted.truncated,
+    };
+  }
   return { status: "error", reason: outcome.status === "failed" ? outcome.code : outcome.status };
 }
 

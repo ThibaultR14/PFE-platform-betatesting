@@ -582,6 +582,46 @@ export const fr = {
         notFound: "Cette campagne n'existe plus.",
       },
     },
+    // Import d'un plan de test existant (W22).
+    import: {
+      open: "Importer un fichier",
+      title: "Importer votre plan de test",
+      description:
+        "Vous avez déjà vos questions dans un tableur ou un document ? Déposez-le : l'IA reprend vos tâches et vos questions et les range en micro-tests. C'est un brouillon : vous pourrez tout relire et modifier.",
+      file: {
+        label: "Fichier",
+        hint: "Excel (.xlsx), CSV, Word (.docx), PDF ou texte, {max} Mo au plus. Une ligne ou un paragraphe par question, c'est l'idéal.",
+      },
+      notesPlaceholder:
+        "Ex. : La colonne B contient le type de question. Ignorez l'onglet « Archives ».",
+      privacy: "Le fichier est lu puis oublié : il n'est pas conservé.",
+      submit: "Importer",
+      pending: "Lecture et rangement en cours… Cela peut prendre une minute.",
+      done: "Plan importé : {count} micro-tests. Relisez-les et modifiez-les avant de lancer la campagne.",
+      truncated:
+        "Le document était très long : seul son début a été lu. Vérifiez qu'il ne manque rien, ou importez-le en plusieurs fois.",
+      errors: {
+        noFile: "Choisissez un fichier.",
+        unsupported:
+          "Ce format n'est pas pris en charge. Enregistrez votre fichier en .xlsx, .csv, .docx, .pdf ou .txt, puis réessayez.",
+        tooLarge:
+          "Le fichier dépasse {max} Mo. Retirez les images ou les onglets inutiles, ou découpez-le.",
+        empty:
+          "Aucun texte trouvé dans ce fichier. S'il s'agit d'un PDF scanné, exportez plutôt le document d'origine.",
+        unreadable:
+          "Ce fichier n'a pas pu être lu : il est peut-être protégé par un mot de passe ou abîmé. Enregistrez-le à nouveau, puis réessayez.",
+        invalidOutput:
+          "L'IA n'a pas réussi à ranger ce plan en micro-tests, même après un second essai. Réessayez, ou simplifiez le document.",
+        refused:
+          "L'IA a refusé de traiter ce document. Vérifiez son contenu, ou créez les micro-tests à la main.",
+        unavailable:
+          "Le service d'IA ne répond pas pour le moment. Réessayez dans quelques minutes.",
+        notEmpty:
+          "Ce corpus contient déjà des micro-tests : l'import ne fonctionne que sur un corpus vide.",
+        notFound: "Cette campagne n'existe plus.",
+        quotaReached: "Vous avez atteint votre quota d'opérations IA ce mois-ci.",
+      },
+    },
     // Découpage du corpus en micro-tests par l'IA (W6).
     split: {
       open: "Découper avec l'IA",

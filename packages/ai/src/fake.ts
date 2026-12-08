@@ -66,11 +66,11 @@ function promptTag(prompt: string, name: string): string | undefined {
   return start === -1 || end === -1 ? undefined : prompt.slice(start + name.length + 2, end).trim();
 }
 
-function fakeQuestion(type: QuestionKind, index: number) {
+function fakeQuestion(type: QuestionKind, index: number, prompt?: string) {
   const choices = type === "SINGLE" || type === "MULTI";
   return {
     type,
-    prompt: `Question ${index + 1} (${type})`,
+    prompt: prompt ?? `Question ${index + 1} (${type})`,
     options: choices ? ["Oui, tout à fait", "Plutôt", "Pas du tout"] : [],
     required: type !== "TEXT",
   };
@@ -82,6 +82,8 @@ function fakeQuestion(type: QuestionKind, index: number) {
  * autorisés) et qui cite les consignes, pour vérifier sans réseau qu'elles arrivent à l'IA.
  */
 export function fakeCorpus(prompt: string): GeneratedCorpus {
+  const imported = fakeImport(prompt);
+  if (imported) return imported;
   const count = Number(promptTag(prompt, "nombre_de_micro_tests"));
   const minutes = Number(promptTag(prompt, "duree_minutes"));
   const listed = (promptTag(prompt, "types_autorises") ?? "").split(",");
@@ -107,6 +109,35 @@ export function fakeCorpus(prompt: string): GeneratedCorpus {
         questions: [0, 1, 2].map((j) => fakeQuestion(allowed[(i * 3 + j) % allowed.length]!, j)),
       }),
     ),
+  };
+}
+
+/**
+ * Import simulé (#76) : chaque ligne non vide du document (première cellule d'une rangée de
+ * tableur) devient une question, par groupes de 3 à 5 dans l'ordre. `null` sans `<document>`.
+ */
+function fakeImport(prompt: string): GeneratedCorpus | null {
+  const open = prompt.indexOf("<document");
+  const close = prompt.indexOf("</document>");
+  if (open === -1 || close === -1) return null;
+  const lines = prompt
+    .slice(prompt.indexOf(">", open) + 1, close)
+    .split(/\r?\n/)
+    .map((line) => (line.split("|")[0] ?? "").trim())
+    .filter((line) => line !== "")
+    .slice(0, 75);
+  while (lines.length < 3) lines.push("Avez-vous un commentaire ?");
+  const listed = (promptTag(prompt, "types_autorises") ?? "").split(",");
+  const allowed = QUESTION_KINDS.filter((kind) => listed.includes(kind));
+  const type: QuestionKind =
+    allowed.includes("TEXT") || allowed.length === 0 ? "TEXT" : allowed[0]!;
+  return {
+    microTests: evenSplit(lines).map((group, i) => ({
+      title: `Partie ${i + 1}`,
+      instructions: "Suivez le plan importé, puis répondez aux questions.",
+      estimatedMinutes: 5,
+      questions: group.map((line, j) => fakeQuestion(type, j, line.slice(0, 500))),
+    })),
   };
 }
 

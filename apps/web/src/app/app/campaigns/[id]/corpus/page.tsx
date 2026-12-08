@@ -14,6 +14,7 @@ import { requireOwner } from "@/server/session";
 import { splitSummary } from "@/server/split";
 import { CorpusEditor } from "./corpus-editor";
 import { GenerateDialog } from "./generate-dialog";
+import { ImportDialog } from "./import-dialog";
 import { MicroTestDialog } from "./microtest-dialog";
 import { SplitDialog } from "./split-dialog";
 
@@ -90,6 +91,7 @@ export default async function CorpusPage({ params }: { params: Promise<{ id: str
                 productDescription={campaign.productDescription}
                 plan={owner.plan}
               />
+              <ImportDialog campaignId={id} plan={owner.plan} />
               {addButton("outline")}
             </div>
           </CardContent>
