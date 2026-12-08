@@ -582,6 +582,47 @@ export const fr = {
         notFound: "Cette campagne n'existe plus.",
       },
     },
+    // Page de création d'un micro-test (W23).
+    microTestNew: {
+      title: "Nouveau micro-test",
+      back: "Corpus",
+      intro:
+        "Construisez le micro-test en entier : ce que le testeur doit faire, puis ses questions. Elles lui sont posées une par une, dans cet ordre.",
+      starters: {
+        title: "Partir d'un modèle",
+        hint: "Un modèle remplace les questions ci-dessous. Vous pourrez tout modifier.",
+        applied: "Modèle « {name} » appliqué.",
+        blank: { name: "Vide", description: "Je pars de zéro." },
+        quick: { name: "Avis rapide", description: "Une note, un oui/non et un commentaire." },
+        quiz: { name: "QCM", description: "Des questions à choix unique ou multiple." },
+        ratings: { name: "Notes", description: "Trois notes de 1 à 5." },
+        open: { name: "Questionnaire libre", description: "Des réponses en texte libre." },
+      },
+      task: "Le micro-test",
+      questions: {
+        title: "Questions",
+        count: "{count} sur {max} au plus · 3 à 5 conseillées",
+        empty:
+          "Aucune question pour l'instant. Ajoutez-en avec les boutons ci-dessous, ou partez d'un modèle.",
+        add: "Ajouter une question",
+        fromBank: "Depuis la banque",
+        bankTitle: "Banque de questions types",
+        bankDescription: "La question est copiée dans le micro-test : vous pourrez la modifier.",
+        number: "Question {position}",
+        moveUp: "Monter la question {position}",
+        moveDown: "Descendre la question {position}",
+        remove: "Retirer la question {position}",
+        tooMany: "{max} questions au plus.",
+      },
+      submit: "Créer le micro-test",
+      submitting: "Création…",
+      cancel: "Annuler",
+      created: "Micro-test « {title} » créé.",
+      errors: {
+        invalid: "Certains champs sont à corriger : ils sont signalés ci-dessus.",
+        notFound: "Cette campagne n'existe plus.",
+      },
+    },
     // Import d'un plan de test existant (W22).
     import: {
       open: "Importer un fichier",
@@ -1220,7 +1261,6 @@ export const fr = {
         removeLabel: "Supprimer « {title} »",
       },
       form: {
-        addTitle: "Nouveau micro-test",
         editTitle: "Modifier le micro-test",
         fields: {
           title: {
@@ -1237,7 +1277,6 @@ export const fr = {
           },
         },
         optional: "facultatif",
-        submitAdd: "Ajouter",
         submitEdit: "Enregistrer",
         submitting: "Enregistrement…",
         cancel: "Annuler",
@@ -1259,7 +1298,6 @@ export const fr = {
         cancel: "Annuler",
       },
       toasts: {
-        added: "Micro-test ajouté.",
         saved: "Micro-test enregistré.",
         deleted: "Micro-test supprimé.",
         archived: "Micro-test archivé.",

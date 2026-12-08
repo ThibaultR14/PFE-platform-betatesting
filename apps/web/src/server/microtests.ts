@@ -2,9 +2,10 @@ import {
   activeInOrder,
   removalMode,
   reorderedPositions,
+  type MicroTestDraft,
   type MicroTestInput,
 } from "@microbeta/core";
-import { getPrisma } from "@microbeta/db";
+import { getPrisma, Prisma } from "@microbeta/db";
 
 /*
  * Corpus d'une campagne (micro-tests), côté porteur. Chaque fonction prend l'id du porteur
@@ -57,6 +58,42 @@ export async function getOwnerCorpus(ownerId: string, campaignId: string) {
 export type CorpusMicroTest = NonNullable<
   Awaited<ReturnType<typeof getOwnerCorpus>>
 >["active"][number];
+
+/**
+ * Crée un micro-test et toutes ses questions (page de création, #82), à la fin du corpus, dans
+ * une seule transaction. `null` si la campagne n'est pas au porteur.
+ */
+export async function createMicroTestWithQuestions(
+  ownerId: string,
+  campaignId: string,
+  draft: MicroTestDraft,
+) {
+  return getPrisma().$transaction(async (tx) => {
+    const campaign = await tx.campaign.findFirst({
+      where: { id: campaignId, ownerId },
+      select: { id: true },
+    });
+    if (!campaign) return null;
+    const last = await tx.microTest.aggregate({ where: { campaignId }, _max: { position: true } });
+    return tx.microTest.create({
+      data: {
+        ...draft.microTest,
+        campaignId,
+        position: (last._max.position ?? -1) + 1,
+        questions: {
+          create: draft.questions.map((q, position) => ({
+            position,
+            type: q.type,
+            prompt: q.prompt,
+            options: q.options ?? Prisma.DbNull,
+            required: q.required,
+          })),
+        },
+      },
+      select: { id: true },
+    });
+  });
+}
 
 /** Ajoute un micro-test à la fin du corpus. `null` si la campagne n'est pas au porteur. */
 export async function addMicroTest(ownerId: string, campaignId: string, input: MicroTestInput) {

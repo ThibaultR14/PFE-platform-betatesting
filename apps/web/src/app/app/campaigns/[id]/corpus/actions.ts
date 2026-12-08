@@ -4,15 +4,18 @@ import type { AiGenerationErrorCode } from "@microbeta/ai";
 import {
   MICROTEST_FIELDS,
   parseGenerationGuidance,
+  parseMicroTestDraft,
   parseMicroTestInput,
   type GuidanceError,
+  type MicroTestDraftErrors,
+  type RawMicroTestDraft,
   type GuidanceField,
   type GuidanceInput,
 } from "@microbeta/core";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  addMicroTest,
+  createMicroTestWithQuestions,
   removeMicroTest,
   reorderMicroTests,
   updateMicroTest,
@@ -34,10 +37,10 @@ import type { MicroTestFormState } from "./form-state";
 
 const corpusPath = (campaignId: string) => `/app/campaigns/${campaignId}/corpus`;
 
-/** Ajoute (`microTestId` null) ou modifie un micro-test. */
+/** Modifie un micro-test (titre, consignes, durée). La création passe par `createMicroTestAction`. */
 export async function saveMicroTestAction(
   campaignId: string,
-  microTestId: string | null,
+  microTestId: string,
   _previous: MicroTestFormState,
   formData: FormData,
 ): Promise<MicroTestFormState> {
@@ -54,18 +57,30 @@ export async function saveMicroTestAction(
     return { status: "invalid", errors: parsed.errors, values };
   }
 
-  if (microTestId === null) {
-    const added = await addMicroTest(owner.id, campaignId, parsed.value);
-    if (!added) return { status: "notFound" };
-    revalidatePath(corpusPath(campaignId));
-    // Un micro-test tout neuf n'a pas de question : on ouvre directement son éditeur.
-    // Redirection côté serveur : une navigation côté client serait écrasée par le rafraîchissement.
-    redirect(`${corpusPath(campaignId)}/${added.id}`);
-  }
   const saved = await updateMicroTest(owner.id, microTestId, parsed.value);
   revalidatePath(corpusPath(campaignId));
   revalidatePath(`${corpusPath(campaignId)}/${microTestId}`);
   return saved ? { status: "saved", at: Date.now() } : { status: "notFound" };
+}
+
+export type CreateMicroTestResult =
+  { status: "invalid"; errors: MicroTestDraftErrors } | { status: "notFound" };
+
+/**
+ * Crée un micro-test et ses questions depuis la page de création (#82). Le brouillon vient du
+ * navigateur : tout est revalidé ici. En cas de succès, redirige vers le corpus.
+ */
+export async function createMicroTestAction(
+  campaignId: string,
+  draft: RawMicroTestDraft,
+): Promise<CreateMicroTestResult> {
+  const owner = await requireOwner();
+  const parsed = parseMicroTestDraft(typeof draft === "object" && draft !== null ? draft : {});
+  if (!parsed.ok) return { status: "invalid", errors: parsed.errors };
+  const created = await createMicroTestWithQuestions(owner.id, campaignId, parsed.value);
+  if (!created) return { status: "notFound" };
+  revalidatePath(corpusPath(campaignId));
+  redirect(corpusPath(campaignId));
 }
 
 /** Supprime ou archive un micro-test. `notFound` s'il n'existe plus (ou n'est pas au porteur). */

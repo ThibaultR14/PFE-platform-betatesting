@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createCampaign } from "./campaigns";
 import {
   addMicroTest,
+  createMicroTestWithQuestions,
   getOwnerCorpus,
   removeMicroTest,
   reorderMicroTests,
@@ -181,5 +182,63 @@ describe("garde propriétaire sur le corpus", () => {
     expect(await reorderMicroTests(bob.owner.id, alice.campaign.id, [a!.id])).toBe(false);
 
     expect(await titles(alice.owner.id, alice.campaign.id)).toEqual(["A"]);
+  });
+});
+
+describe("création d'un micro-test avec ses questions (#82)", () => {
+  const draft = {
+    microTest: { title: "Inscription", instructions: "Créez un compte.", estimatedMinutes: 6 },
+    questions: [
+      { type: "RATING" as const, prompt: "Facile ?", options: null, required: true },
+      { type: "MULTI" as const, prompt: "Gêné par ?", options: ["Lenteur", "Bug"], required: true },
+      { type: "TEXT" as const, prompt: "Un mot ?", options: null, required: false },
+    ],
+  };
+
+  it("crée le micro-test à la fin du corpus, avec ses questions dans l'ordre", async () => {
+    const { owner, campaign } = await setup();
+    await addMicroTest(owner.id, campaign.id, mt("Accueil"));
+    const created = await createMicroTestWithQuestions(owner.id, campaign.id, draft);
+    expect(created).not.toBeNull();
+
+    expect(await titles(owner.id, campaign.id)).toEqual(["Accueil", "Inscription"]);
+    const questions = await prisma.question.findMany({
+      where: { microTestId: created!.id },
+      orderBy: { position: "asc" },
+      select: {
+        position: true,
+        type: true,
+        prompt: true,
+        options: true,
+        required: true,
+        version: true,
+      },
+    });
+    expect(questions).toEqual([
+      {
+        position: 0,
+        type: "RATING",
+        prompt: "Facile ?",
+        options: null,
+        required: true,
+        version: 1,
+      },
+      {
+        position: 1,
+        type: "MULTI",
+        prompt: "Gêné par ?",
+        options: ["Lenteur", "Bug"],
+        required: true,
+        version: 1,
+      },
+      { position: 2, type: "TEXT", prompt: "Un mot ?", options: null, required: false, version: 1 },
+    ]);
+  });
+
+  it("refuse la campagne d'un autre porteur, sans rien créer", async () => {
+    const alice = await setup();
+    const bob = await setup();
+    expect(await createMicroTestWithQuestions(bob.owner.id, alice.campaign.id, draft)).toBeNull();
+    expect(await prisma.microTest.count({ where: { campaignId: alice.campaign.id } })).toBe(0);
   });
 });
