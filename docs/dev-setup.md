@@ -39,16 +39,16 @@ Une **application** Discord regroupe le bot (un compte piloté par notre code, q
 
 Pour s'y retrouver, on nomme les trois de la même façon :
 
-| Élément     | Nom                                   |
-| ----------- | ------------------------------------- |
-| Application | `MicroBeta Dev <ton prénom>`          |
-| Bot         | `MicroBeta Bot <ton prénom>`          |
-| Serveur     | `MicroBeta Serveur Test <ton prénom>` |
+| Élément     | Nom                                 |
+| ----------- | ----------------------------------- |
+| Application | `Pipette Dev <ton prénom>`          |
+| Bot         | `Pipette Bot <ton prénom>`          |
+| Serveur     | `Pipette Serveur Test <ton prénom>` |
 
-1. Va sur https://discord.com/developers/applications → **New Application**. Nom : `MicroBeta Dev <ton prénom>`.
+1. Va sur https://discord.com/developers/applications → **New Application**. Nom : `Pipette Dev <ton prénom>`.
 2. Page **General Information** : copie l'**Application ID** → `DISCORD_APPLICATION_ID`.
 3. Onglet **Bot** :
-   - **Username** → `MicroBeta Bot <ton prénom>`, puis **Save Changes** (si le nom est refusé, ajoute un chiffre) ;
+   - **Username** → `Pipette Bot <ton prénom>`, et **Icon** → `docs/brand/bot-avatar.png` (facultatif sur un bot de test), puis **Save Changes** (si le nom est refusé, ajoute un chiffre) ;
    - **Reset Token** → copie le token → `DISCORD_BOT_TOKEN`. Il n'est affiché qu'une fois, et il ne doit **jamais** être commité ni collé dans une issue.
    - Laisse les trois **Privileged Gateway Intents** désactivés : le bot passe par les commandes et les boutons, pas par la lecture des messages.
 4. Onglet **OAuth2** (connexion des porteurs au site) :
@@ -58,7 +58,7 @@ Pour s'y retrouver, on nomme les trois de la même façon :
 
 ## 4. Créer son serveur de test et y inviter le bot
 
-1. Dans l'application Discord (pas sur le Developer Portal) : **+** en bas de la colonne des serveurs (ajouter un serveur) → **Créer le mien** → **Pour moi et mes amis**. Nom : `MicroBeta Serveur Test <ton prénom>`.
+1. Dans l'application Discord (pas sur le Developer Portal) : **+** en bas de la colonne des serveurs (ajouter un serveur) → **Créer le mien** → **Pour moi et mes amis**. Nom : `Pipette Serveur Test <ton prénom>`.
 2. Active le mode développeur : **Paramètres utilisateur (⚙️) → Avancés → Mode développeur**.
 3. Clic droit sur l'icône du serveur → **Copier l'identifiant du serveur** → `DISCORD_HUB_GUILD_ID`.
 4. Invite le bot : Developer Portal → **OAuth2 → URL Generator** :
@@ -94,7 +94,7 @@ pnpm dev     # site + bot, en parallèle (Turborepo)
 
 Ce que tu dois voir :
 
-- le site sur http://localhost:3000 : le nom « MicroBeta » et son accroche ;
+- le site sur http://localhost:3000 : le logo, le nom « Pipette » et son accroche ;
 - dans le terminal, le log du bot : `[bot] workers pg-boss démarrés…`. La mention « sans Discord » est normale tant que les variables `DISCORD_*` sont vides.
 
 Une fois les trois variables `DISCORD_*` remplies :
@@ -177,7 +177,7 @@ Il faut, en plus de la connexion porteur : le redirect `http://localhost:3000/jo
 
 Sans compte Stripe, `STRIPE_API="fake"` simule Checkout et le portail (comme les tests E2E). Pour le vrai parcours, en **mode test** :
 
-1. Dashboard Stripe (mode test) → **Produits** → un produit « MicroBeta Pro », prix récurrent mensuel → copier son id `price_…` dans `STRIPE_PRICE_PRO_MONTHLY`. **Développeurs → Clés API** → `sk_test_…` dans `STRIPE_SECRET_KEY`. **Paramètres → Portail client** : l'activer (annulation autorisée).
+1. Dashboard Stripe (mode test) → **Produits** → un produit « Pipette Pro », prix récurrent mensuel → copier son id `price_…` dans `STRIPE_PRICE_PRO_MONTHLY`. **Développeurs → Clés API** → `sk_test_…` dans `STRIPE_SECRET_KEY`. **Paramètres → Portail client** : l'activer (annulation autorisée).
 2. [Stripe CLI](https://docs.stripe.com/stripe-cli) : `stripe login`, puis `stripe listen --forward-to localhost:3000/api/stripe/webhook`. Copier le `whsec_…` affiché dans `STRIPE_WEBHOOK_SECRET`, puis relancer le site.
 3. `/app/offre` → « Passer à Pro » → carte de test `4242 4242 4242 4242`, date future, CVC quelconque. Retour sur la page : l'offre passe à **Pro** dès que le webhook arrive (quelques secondes ; `pnpm db:studio` : `plan = PRO`, `stripeSubscriptionId` rempli).
 4. « Gérer mon abonnement » → annuler l'abonnement **immédiatement** (`customer.subscription.deleted`) : l'offre repasse à **Gratuit**. Une annulation « à la fin de la période » garde Pro jusqu'à cette date, c'est normal.

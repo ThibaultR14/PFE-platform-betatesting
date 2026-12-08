@@ -88,7 +88,7 @@ describe("infoContent", () => {
     const content = infoContent(fakeOverview(), "https://microbeta.example");
     expect(content).toContain(
       t("bot.tester.info", {
-        appName: "MicroBeta",
+        appName: t("app.name"),
         campaignName: "Appli de covoiturage",
         ownerName: "Léa",
       }),

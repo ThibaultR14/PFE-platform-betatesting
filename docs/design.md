@@ -1,6 +1,13 @@
 # Design system
 
-> Appliqué depuis l'issue #1 : tokens dans `apps/web/src/app/globals.css`, composants dans `apps/web/src/components`, vitrine sur **`/design`**. Le nom, le logo et la direction visuelle définitive restent à confirmer dans #49.
+> Appliqué depuis l'issue #1 : tokens dans `apps/web/src/app/globals.css`, composants dans `apps/web/src/components`, vitrine sur **`/design`**. Nom, logo et direction visuelle confirmés dans #49 (section Marque).
+
+## Marque
+
+- **Nom : Pipette**, pour le site comme pour le bot Discord. L'idée : le plan de test est donné au compte-gouttes. Il ne s'écrit qu'à un endroit, `app.name` dans `packages/i18n` (les paquets gardent leur nom technique `@microbeta/*`).
+- **Logo** : une goutte pleine en primaire avec une coche en blanc (`components/logo.tsx` : `<Logo />` pour la goutte et le nom, `<LogoMark />` pour la goutte seule, décorative). Sur fond primaire (favicon, avatar, image de partage), la goutte passe en blanc et la coche en primaire. Pas d'autre variante, pas de dégradé.
+- **Fichiers** : `apps/web/src/app/icon.svg` (favicon), `apps/web/src/app/opengraph-image.tsx` (image de partage 1200 × 630), et dans `docs/brand/` les sources SVG et `bot-avatar.png` (512 × 512) à poser sur le Developer Portal.
+- **Direction visuelle confirmée** : la palette indigo ci-dessous ne change pas.
 
 ## Principes
 
@@ -75,6 +82,4 @@ Appliqué dans l'onglet Réponses (#14, `apps/web/src/app/app/campaigns/[id]/res
 
 ## TODO
 
-Suivi dans #49 : nom et logo du produit, nom et avatar du bot Discord, confirmation de la direction visuelle.
-
-Tranché dans #1 : palette par défaut ci-dessus appliquée ; pas de mode sombre dans le MVP.
+Rien en attente. Tranché dans #1 : palette par défaut ci-dessus appliquée, pas de mode sombre dans le MVP. Tranché dans #49 : nom, logo, bot et direction visuelle (section Marque).

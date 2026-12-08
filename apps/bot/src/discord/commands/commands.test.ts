@@ -14,7 +14,7 @@ import { commandMap, createCommands } from "./index";
 import { testerCommand } from "./tester";
 
 const commands = createCommands(fakeTesterDeps().deps);
-const help = t("bot.help.body", { appName: "MicroBeta" });
+const help = t("bot.help.body", { appName: t("app.name") });
 const twoCampaigns = [
   fakeCampaign(),
   fakeCampaign({ testerId: "tester-2", campaignName: "Jeu mobile", status: "PAUSED" }),
