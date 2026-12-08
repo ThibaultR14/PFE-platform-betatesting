@@ -18,17 +18,16 @@ test("ajouter des micro-tests au corpus", async ({ page, owner, prisma }) => {
     ["Première impression", "5"],
     ["Inscription", "8"],
   ] as const) {
-    await page.getByRole("button", { name: t("web.corpus.add") }).click();
-    const dialog = page.getByRole("dialog", { name: t("web.corpus.form.addTitle") });
-    await dialog.getByLabel(t("web.corpus.form.fields.title.label")).fill(title);
-    await dialog.getByLabel(t("web.corpus.form.fields.estimatedMinutes.label")).fill(minutes);
-    await dialog.getByRole("button", { name: t("web.corpus.form.submitAdd") }).click();
-    await expect(dialog).toBeHidden();
-    // Un nouveau micro-test ouvre directement l'éditeur de ses questions.
-    await expect(page).toHaveURL(new RegExp(`/app/campaigns/${campaign.id}/corpus/[^/]+$`));
-    await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible();
-    await expect(page.getByText(t("web.questions.empty"))).toBeVisible();
-    await page.goto(`/app/campaigns/${campaign.id}/corpus`);
+    // « Ajouter un micro-test » ouvre la page de création (#82).
+    await page
+      .getByRole("link", { name: t("web.corpus.add") })
+      .first()
+      .click();
+    await expect(page).toHaveURL(new RegExp(`/app/campaigns/${campaign.id}/corpus/nouveau$`));
+    await page.getByLabel(t("web.corpus.form.fields.title.label")).fill(title);
+    await page.getByLabel(t("web.corpus.form.fields.estimatedMinutes.label")).fill(minutes);
+    await page.getByRole("button", { name: t("web.microTestNew.submit") }).click();
+    await expect(page).toHaveURL(new RegExp(`/app/campaigns/${campaign.id}/corpus$`));
   }
 
   await expect.poll(() => corpusTitles(page)).toEqual(["Première impression", "Inscription"]);
@@ -39,20 +38,22 @@ test("ajouter des micro-tests au corpus", async ({ page, owner, prisma }) => {
 
 test("une saisie invalide affiche l'erreur sous le champ", async ({ page, owner, prisma }) => {
   const { campaign } = await campaignWith(prisma, owner.id, []);
-  await page.goto(`/app/campaigns/${campaign.id}/corpus`);
-  await page.getByRole("button", { name: t("web.corpus.add") }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel(t("web.corpus.form.fields.estimatedMinutes.label")).fill("90");
-  await dialog.getByRole("button", { name: t("web.corpus.form.submitAdd") }).click();
+  await page.goto(`/app/campaigns/${campaign.id}/corpus/nouveau`);
+  await page.getByLabel(t("web.corpus.form.fields.estimatedMinutes.label")).fill("90");
+  await page.getByRole("button", { name: t("web.microTestNew.submit") }).click();
 
-  await expect(dialog.getByText(t("web.corpus.form.errors.required"))).toBeVisible();
+  await expect(page.getByText(t("web.corpus.form.errors.required"))).toBeVisible();
   await expect(
-    dialog.getByText(t("web.corpus.form.errors.outOfRange", { min: 1, max: 30 })),
+    page.getByText(t("web.corpus.form.errors.outOfRange", { min: 1, max: 30 })),
   ).toBeVisible();
-  await expect(dialog.getByLabel(t("web.corpus.form.fields.title.label"))).toHaveAttribute(
+  await expect(page.getByLabel(t("web.corpus.form.fields.title.label"))).toHaveAttribute(
     "aria-invalid",
     "true",
   );
+  // getByText : Next ajoute son propre `role="alert"` (annonce des changements de page).
+  await expect(page.getByText(t("web.microTestNew.errors.invalid"))).toBeVisible();
+  // Rien n'est créé tant que le brouillon n'est pas valide.
+  expect(await prisma.microTest.count({ where: { campaignId: campaign.id } })).toBe(0);
 });
 
 test("réordonner au clavier : l'ordre tient après rechargement", async ({

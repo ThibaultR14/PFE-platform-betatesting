@@ -1,5 +1,11 @@
-import { parseQuestionInput } from "@microbeta/core";
-import { BANK_CATEGORIES, QUESTION_BANK, bankQuestion, t } from "@microbeta/i18n";
+import { parseMicroTestDraft, parseQuestionInput } from "@microbeta/core";
+import {
+  BANK_CATEGORIES,
+  MICROTEST_STARTERS,
+  QUESTION_BANK,
+  bankQuestion,
+  t,
+} from "@microbeta/i18n";
 import { describe, expect, it } from "vitest";
 
 describe("banque de questions types", () => {
@@ -36,5 +42,28 @@ describe("banque de questions types", () => {
   it("retrouve une question par son identifiant", () => {
     expect(bankQuestion("recommendation-nps")?.options).toHaveLength(11);
     expect(bankQuestion("inconnue")).toBeUndefined();
+  });
+});
+
+describe("modèles de départ d'un micro-test", () => {
+  it.each(MICROTEST_STARTERS.map((s) => [s.id, s] as const))(
+    "%s : un brouillon valide, avec un nom et une description",
+    (_id, starter) => {
+      const parsed = parseMicroTestDraft({
+        title: starter.title || "Titre",
+        estimatedMinutes: "5",
+        questions: starter.questions.map((q) => ({
+          ...q,
+          options: q.options ? [...q.options] : [],
+        })),
+      });
+      expect(parsed.ok).toBe(true);
+      expect(t(`web.microTestNew.starters.${starter.id}.name`)).not.toContain("web.");
+      expect(t(`web.microTestNew.starters.${starter.id}.description`)).not.toContain("web.");
+    },
+  );
+
+  it("le modèle vide n'a pas de question, les autres 3", () => {
+    expect(MICROTEST_STARTERS.map((s) => s.questions.length)).toEqual([0, 3, 3, 3, 3]);
   });
 });

@@ -2,6 +2,15 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-08 - Création d'un micro-test sur une page complète
+
+- Contexte : #82, retour de test. « Ajouter un micro-test » ne demandait qu'un titre, des consignes et une durée : le porteur ne voyait pas qu'il choisirait ensuite le format des questions.
+- Décision :
+  - une **page** `/corpus/nouveau` remplace la fenêtre d'ajout : modèles de départ (Vide, Avis rapide, QCM, Notes, Questionnaire libre, dans `packages/i18n` comme la banque), le micro-test, puis les questions éditées sur place avec leur format, réordonnables, et la banque de questions types ;
+  - le brouillon vit dans le navigateur ; « Créer le micro-test » envoie tout, `core.parseMicroTestDraft` valide le micro-test et chaque question (0 à 15, 3 à 5 conseillées), puis tout est créé dans une transaction. Erreurs sous chaque champ, saisie gardée ;
+  - la fenêtre ne sert plus qu'à modifier un micro-test ; la page des questions reste l'éditeur d'un micro-test existant. Pas de changement de schéma.
+- Alternatives écartées : garder la fenêtre avec un choix de « format » global (un micro-test mélange souvent plusieurs formats) ; enregistrer chaque question au fil de la saisie (un micro-test à moitié construit apparaîtrait dans le corpus).
+
 ## 2026-12-08 - Déploiement : image Docker du bot, migrations au déploiement du bot
 
 - Contexte : #33. Mise en production sur Vercel (site) et Railway (bot, Postgres).

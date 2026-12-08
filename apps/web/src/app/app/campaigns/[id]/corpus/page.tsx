@@ -1,6 +1,7 @@
 import { durationSummary } from "@microbeta/core";
 import { t } from "@microbeta/i18n";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { QuotaMeter } from "@/components/quota";
@@ -15,7 +16,6 @@ import { splitSummary } from "@/server/split";
 import { CorpusEditor } from "./corpus-editor";
 import { GenerateDialog } from "./generate-dialog";
 import { ImportDialog } from "./import-dialog";
-import { MicroTestDialog } from "./microtest-dialog";
 import { SplitDialog } from "./split-dialog";
 
 // La génération et le découpage par l'IA (server actions de cette page) peuvent durer une minute.
@@ -44,15 +44,12 @@ export default async function CorpusPage({ params }: { params: Promise<{ id: str
         });
 
   const addButton = (variant: "default" | "outline") => (
-    <MicroTestDialog
-      campaignId={id}
-      trigger={
-        <Button variant={variant}>
-          <PlusIcon aria-hidden />
-          {t("web.corpus.add")}
-        </Button>
-      }
-    />
+    <Button asChild variant={variant}>
+      <Link href={`/app/campaigns/${id}/corpus/nouveau`}>
+        <PlusIcon aria-hidden />
+        {t("web.corpus.add")}
+      </Link>
+    </Button>
   );
 
   return (

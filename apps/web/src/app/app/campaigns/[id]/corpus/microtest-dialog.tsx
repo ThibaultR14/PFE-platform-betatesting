@@ -45,18 +45,18 @@ function MicroTestForm({
   onDone,
 }: {
   campaignId: string;
-  microTest?: EditableMicroTest;
+  microTest: EditableMicroTest;
   onDone: () => void;
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState<MicroTestFormState, FormData>(
-    saveMicroTestAction.bind(null, campaignId, microTest?.id ?? null),
+    saveMicroTestAction.bind(null, campaignId, microTest.id),
     null,
   );
 
   useEffect(() => {
     if (state?.status === "saved") {
-      toast.success(t(microTest ? "web.corpus.toasts.saved" : "web.corpus.toasts.added"));
+      toast.success(t("web.corpus.toasts.saved"));
       onDone();
       router.refresh();
     } else if (state?.status === "notFound") {
@@ -116,7 +116,7 @@ function MicroTestForm({
       {field("title", false, (props) => (
         <Input
           {...props}
-          defaultValue={value("title", microTest?.title ?? "")}
+          defaultValue={value("title", microTest.title)}
           maxLength={MICROTEST_LIMITS.titleMax}
         />
       ))}
@@ -124,7 +124,7 @@ function MicroTestForm({
         <Textarea
           {...props}
           rows={4}
-          defaultValue={value("instructions", microTest?.instructions ?? "")}
+          defaultValue={value("instructions", microTest.instructions ?? "")}
           maxLength={MICROTEST_LIMITS.instructionsMax}
         />
       ))}
@@ -136,10 +136,7 @@ function MicroTestForm({
           min={MICROTEST_LIMITS.minutesMin}
           max={MICROTEST_LIMITS.minutesMax}
           className="w-24"
-          defaultValue={value(
-            "estimatedMinutes",
-            String(microTest?.estimatedMinutes ?? MICROTEST_LIMITS.minutesDefault),
-          )}
+          defaultValue={value("estimatedMinutes", String(microTest.estimatedMinutes))}
         />
       ))}
       <DialogFooter>
@@ -149,28 +146,26 @@ function MicroTestForm({
           </Button>
         </DialogClose>
         <Button type="submit" disabled={pending}>
-          {pending
-            ? t("web.corpus.form.submitting")
-            : t(microTest ? "web.corpus.form.submitEdit" : "web.corpus.form.submitAdd")}
+          {pending ? t("web.corpus.form.submitting") : t("web.corpus.form.submitEdit")}
         </Button>
       </DialogFooter>
     </form>
   );
 }
 
-/** Fenêtre d'ajout (sans `microTest`) ou de modification d'un micro-test. */
+/** Fenêtre de modification d'un micro-test (titre, consignes, durée). */
 export function MicroTestDialog({
   campaignId,
   microTest,
   trigger,
 }: {
   campaignId: string;
-  microTest?: EditableMicroTest;
+  microTest: EditableMicroTest;
   trigger: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const title = t(microTest ? "web.corpus.form.editTitle" : "web.corpus.form.addTitle");
+  const title = t("web.corpus.form.editTitle");
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>

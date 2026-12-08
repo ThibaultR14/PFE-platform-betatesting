@@ -33,3 +33,9 @@ export {
   type BankCategory,
   type BankQuestion,
 } from "./question-bank";
+export {
+  MICROTEST_STARTERS,
+  type MicroTestStarter,
+  type StarterId,
+  type StarterQuestion,
+} from "./microtest-starters";
