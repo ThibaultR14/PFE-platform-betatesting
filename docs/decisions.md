@@ -2,6 +2,15 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-08 - Accueil public et connexion de développement
+
+- Contexte : #70. L'accueil n'affichait que le nom et un bouton vers l'espace porteur ; un visiteur ne comprenait pas le produit. En local, se connecter demandait de créer une application Discord, et un nouveau compte arrivait vide, sans les données de démo.
+- Décision :
+  - accueil public : présentation, « Comment ça marche », côté testeur, offres (limites lues dans `PLAN_LIMITS`, sans prix pour ne pas appeler Stripe sur une page publique). **« Se connecter avec Discord » directement sur l'accueil** (action serveur `signIn("discord")`), dans l'en-tête et la présentation. Connecté : « Accéder à mon espace » ;
+  - **connexion de développement** : fournisseur Auth.js `Credentials` (`dev`) présent seulement si `NODE_ENV === "development"`. Next remplace `NODE_ENV` au build, donc un build de production n'a jamais ce fournisseur ; `authorize` revérifie la condition et relit le porteur en BDD. `/connexion` liste les 20 derniers porteurs de la base locale. Un E2E vérifie en CI (build de production) que le fournisseur n'existe pas ;
+  - l'aperçu d'un micro-test dans Discord, sur l'accueil, est en HTML (textes dans i18n), pas une capture : il suit le nom et les textes.
+- Alternatives écartées : des comptes email et mot de passe (contraire à la SPEC, et un changement de schéma pour un besoin de développement) ; une variable `AUTH_DEV_LOGIN` (un oubli sur Vercel ouvrirait tous les comptes) ; réattribuer la campagne de démo à la main dans `db:studio` (à refaire après chaque `db:seed`).
+
 ## 2026-12-08 - Identité : Pipette, une goutte, palette indigo gardée
 
 - Contexte : #49. « MicroBeta » était provisoire, il manquait un logo, un favicon, une image de partage et un avatar pour le bot.

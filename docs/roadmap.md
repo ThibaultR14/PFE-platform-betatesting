@@ -20,25 +20,26 @@
 
 ## V1 - MVP · Piste Site (`piste:web`)
 
-| Issue                                                                    | ID  | Tâche                                             | Dépend de          |
-| ------------------------------------------------------------------------ | --- | ------------------------------------------------- | ------------------ |
-| [#5](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/5)   | W1  | Connexion porteur avec Discord                    | #2 (S2)            |
-| [#6](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/6)   | W2  | Créer et lister ses campagnes                     | #5 (W1), #1 (S1)   |
-| [#7](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/7)   | W3  | Éditeur de micro-tests (manuel)                   | #6 (W2)            |
-| [#8](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/8)   | W4  | Éditeur de questions et banque de questions types | #7 (W3)            |
-| [#9](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/9)   | W5  | Génération du corpus par l'IA                     | #7 (W3)            |
-| [#10](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/10) | W6  | Découpage du corpus en micro-tests par l'IA       | #9 (W5)            |
-| [#11](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/11) | W7  | Rythme, relances et lancement de la campagne      | #8 (W4)            |
-| [#12](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/12) | W8  | Lien d'invitation testeur et accord               | #6 (W2), #3 (S3)   |
-| [#13](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/13) | W9  | Tableau de bord : progression par testeur         | #11 (W7), #2 (S2)  |
-| [#14](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/14) | W10 | Tableau de bord : réponses par question           | #13 (W9)           |
-| [#15](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/15) | W11 | Export CSV                                        | #14 (W10)          |
-| [#16](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/16) | W12 | Boîte de réception des questions testeurs         | #5 (W1), #3 (S3)   |
-| [#17](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/17) | W13 | Page web de secours `/t/[token]`                  | #8 (W4), #2 (S2)   |
-| [#18](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/18) | W14 | Paiement Stripe : offre Pro                       | #5 (W1)            |
-| [#19](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/19) | W15 | Quotas Gratuit et Pro                             | #18 (W14), #9 (W5) |
-| [#20](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/20) | W16 | Admin : coûts IA et suivi                         | #9 (W5)            |
-| [#21](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/21) | W17 | RGPD : suppression des données d'un testeur       | #13 (W9)           |
+| Issue                                                                    | ID  | Tâche                                                 | Dépend de          |
+| ------------------------------------------------------------------------ | --- | ----------------------------------------------------- | ------------------ |
+| [#5](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/5)   | W1  | Connexion porteur avec Discord                        | #2 (S2)            |
+| [#6](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/6)   | W2  | Créer et lister ses campagnes                         | #5 (W1), #1 (S1)   |
+| [#7](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/7)   | W3  | Éditeur de micro-tests (manuel)                       | #6 (W2)            |
+| [#8](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/8)   | W4  | Éditeur de questions et banque de questions types     | #7 (W3)            |
+| [#9](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/9)   | W5  | Génération du corpus par l'IA                         | #7 (W3)            |
+| [#10](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/10) | W6  | Découpage du corpus en micro-tests par l'IA           | #9 (W5)            |
+| [#11](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/11) | W7  | Rythme, relances et lancement de la campagne          | #8 (W4)            |
+| [#12](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/12) | W8  | Lien d'invitation testeur et accord                   | #6 (W2), #3 (S3)   |
+| [#13](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/13) | W9  | Tableau de bord : progression par testeur             | #11 (W7), #2 (S2)  |
+| [#14](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/14) | W10 | Tableau de bord : réponses par question               | #13 (W9)           |
+| [#15](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/15) | W11 | Export CSV                                            | #14 (W10)          |
+| [#16](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/16) | W12 | Boîte de réception des questions testeurs             | #5 (W1), #3 (S3)   |
+| [#17](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/17) | W13 | Page web de secours `/t/[token]`                      | #8 (W4), #2 (S2)   |
+| [#18](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/18) | W14 | Paiement Stripe : offre Pro                           | #5 (W1)            |
+| [#19](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/19) | W15 | Quotas Gratuit et Pro                                 | #18 (W14), #9 (W5) |
+| [#20](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/20) | W16 | Admin : coûts IA et suivi                             | #9 (W5)            |
+| [#21](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/21) | W17 | RGPD : suppression des données d'un testeur           | #13 (W9)           |
+| [#70](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/70) | W18 | Page d'accueil publique et connexion de développement | #49 (S1b)          |
 
 ## V1 - MVP · Piste Bot (`piste:bot`)
 

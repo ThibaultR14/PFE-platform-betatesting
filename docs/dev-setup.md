@@ -155,6 +155,13 @@ Suite des tests précédents (testeur `ACTIVE` sur la campagne de démo). Les bo
 
 Autres commandes utiles : `pnpm db:studio` (parcourir la base dans le navigateur), `pnpm --filter @microbeta/web dev` (le site seul).
 
+### Se connecter sans Discord (connexion de développement)
+
+Il suffit de `AUTH_SECRET` dans `.env` et des données de démo (`pnpm db:seed`). Sous `pnpm dev` seulement, la page `/connexion` (lien « Connexion de développement » sur l'accueil) liste les porteurs de la base locale : un clic connecte sous leur identité, sans Discord.
+
+- « Se connecter en tant que Léa (porteuse démo) » donne la campagne de démo, avec ses testeurs, ses réponses et des questions dans la boîte de réception.
+- Cette connexion n'existe pas dans un build de production (`pnpm build`, Vercel) : le test E2E `dev-login.spec.ts` le vérifie en CI.
+
 ### Tester la connexion porteur
 
 Il faut `AUTH_SECRET`, `AUTH_DISCORD_ID` et `AUTH_DISCORD_SECRET` dans `.env`, et le redirect `http://localhost:3000/api/auth/callback/discord` de l'étape 3.4. Le site lit le `.env` de la racine (chargé par `apps/web/next.config.ts`).
