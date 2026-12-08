@@ -98,6 +98,9 @@ MicroTest             id, campaignId→Campaign, position, title, instructions,
                       estimatedMinutes, archivedAt?
 Question              id, microTestId→MicroTest, position, type[TEXT|RATING|SINGLE|MULTI|YESNO],
                       prompt, options(json)?, required, version, archivedAt?
+MicroTestResource     id, microTestId→MicroTest, position, kind[LINK|FILE], label, url?,
+                      fileName?, mimeType?, sizeBytes?, createdAt   (documents du micro-test, #83)
+MicroTestFile         resourceId→MicroTestResource, data(bytes)   (contenu d'un fichier joint)
 QuestionTemplate      id, type, prompt, options(json)?, category   (banque de questions types)
 Tester                id, campaignId→Campaign, discordUserId, displayName, email?,
                       source[INVITE_LINK|GUILD], status[INVITED|ACTIVE|PAUSED|INACTIVE|

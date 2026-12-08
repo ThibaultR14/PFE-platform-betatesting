@@ -77,6 +77,12 @@ enum OutboundKind {
   FALLBACK_EMAIL
 }
 
+// Document joint à un micro-test (#83) : un lien, ou un fichier stocké dans Postgres.
+enum ResourceKind {
+  LINK
+  FILE
+}
+
 enum OutboundStatus {
   SENT
   FAILED
@@ -139,8 +145,35 @@ model MicroTest {
   updatedAt        DateTime     @updatedAt
   questions        Question[]
   assignments      Assignment[]
+  resources        MicroTestResource[]
 
   @@index([campaignId, position])
+}
+
+// Document donné au testeur avec un micro-test (#83) : un lien (url) ou un fichier (fileName,
+// mimeType, sizeBytes ; contenu dans MicroTestFile, pour ne jamais le charger en listant).
+model MicroTestResource {
+  id          String         @id @default(cuid())
+  microTestId String
+  microTest   MicroTest      @relation(fields: [microTestId], references: [id], onDelete: Cascade)
+  position    Int
+  kind        ResourceKind
+  label       String
+  url         String?
+  fileName    String?
+  mimeType    String?
+  sizeBytes   Int?
+  createdAt   DateTime       @default(now())
+  file        MicroTestFile?
+
+  @@index([microTestId, position])
+}
+
+// Contenu d'un fichier joint, à part pour que les listes de documents ne le lisent jamais.
+model MicroTestFile {
+  resourceId String            @id
+  resource   MicroTestResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  data       Bytes
 }
 
 model Question {
