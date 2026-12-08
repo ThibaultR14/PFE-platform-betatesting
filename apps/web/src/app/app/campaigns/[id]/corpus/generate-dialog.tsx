@@ -25,17 +25,23 @@ type ErrorKey =
 /**
  * « Générer avec l'IA » : la description du produit, et les réglages du porteur pour guider
  * l'IA (consignes, nombre de micro-tests, durée, types de question, ton). Revalidés côté serveur.
+ * Avec `replaceCount` (#86), régénère un corpus existant, après confirmation.
  */
 export function GenerateDialog({
   campaignId,
   productDescription,
   plan,
+  replaceCount,
 }: {
   campaignId: string;
   productDescription: string;
   plan: Plan;
+  /** Micro-tests actuels, remplacés par la régénération ; absent sur un corpus vide. */
+  replaceCount?: number;
 }) {
+  const replace = replaceCount !== undefined;
   const [open, setOpen] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState<ErrorKey | null>(null);
   const [fieldErrors, setFieldErrors] = useState<GuidanceErrors>({});
   const [pending, startTransition] = useTransition();
@@ -46,10 +52,21 @@ export function GenerateDialog({
     setError(null);
     setFieldErrors({});
     startTransition(async () => {
-      const result = await generateCorpusAction(campaignId, guidance);
+      const result = await generateCorpusAction(
+        campaignId,
+        guidance,
+        replace ? "replace" : "empty",
+      );
       if (result.status === "generated") {
         setOpen(false);
-        toast.success(t("web.generation.done", { count: result.microTestCount }));
+        toast.success(
+          replace
+            ? t("web.generation.regenerate.done", {
+                count: result.microTestCount,
+                archived: result.replaced.archived,
+              })
+            : t("web.generation.done", { count: result.microTestCount }),
+        );
       } else if (result.status === "invalid") {
         setFieldErrors(result.errors);
       } else {
@@ -66,18 +83,21 @@ export function GenerateDialog({
         if (next) {
           setError(null);
           setFieldErrors({});
+          setConfirmed(false);
         }
       }}
     >
       <DialogTrigger asChild>
-        <Button>
+        <Button variant={replace ? "outline" : "default"}>
           <SparklesIcon aria-hidden />
-          {t("web.generation.open")}
+          {t(replace ? "web.generation.regenerate.open" : "web.generation.open")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{t("web.generation.title")}</DialogTitle>
+          <DialogTitle>
+            {t(replace ? "web.generation.regenerate.title" : "web.generation.title")}
+          </DialogTitle>
           <DialogDescription>{t("web.generation.description")}</DialogDescription>
         </DialogHeader>
 
@@ -101,6 +121,23 @@ export function GenerateDialog({
             withCount
             notesPlaceholder={t("web.generation.guidance.notes.placeholder")}
           />
+
+          {replace ? (
+            <div className="flex flex-col gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm">
+              <p className="text-warning-text">
+                {t("web.generation.regenerate.warning", { count: replaceCount })}
+              </p>
+              <label className="inline-flex items-center gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(event) => setConfirmed(event.target.checked)}
+                  className="size-4 accent-primary"
+                />
+                {t("web.generation.regenerate.confirm")}
+              </label>
+            </div>
+          ) : null}
 
           {error === "quotaReached" ? (
             <QuotaReached kind="aiGenerationsPerMonth" plan={plan} />
@@ -128,8 +165,8 @@ export function GenerateDialog({
                 {t("web.generation.cancel")}
               </Button>
             </DialogClose>
-            <Button type="submit" disabled={pending}>
-              {t("web.generation.submit")}
+            <Button type="submit" disabled={pending || (replace && !confirmed)}>
+              {t(replace ? "web.generation.regenerate.submit" : "web.generation.submit")}
             </Button>
           </DialogFooter>
         </form>

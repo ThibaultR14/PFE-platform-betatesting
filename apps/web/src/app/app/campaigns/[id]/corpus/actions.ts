@@ -1,6 +1,6 @@
 "use server";
 
-import type { AiGenerationErrorCode } from "@microbeta/ai";
+import type { AiGenerationErrorCode, DraftMicroTest } from "@microbeta/ai";
 import {
   MICROTEST_FIELDS,
   parseGenerationGuidance,
@@ -22,6 +22,7 @@ import {
 } from "@/server/microtests";
 import {
   generateCampaignCorpus,
+  generateMicroTestDraft,
   importCampaignCorpus,
   type GenerationOutcome,
 } from "@/server/generation";
@@ -110,8 +111,14 @@ export async function reorderMicroTestsAction(campaignId: string, orderedIds: st
 export async function generateCorpusAction(
   campaignId: string,
   guidanceInput: GuidanceInput,
+  /** `replace` : régénère un corpus existant (#86) ; sinon, seulement sur un corpus vide. */
+  mode: "empty" | "replace" = "empty",
 ): Promise<
-  | { status: "generated"; microTestCount: number }
+  | {
+      status: "generated";
+      microTestCount: number;
+      replaced: { deleted: number; archived: number };
+    }
   | { status: "invalid"; errors: Partial<Record<GuidanceField, GuidanceError>> }
   | { status: "error"; reason: AiGenerationErrorCode | "notEmpty" | "notFound" | "quotaReached" }
 > {
@@ -124,8 +131,30 @@ export async function generateCorpusAction(
     campaignId,
     undefined,
     guidance.value,
+    mode === "replace" ? "replace" : "empty",
   );
   revalidatePath(corpusPath(campaignId));
+  if (outcome.status === "generated") return outcome;
+  return { status: "error", reason: outcome.status === "failed" ? outcome.code : outcome.status };
+}
+
+export type GenerateMicroTestResult =
+  | { status: "generated"; draft: DraftMicroTest }
+  | { status: "invalid"; errors: Partial<Record<GuidanceField, GuidanceError>> }
+  | { status: "error"; reason: AiGenerationErrorCode | "notFound" | "quotaReached" };
+
+/**
+ * Génère un micro-test de plus (#86) pour remplir le brouillon de la page de création. Rien
+ * n'est enregistré : le porteur relit puis crée le micro-test. Peut durer une minute.
+ */
+export async function generateMicroTestAction(
+  campaignId: string,
+  guidanceInput: GuidanceInput,
+): Promise<GenerateMicroTestResult> {
+  const owner = await requireOwner();
+  const guidance = parseGenerationGuidance({ ...guidanceInput, microTestCount: "" });
+  if (!guidance.ok) return { status: "invalid", errors: guidance.errors };
+  const outcome = await generateMicroTestDraft(owner.id, campaignId, guidance.value);
   if (outcome.status === "generated") return outcome;
   return { status: "error", reason: outcome.status === "failed" ? outcome.code : outcome.status };
 }

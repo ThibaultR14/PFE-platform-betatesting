@@ -65,6 +65,12 @@ export default async function CorpusPage({ params }: { params: Promise<{ id: str
         </div>
         {count > 0 ? (
           <div className="flex flex-wrap gap-2">
+            <GenerateDialog
+              campaignId={id}
+              productDescription={campaign.productDescription}
+              plan={owner.plan}
+              replaceCount={count}
+            />
             <SplitDialog campaignId={id} summary={split} plan={owner.plan} />
             {addButton("default")}
           </div>

@@ -171,7 +171,9 @@ export function corpusSystemPrompt(
   const types = guidance.questionTypes;
   const count =
     guidance.microTestCount !== null
-      ? `Prévois exactement ${guidance.microTestCount} micro-tests.`
+      ? guidance.microTestCount === 1
+        ? "Prévois exactement 1 micro-test."
+        : `Prévois exactement ${guidance.microTestCount} micro-tests.`
       : `Prévois ${range.min} à ${range.max} micro-tests au total.`;
   const textRule =
     types.includes("TEXT") && types.length > 1

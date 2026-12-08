@@ -2,6 +2,15 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-08 - L'IA sur un corpus existant : régénérer, ou générer un micro-test
+
+- Contexte : #86, retour de test. Génération et import ne marchaient que sur un corpus vide : une fois le corpus fait, plus d'IA.
+- Décision :
+  - **régénérer** : la fenêtre de génération en mode « remplacer », avec une confirmation obligatoire. L'IA tourne d'abord ; seulement si elle réussit, l'ancien corpus est retiré dans la transaction qui crée le nouveau (supprimé s'il n'a jamais été attribué, archivé sinon, comme une suppression à la main : les réponses restent) ;
+  - **générer un micro-test** sur la page de création : `ai.generateMicroTest` produit exactement un micro-test, en recevant les titres des micro-tests actifs pour ne pas les répéter ; il remplit le brouillon, rien n'est enregistré avant « Créer le micro-test » ;
+  - une opération IA chacune (`GENERATE`, quota), via une étape commune `runAiOperation` (campagne, quota, `AiUsage`, erreurs).
+- Alternatives écartées : supprimer l'ancien corpus avant d'appeler l'IA (un échec laisserait le porteur sans corpus) ; enregistrer directement le micro-test généré (le porteur doit relire, comme pour un modèle) ; ajouter le nouveau corpus à la suite de l'ancien (doublons ; « Générer un micro-test » couvre l'ajout ciblé).
+
 ## 2026-12-08 - Création d'un micro-test sur une page complète
 
 - Contexte : #82, retour de test. « Ajouter un micro-test » ne demandait qu'un titre, des consignes et une durée : le porteur ne voyait pas qu'il choisirait ensuite le format des questions.

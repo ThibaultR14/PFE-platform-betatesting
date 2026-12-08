@@ -1,6 +1,6 @@
 import { FAKE_CORPUS } from "@microbeta/ai";
 import { t } from "@microbeta/i18n";
-import { campaignWith } from "./support/data";
+import { campaignWith, sendMicroTest } from "./support/data";
 import { expect, test } from "./support/fixtures";
 
 test("générer le corpus avec l'IA crée un brouillon modifiable", async ({
@@ -77,7 +77,9 @@ test("le bouton n'apparaît que sur un corpus vide", async ({ page, owner, prism
   await page.goto(`/app/campaigns/${campaign.id}/corpus`);
 
   await expect(page.getByTestId("microtest-title")).toHaveText(["Déjà là"]);
-  await expect(page.getByRole("button", { name: t("web.generation.open") })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: t("web.generation.open"), exact: true }),
+  ).toHaveCount(0);
 });
 
 test("le code envoyé au navigateur ne contient pas le client IA", async ({
@@ -108,4 +110,68 @@ test("le code envoyé au navigateur ne contient pas le client IA", async ({
       expect(body, url).not.toContain(marker);
     }
   }
+});
+
+test("régénérer un corpus existant : confirmation, ancien envoyé archivé", async ({
+  page,
+  owner,
+  prisma,
+}) => {
+  const { campaign, microTests } = await campaignWith(prisma, owner.id, [
+    "Ancien envoyé",
+    "Ancien jamais envoyé",
+  ]);
+  await sendMicroTest(prisma, campaign.id, microTests[0]!.id);
+  await page.goto(`/app/campaigns/${campaign.id}/corpus`);
+
+  await page.getByRole("button", { name: t("web.generation.regenerate.open") }).click();
+  const dialog = page.getByRole("dialog", { name: t("web.generation.regenerate.title") });
+  await expect(
+    dialog.getByText(t("web.generation.regenerate.warning", { count: 2 })),
+  ).toBeVisible();
+  const submit = dialog.getByRole("button", { name: t("web.generation.regenerate.submit") });
+  // Rien ne part sans la confirmation.
+  await expect(submit).toBeDisabled();
+  await dialog.getByLabel(t("web.generation.regenerate.confirm")).check();
+  await submit.click();
+
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByText(
+      t("web.generation.regenerate.done", { count: FAKE_CORPUS.microTests.length, archived: 1 }),
+    ),
+  ).toBeVisible();
+  await expect(page.getByTestId("microtest-title")).toHaveText(
+    FAKE_CORPUS.microTests.map((mt) => mt.title),
+  );
+  await expect(page.getByTestId("archived-list")).toContainText("Ancien envoyé");
+  await expect(page.getByTestId("archived-list")).not.toContainText("Ancien jamais envoyé");
+});
+
+test("générer un micro-test avec l'IA remplit le brouillon, à relire avant de créer", async ({
+  page,
+  owner,
+  prisma,
+}) => {
+  const { campaign } = await campaignWith(prisma, owner.id, ["Inscription"]);
+  await page.goto(`/app/campaigns/${campaign.id}/corpus/nouveau`);
+
+  await page.getByTestId("ai-panel").getByText(t("web.microTestNew.ai.title")).click();
+  await page
+    .getByLabel(t("web.generation.guidance.notes.label"))
+    .fill("Le paiement d'une réservation.");
+  await page.getByRole("button", { name: t("web.microTestNew.ai.submit") }).click();
+
+  // Le fournisseur simulé cite la demande dans les consignes (packages/ai/src/fake.ts).
+  await expect(page.getByLabel(t("web.corpus.form.fields.instructions.label"))).toHaveValue(
+    /Le paiement d'une réservation\./,
+  );
+  await expect(page.getByTestId("draft-question")).toHaveCount(3);
+  // Rien n'est enregistré avant « Créer le micro-test ».
+  expect(await prisma.microTest.count({ where: { campaignId: campaign.id } })).toBe(1);
+
+  await page.getByRole("button", { name: t("web.microTestNew.submit") }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/campaigns/${campaign.id}/corpus$`));
+  await expect(page.getByTestId("microtest-title")).toHaveCount(2);
+  expect(await prisma.aiUsage.count({ where: { campaignId: campaign.id } })).toBe(1);
 });
