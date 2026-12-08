@@ -1,5 +1,5 @@
 import { t } from "@microbeta/i18n";
-import { ArrowLeftIcon, ClockIcon, InfoIcon, PlusIcon } from "lucide-react";
+import { ArrowLeftIcon, ClockIcon, InfoIcon, PencilIcon, PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getOwnerMicroTest } from "@/server/questions";
 import { requireOwner } from "@/server/session";
+import { MicroTestDialog } from "../microtest-dialog";
 import { BankDialog } from "./bank-dialog";
 import { QuestionDialog } from "./question-dialog";
 import { QuestionList } from "./question-list";
@@ -61,9 +62,6 @@ export default async function MicroTestPage({
         <h2 id="microtest-title" className="text-xl font-semibold">
           {microTest.title}
         </h2>
-        {microTest.instructions ? (
-          <p className="max-w-prose text-sm text-muted-foreground">{microTest.instructions}</p>
-        ) : null}
         <p className="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <ClockIcon aria-hidden className="size-4" />
@@ -71,6 +69,41 @@ export default async function MicroTestPage({
           </span>
           <span data-testid="questions-summary">{summary}</span>
         </p>
+      </div>
+
+      <div
+        className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-card px-4 py-3"
+        data-testid="microtest-instructions"
+      >
+        <div className="flex max-w-prose min-w-0 flex-col gap-1">
+          <p className="text-xs font-medium text-muted-foreground">
+            {t("web.questions.instructions.title")}
+          </p>
+          <p
+            className={
+              microTest.instructions
+                ? "text-sm whitespace-pre-line"
+                : "text-sm text-muted-foreground"
+            }
+          >
+            {microTest.instructions ?? t("web.questions.instructions.empty")}
+          </p>
+        </div>
+        <MicroTestDialog
+          campaignId={campaignId}
+          microTest={{
+            id: microTest.id,
+            title: microTest.title,
+            instructions: microTest.instructions,
+            estimatedMinutes: microTest.estimatedMinutes,
+          }}
+          trigger={
+            <Button variant="outline" size="sm">
+              <PencilIcon aria-hidden />
+              {t("web.questions.instructions.edit")}
+            </Button>
+          }
+        />
       </div>
 
       {microTest.sentCount > 0 ? (

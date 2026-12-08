@@ -24,6 +24,11 @@ test("ajouter des micro-tests au corpus", async ({ page, owner, prisma }) => {
     await dialog.getByLabel(t("web.corpus.form.fields.estimatedMinutes.label")).fill(minutes);
     await dialog.getByRole("button", { name: t("web.corpus.form.submitAdd") }).click();
     await expect(dialog).toBeHidden();
+    // Un nouveau micro-test ouvre directement l'éditeur de ses questions.
+    await expect(page).toHaveURL(new RegExp(`/app/campaigns/${campaign.id}/corpus/[^/]+$`));
+    await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible();
+    await expect(page.getByText(t("web.questions.empty"))).toBeVisible();
+    await page.goto(`/app/campaigns/${campaign.id}/corpus`);
   }
 
   await expect.poll(() => corpusTitles(page)).toEqual(["Première impression", "Inscription"]);
@@ -164,4 +169,46 @@ test("la campagne d'un autre porteur renvoie une 404", async ({ page, owner, pri
   } finally {
     await prisma.user.delete({ where: { id: other.id } });
   }
+});
+
+test("les questions se voient et se modifient depuis le corpus", async ({
+  page,
+  owner,
+  prisma,
+}) => {
+  const { campaign, microTests } = await campaignWith(prisma, owner.id, ["Inscription"]);
+  const [microTest] = microTests;
+  await prisma.question.createMany({
+    data: [
+      { microTestId: microTest!.id, position: 0, type: "RATING", prompt: "Facile de s'inscrire ?" },
+      { microTestId: microTest!.id, position: 1, type: "TEXT", prompt: "Qu'est-ce qui a bloqué ?" },
+    ],
+  });
+  await page.goto(`/app/campaigns/${campaign.id}/corpus`);
+
+  // Dépliées sur place, sans quitter le corpus.
+  const questions = page.getByTestId("microtest-questions");
+  await expect(questions.getByText("Facile de s'inscrire ?")).toBeHidden();
+  await questions.getByText(t("web.corpus.card.showQuestions")).click();
+  await expect(questions.getByText("Facile de s'inscrire ?")).toBeVisible();
+  await expect(questions.getByText("Qu'est-ce qui a bloqué ?")).toBeVisible();
+
+  // Un bouton visible mène à leur éditeur.
+  await page.getByRole("link", { name: t("web.corpus.card.editQuestions", { count: 2 }) }).click();
+  await expect(page).toHaveURL(new RegExp(`/corpus/${microTest!.id}$`));
+  await expect(page.getByTestId("microtest-instructions")).toContainText(
+    t("web.questions.instructions.empty"),
+  );
+
+  // Les consignes se modifient depuis la page des questions.
+  await page.getByRole("button", { name: t("web.questions.instructions.edit") }).click();
+  const dialog = page.getByRole("dialog", { name: t("web.corpus.form.editTitle") });
+  await dialog
+    .getByLabel(t("web.corpus.form.fields.instructions.label"))
+    .fill("Créez un compte avec votre email étudiant.");
+  await dialog.getByRole("button", { name: t("web.corpus.form.submitEdit") }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId("microtest-instructions")).toContainText(
+    "Créez un compte avec votre email étudiant.",
+  );
 });

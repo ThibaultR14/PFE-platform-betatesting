@@ -58,6 +58,7 @@ function MicroTestForm({
     if (state?.status === "saved") {
       toast.success(t(microTest ? "web.corpus.toasts.saved" : "web.corpus.toasts.added"));
       onDone();
+      router.refresh();
     } else if (state?.status === "notFound") {
       toast.error(t("web.corpus.toasts.notFound"));
       router.refresh();

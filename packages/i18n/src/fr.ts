@@ -233,6 +233,12 @@ export const fr = {
     // Page d'un micro-test : éditeur de questions.
     questions: {
       back: "Corpus",
+      instructions: {
+        title: "Ce que le testeur doit faire",
+        empty:
+          "Aucune consigne. Dites au testeur quoi faire avant de répondre : créer un compte, essayer une page, publier un premier contenu…",
+        edit: "Modifier le micro-test",
+      },
       title: "Questions",
       intro:
         "Les questions sont posées une par une, dans cet ordre. Visez 3 à 5 questions courtes : le testeur répond avec des boutons dans Discord.",
@@ -1131,6 +1137,11 @@ export const fr = {
         questionsMany: "{count} questions",
         sentOne: "Envoyé à 1 testeur",
         sentMany: "Envoyé à {count} testeurs",
+        instructions: "À faire :",
+        addQuestions: "Ajouter des questions",
+        editQuestions: "Modifier les questions ({count})",
+        showQuestions: "Voir les questions",
+        questionNumber: "Q{position}",
         move: "Déplacer « {title} »",
         edit: "Modifier",
         editLabel: "Modifier « {title} »",
@@ -1146,8 +1157,8 @@ export const fr = {
             hint: "Visible par les testeurs, ex. « Première impression ».",
           },
           instructions: {
-            label: "Consignes",
-            hint: "Ce que le testeur doit faire avant de répondre aux questions.",
+            label: "Ce que le testeur doit faire",
+            hint: "La tâche à réaliser avant de répondre aux questions, ex. « Créez un compte, puis publiez votre premier trajet. » Les liens utiles peuvent aller ici.",
           },
           estimatedMinutes: {
             label: "Durée estimée (minutes)",

@@ -1,10 +1,18 @@
 "use client";
 
 import { t } from "@microbeta/i18n";
-import { ClockIcon, ListChecksIcon, PencilIcon, SendIcon, Trash2Icon } from "lucide-react";
+import {
+  ChevronRightIcon,
+  ClockIcon,
+  ListChecksIcon,
+  PencilIcon,
+  SendIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import type { CorpusMicroTest } from "@/server/microtests";
+import { QuestionTypeLabel } from "./[microTestId]/question-type";
 import { MicroTestDialog } from "./microtest-dialog";
 import { RemoveMicroTestDialog } from "./remove-dialog";
 
@@ -42,7 +50,10 @@ export function MicroTestCard({
           </h3>
         </div>
         {microTest.instructions ? (
-          <p className="line-clamp-2 text-sm text-muted-foreground">{microTest.instructions}</p>
+          <p className="line-clamp-2 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">{t("web.corpus.card.instructions")}</span>{" "}
+            {microTest.instructions}
+          </p>
         ) : null}
         <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <li className="inline-flex items-center gap-1">
@@ -62,6 +73,42 @@ export function MicroTestCard({
             </li>
           ) : null}
         </ul>
+
+        <div className="mt-2 flex flex-col items-start gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link
+              href={`/app/campaigns/${campaignId}/corpus/${microTest.id}`}
+              data-testid="microtest-questions-link"
+            >
+              <ListChecksIcon aria-hidden />
+              {microTest.questionCount === 0
+                ? t("web.corpus.card.addQuestions")
+                : t("web.corpus.card.editQuestions", { count: microTest.questionCount })}
+            </Link>
+          </Button>
+          {microTest.questions.length > 0 ? (
+            <details className="group w-full text-sm" data-testid="microtest-questions">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-muted-foreground select-none hover:text-foreground [&::-webkit-details-marker]:hidden">
+                <ChevronRightIcon
+                  aria-hidden
+                  className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                />
+                {t("web.corpus.card.showQuestions")}
+              </summary>
+              <ol className="mt-2 flex flex-col gap-2 border-l-2 pl-4">
+                {microTest.questions.map((q, i) => (
+                  <li key={q.id} className="flex flex-col gap-0.5">
+                    <span className="text-xs text-muted-foreground">
+                      {t("web.corpus.card.questionNumber", { position: i + 1 })} ·{" "}
+                      <QuestionTypeLabel type={q.type} />
+                    </span>
+                    <span>{q.prompt}</span>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          ) : null}
+        </div>
       </div>
 
       <div className="flex shrink-0 gap-1">
