@@ -3,6 +3,7 @@
 import type { AiGenerationErrorCode } from "@microbeta/ai";
 import { MICROTEST_FIELDS, parseMicroTestInput } from "@microbeta/core";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import {
   addMicroTest,
   removeMicroTest,
@@ -43,13 +44,16 @@ export async function saveMicroTestAction(
 
   if (microTestId === null) {
     const added = await addMicroTest(owner.id, campaignId, parsed.value);
+    if (!added) return { status: "notFound" };
     revalidatePath(corpusPath(campaignId));
-    return added ? { status: "saved", at: Date.now(), addedId: added.id } : { status: "notFound" };
+    // Un micro-test tout neuf n'a pas de question : on ouvre directement son éditeur.
+    // Redirection côté serveur : une navigation côté client serait écrasée par le rafraîchissement.
+    redirect(`${corpusPath(campaignId)}/${added.id}`);
   }
   const saved = await updateMicroTest(owner.id, microTestId, parsed.value);
   revalidatePath(corpusPath(campaignId));
   revalidatePath(`${corpusPath(campaignId)}/${microTestId}`);
-  return saved ? { status: "saved", at: Date.now(), addedId: null } : { status: "notFound" };
+  return saved ? { status: "saved", at: Date.now() } : { status: "notFound" };
 }
 
 /** Supprime ou archive un micro-test. `notFound` s'il n'existe plus (ou n'est pas au porteur). */

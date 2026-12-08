@@ -165,7 +165,9 @@ test("une question type insérée est une copie modifiable", async ({ page, owne
   await expect.poll(() => prompts(page)).toEqual([nps.prompt]);
 
   // On modifie la copie…
-  await page.getByRole("button", { name: /^Modifier/ }).click();
+  await page
+    .getByRole("button", { name: t("web.questions.card.editLabel", { title: nps.prompt }) })
+    .click();
   const dialog = page.getByRole("dialog", { name: t("web.questions.form.editTitle") });
   await fillQuestion(dialog, { prompt: "Recommanderiez-vous notre appli de covoiturage ?" });
   await dialog.getByRole("button", { name: t("web.questions.form.submitEdit") }).click();
