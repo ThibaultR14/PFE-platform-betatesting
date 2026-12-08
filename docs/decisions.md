@@ -2,6 +2,16 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-08 - Documents d'un micro-test : liens et fichiers stockés dans Postgres
+
+- Contexte : #83, retour de test. Le porteur doit pouvoir donner au testeur des documents avec un micro-test : un lien (maquette, Google Doc) ou un fichier (PDF, image).
+- Décision :
+  - nouveau modèle `MicroTestResource` (lien ou fichier, avec un libellé et une position). Le contenu d'un fichier est dans une table à part, `MicroTestFile` (`bytea`), pour que lister les documents ne le charge jamais ;
+  - fichiers **stockés dans Postgres** pour le MVP : rien à installer, sauvegardé avec le reste, marche en local. Limites : 4 Mo par fichier (limite des requêtes Vercel), PDF et images PNG, JPEG, WebP seulement, type vérifié sur le contenu et pas sur l'extension, 10 documents par micro-test ;
+  - un fichier n'est servi qu'au porteur connecté, ou au testeur avec le lien signé d'un assignment de ce micro-test. Il est servi avec `nosniff` et une CSP `sandbox` ;
+  - les documents ne sont pas copiés dans les réponses (ce ne sont pas des questions) : on montre ceux du micro-test au moment où le testeur l'ouvre.
+- Alternatives écartées : disque local (perdu au redéploiement, et pas partagé entre le site et le bot) ; R2 ou Vercel Blob (compte et clés en plus pour une démo locale ; à reprendre si les fichiers deviennent nombreux ou gros).
+
 ## 2026-12-08 - L'IA sur un corpus existant : régénérer, ou générer un micro-test
 
 - Contexte : #86, retour de test. Génération et import ne marchaient que sur un corpus vide : une fois le corpus fait, plus d'IA.
