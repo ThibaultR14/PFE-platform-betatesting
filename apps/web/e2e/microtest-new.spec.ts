@@ -25,7 +25,7 @@ test("créer un micro-test complet : modèle, formats choisis, banque, ordre", a
   await page.getByTestId("add-MULTI").click();
   const multi = page.getByTestId("draft-question").nth(3);
   await multi
-    .getByLabel(t("web.questions.form.fields.prompt.label"))
+    .getByLabel(t("web.questions.form.fields.prompt.label"), { exact: true })
     .fill("Qu'avez-vous comparé ?");
   await multi.getByLabel(t("web.questions.form.fields.options.item", { position: 1 })).fill("Prix");
   await multi

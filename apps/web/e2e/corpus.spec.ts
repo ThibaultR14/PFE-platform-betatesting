@@ -50,7 +50,8 @@ test("une saisie invalide affiche l'erreur sous le champ", async ({ page, owner,
     "aria-invalid",
     "true",
   );
-  await expect(page.getByRole("alert")).toHaveText(t("web.microTestNew.errors.invalid"));
+  // getByText : Next ajoute son propre `role="alert"` (annonce des changements de page).
+  await expect(page.getByText(t("web.microTestNew.errors.invalid"))).toBeVisible();
   // Rien n'est créé tant que le brouillon n'est pas valide.
   expect(await prisma.microTest.count({ where: { campaignId: campaign.id } })).toBe(0);
 });
