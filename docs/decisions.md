@@ -2,6 +2,16 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-08 - Démo jury : le seed devient la campagne de démo, la répétition est un test E2E
+
+- Contexte : #34. La démo doit tenir en moins de 10 minutes, deux fois de suite, en local, alors que de vraies réponses prennent des jours.
+- Décision :
+  - un seul seed (`pnpm db:seed`), enrichi pour la démo : 8 testeurs dans tous les statuts, 37 réponses, un PDF et un lien joints. `DEMO_OWNER_DISCORD_ID` donne la campagne au compte Discord du présentateur. Le seed affiche le lien d'invitation et un lien de page testeur (plan B sans Discord) ;
+  - la démo mélange une campagne créée en direct (création, IA, invitation d'un vrai testeur Discord) et la campagne du seed (tableau de bord, réponses, export, admin) ;
+  - `e2e/demo.spec.ts` rejoue la partie site du déroulé avec l'IA simulée : la répétition automatique ;
+  - déroulé, préparation et plans B dans `docs/demo.md`.
+- Alternatives écartées : un second seed « jury » à côté du seed de dev (deux jeux de données à tenir à jour, et les tests d'intégration s'appuient déjà sur le seed) ; une démo entièrement en direct (les relances et les résultats demandent des jours).
+
 ## 2026-12-08 - Documents d'un micro-test : liens et fichiers stockés dans Postgres
 
 - Contexte : #83, retour de test. Le porteur doit pouvoir donner au testeur des documents avec un micro-test : un lien (maquette, Google Doc) ou un fichier (PDF, image).
