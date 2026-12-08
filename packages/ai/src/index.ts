@@ -9,6 +9,7 @@ export {
   AiGenerationError,
   CORPUS_LIMITS,
   CORPUS_SYSTEM_PROMPT,
+  corpusSystemPrompt,
   GENERATION_ATTEMPTS,
   GeneratedCorpusSchema,
   corpusPrompt,
@@ -20,7 +21,7 @@ export {
   type GeneratedCorpus,
   type ProductBrief,
 } from "./corpus";
-export { FAKE_CORPUS, FAKE_MODEL, FakeProvider, fakeSplit } from "./fake";
+export { FAKE_CORPUS, FAKE_MODEL, FakeProvider, fakeCorpus, fakeSplit } from "./fake";
 export {
   GeneratedSplitSchema,
   SPLIT_SYSTEM_PROMPT,

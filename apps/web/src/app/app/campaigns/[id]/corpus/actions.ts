@@ -1,7 +1,14 @@
 "use server";
 
 import type { AiGenerationErrorCode } from "@microbeta/ai";
-import { MICROTEST_FIELDS, parseMicroTestInput } from "@microbeta/core";
+import {
+  MICROTEST_FIELDS,
+  parseGenerationGuidance,
+  parseMicroTestInput,
+  type GuidanceError,
+  type GuidanceField,
+  type GuidanceInput,
+} from "@microbeta/core";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -82,12 +89,22 @@ export async function reorderMicroTestsAction(campaignId: string, orderedIds: st
  */
 export async function generateCorpusAction(
   campaignId: string,
+  guidanceInput: GuidanceInput,
 ): Promise<
   | { status: "generated"; microTestCount: number }
+  | { status: "invalid"; errors: Partial<Record<GuidanceField, GuidanceError>> }
   | { status: "error"; reason: AiGenerationErrorCode | "notEmpty" | "notFound" | "quotaReached" }
 > {
   const owner = await requireOwner();
-  const outcome: GenerationOutcome = await generateCampaignCorpus(owner.id, campaignId);
+  // Réglages venus du navigateur : revalidés ici (bornes, types connus).
+  const guidance = parseGenerationGuidance(guidanceInput);
+  if (!guidance.ok) return { status: "invalid", errors: guidance.errors };
+  const outcome: GenerationOutcome = await generateCampaignCorpus(
+    owner.id,
+    campaignId,
+    undefined,
+    guidance.value,
+  );
   revalidatePath(corpusPath(campaignId));
   if (outcome.status === "generated") return outcome;
   return { status: "error", reason: outcome.status === "failed" ? outcome.code : outcome.status };

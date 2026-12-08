@@ -531,9 +531,40 @@ export const fr = {
       open: "Générer avec l'IA",
       title: "Générer le corpus avec l'IA",
       description:
-        "L'IA prépare un plan de test à partir de la description de votre produit : quelques micro-tests d'environ 5 minutes, avec leurs questions. C'est un brouillon : vous pourrez tout relire et modifier.",
-      source: "Description utilisée",
-      editHint: "Pour l'améliorer, modifiez la description de la campagne avant de générer.",
+        "L'IA prépare un plan de test à partir de la description de votre produit et de vos consignes : des micro-tests avec leurs questions. C'est un brouillon : vous pourrez tout relire et modifier.",
+      source: "Description du produit utilisée",
+      editHint: "Elle se modifie dans les réglages de la campagne.",
+      // Réglages pour guider l'IA (W21).
+      guidance: {
+        notes: {
+          label: "Consignes pour l'IA",
+          placeholder:
+            "Ex. : Concentrez-vous sur la réservation d'un trajet. Nos testeurs sont des étudiants qui découvrent l'appli. Pas de question sur le paiement.",
+          hint: "Ce qu'il faut tester en priorité, le public, les scénarios, ce qu'il faut éviter…",
+        },
+        count: {
+          label: "Nombre de micro-tests",
+          auto: "Automatique ({min} à {max})",
+        },
+        minutes: {
+          label: "Durée visée par micro-test (min)",
+        },
+        types: {
+          label: "Types de question autorisés",
+        },
+        tone: {
+          label: "Ton avec les testeurs",
+          tu: "Tutoiement (comme le bot)",
+          vous: "Vouvoiement",
+        },
+        errors: {
+          tooLong: "{max} caractères au plus.",
+          notANumber: "Saisissez un nombre entier.",
+          outOfRange: "Entre {min} et {maxMinutes} minutes.",
+          noType: "Cochez au moins un type de question.",
+          invalid: "Valeur non reconnue.",
+        },
+      },
       duration: "La génération prend en général moins d'une minute.",
       submit: "Générer le corpus",
       pending: "Génération en cours… Vous pouvez rester sur cette page.",

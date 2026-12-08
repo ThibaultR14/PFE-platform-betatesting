@@ -2,6 +2,18 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-08 - Génération IA guidée : réglages du porteur dans le prompt
+
+- Contexte : #75, retour de test. La description du produit ne suffisait pas à guider l'IA.
+- Décision :
+  - réglages validés dans `core` (`parseGenerationGuidance`) : consignes libres (2 000 caractères), nombre de micro-tests (automatique ou 2 à 6), durée visée (3 à 15 min), types de question autorisés (au moins un), ton ;
+  - **tutoiement par défaut**, comme le bot (`docs/design.md`) ; jusqu'ici les questions générées vouvoyaient le testeur ;
+  - le message système suit les réglages ; les consignes vont dans le message utilisateur (balise `<consignes>`) et ne changent ni les règles ni le format, comme la description ;
+  - `validateCorpus` vérifie aussi le nombre demandé et les types autorisés : un écart déclenche la seconde tentative, avec l'erreur ;
+  - le fournisseur simulé relit les réglages dans le prompt et les respecte, pour tester sans réseau qu'ils arrivent à l'IA ;
+  - réglages non enregistrés (pas de changement de schéma).
+- Alternatives écartées : mettre les consignes dans le message système (elles auraient le poids des règles, alors que ce sont des données du porteur) ; seulement une consigne libre (le nombre et les types se vérifient mieux en champs, et `validateCorpus` peut les contrôler).
+
 ## 2026-12-08 - Corpus : questions visibles depuis la liste, consignes mises en avant
 
 - Contexte : #74, retour de test. Après une génération IA, le porteur ne trouvait pas comment modifier les questions : on n'y accédait qu'en cliquant sur le titre du micro-test.
