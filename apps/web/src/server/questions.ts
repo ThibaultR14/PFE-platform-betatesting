@@ -8,6 +8,7 @@ import {
   type QuestionInput,
 } from "@microbeta/core";
 import { getPrisma, Prisma } from "@microbeta/db";
+import { RESOURCE_ORDER, RESOURCE_SELECT } from "./resources";
 
 /*
  * Questions d'un micro-test, côté porteur. Chaque fonction prend l'id du porteur connecté et
@@ -51,11 +52,12 @@ export async function getOwnerMicroTest(ownerId: string, campaignId: string, mic
           _count: { select: { answers: true } },
         },
       },
+      resources: { select: RESOURCE_SELECT, orderBy: RESOURCE_ORDER },
     },
   });
   if (!microTest) return null;
 
-  const { _count, questions: rows, ...rest } = microTest;
+  const { _count, questions: rows, resources, ...rest } = microTest;
   const questions = rows.map(({ _count: counts, options, ...q }) => ({
     ...q,
     options: q.type === "SINGLE" || q.type === "MULTI" ? questionOptions(options) : null,
@@ -65,6 +67,7 @@ export async function getOwnerMicroTest(ownerId: string, campaignId: string, mic
     microTest: { ...rest, sentCount: _count.assignments },
     active: activeInOrder(questions),
     archived: questions.filter((q) => q.archivedAt !== null),
+    resources,
   };
 }
 

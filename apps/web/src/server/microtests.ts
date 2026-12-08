@@ -33,15 +33,18 @@ export async function getOwnerCorpus(ownerId: string, campaignId: string) {
             select: { id: true, type: true, prompt: true },
           },
           assignments: { select: { sentAt: true } },
+          _count: { select: { resources: true } },
         },
       },
     },
   });
   if (!campaign) return null;
 
-  const microTests = campaign.microTests.map(({ assignments, ...mt }) => ({
+  const microTests = campaign.microTests.map(({ assignments, _count, ...mt }) => ({
     ...mt,
     questionCount: mt.questions.length,
+    /** Documents joints (#83). */
+    resourceCount: _count.resources,
     /** Testeurs à qui il est attribué (envoyé ou planifié) : s'il y en a, il sera archivé. */
     assignmentCount: assignments.length,
     /** Testeurs qui l'ont déjà reçu. */

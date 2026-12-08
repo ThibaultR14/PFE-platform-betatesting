@@ -238,3 +238,18 @@ export {
   type ParsedMicroTestDraft,
   type RawMicroTestDraft,
 } from "./microtest-draft";
+export {
+  detectResourceFileType,
+  isResourceFileType,
+  parseResourceFile,
+  parseResourceLink,
+  RESOURCE_ACCEPT,
+  RESOURCE_FILE_TYPES,
+  RESOURCE_LIMITS,
+  safeFileName,
+  type ParsedResource,
+  type ResourceError,
+  type ResourceFileInput,
+  type ResourceFileType,
+  type ResourceLinkInput,
+} from "./resources";

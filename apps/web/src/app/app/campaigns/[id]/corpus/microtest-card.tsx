@@ -5,6 +5,7 @@ import {
   ChevronRightIcon,
   ClockIcon,
   ListChecksIcon,
+  PaperclipIcon,
   PencilIcon,
   SendIcon,
   Trash2Icon,
@@ -64,6 +65,14 @@ export function MicroTestCard({
             <ListChecksIcon aria-hidden className="size-3.5" />
             {questionsLabel(microTest.questionCount)}
           </li>
+          {microTest.resourceCount > 0 ? (
+            <li className="inline-flex items-center gap-1" data-testid="microtest-documents">
+              <PaperclipIcon aria-hidden className="size-3.5" />
+              {microTest.resourceCount === 1
+                ? t("web.corpus.card.documentsOne")
+                : t("web.corpus.card.documentsMany", { count: microTest.resourceCount })}
+            </li>
+          ) : null}
           {microTest.sentCount > 0 ? (
             <li className="inline-flex items-center gap-1">
               <SendIcon aria-hidden className="size-3.5" />
