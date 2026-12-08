@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/auth";
+import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { isAdmin } from "@/server/admin";
 import { openQuestionCount } from "@/server/inbox";
@@ -23,8 +24,8 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
       <header className="border-b bg-background">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-6">
           <nav aria-label={t("web.header.nav")} className="flex items-center gap-6">
-            <Link href="/app" className="font-semibold">
-              {t("app.name")}
+            <Link href="/app">
+              <Logo />
             </Link>
             <Link
               href="/app/campaigns"

@@ -2,6 +2,7 @@ import { t } from "@microbeta/i18n";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
+import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { safeCallbackPath } from "@/server/redirect";
 import { getOwner } from "@/server/session";
@@ -37,7 +38,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6">
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-primary">{t("app.name")}</p>
+        <Logo className="text-lg" />
         <h1 className="text-2xl font-semibold">{t("web.signIn.title")}</h1>
         <p className="text-muted-foreground">{t("web.signIn.intro")}</p>
       </div>

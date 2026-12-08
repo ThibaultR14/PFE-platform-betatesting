@@ -2,6 +2,16 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-08 - Identité : Pipette, une goutte, palette indigo gardée
+
+- Contexte : #49. « MicroBeta » était provisoire, il manquait un logo, un favicon, une image de partage et un avatar pour le bot.
+- Décision :
+  - **Pipette**, le même nom pour le produit et le bot : le plan de test est donné au compte-gouttes, et le mot se dit pareil en anglais (V2). Disponibilité (marque, domaine) pas vérifiée ; le nom ne vit que dans `app.name`, donc il reste facile à changer ;
+  - logo : une goutte pleine avec une coche, une seule forme lisible à 16 px. Avatar du bot : la goutte blanche sur fond indigo, lisible sur les thèmes clair et sombre de Discord ;
+  - palette indigo de #1 confirmée, `globals.css` inchangé ;
+  - les paquets `@microbeta/*` gardent leur nom : invisible pour les utilisateurs, et le renommer toucherait tout le dépôt.
+- Alternatives écartées : « Petitpas » (très français mais intraduisible) ; « Cinq » (pour les 5 minutes, mais trop générique et lié à une durée qu'on voudra peut-être changer).
+
 ## 2026-12-07 - Boutons de base du testeur : panneau par campagne, stop confirmé, règle d'envoi commune
 
 - Contexte : #27. Le testeur doit pouvoir demander qui écrit, jusqu'à quand, où il en est, faire une pause et arrêter, sans passer par le porteur. Un compte Discord peut participer à plusieurs campagnes, et le bot ne lit pas les messages écrits.

@@ -1,4 +1,4 @@
-# SPEC — Plateforme de micro-testing (nom provisoire : _MicroBeta_)
+# SPEC — Plateforme de micro-testing (nom : _Pipette_, choisi le 2026-12-08 dans #49)
 
 > Projet de fin d'études. Version 1 — 2026-11-24.
 
@@ -146,7 +146,7 @@ Le coût IA d'un porteur Pro qui atteint son quota reste sous 5 $ par mois, mêm
 
 - **Choix du modèle IA** : banc d'essai Haiku 5.5 contre Sonnet 5.5 sur 5 descriptions de produits réelles, critère « corpus utilisable sans retouche importante ». Penser aussi à demander les 300 € de crédits à l'école.
 - **Chiffres définitifs des quotas** Gratuit/Pro, à fixer après les premiers vrais usages.
-- **Nom du produit** et nom du bot.
+- ~~**Nom du produit** et nom du bot~~ : **Pipette** pour les deux (2026-12-08, #49).
 - **Serveur Discord commun** de la plateforme : un seul serveur pour toutes les campagnes, ou un salon par campagne ?
 - **Pièces jointes** (captures d'écran) sur la page web : stockage S3/R2 ou Vercel Blob, et taille maximale.
 - **Pause du testeur** : faut-il une reprise automatique après N jours ?

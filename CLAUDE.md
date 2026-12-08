@@ -1,4 +1,4 @@
-# MicroBeta (nom provisoire)
+# Pipette (paquets `@microbeta/*`)
 
 Plateforme de micro-testing : l'IA génère et découpe un plan de test, un bot Discord l'envoie par petits lots aux testeurs et les relance, et le site regroupe les réponses. Voir @docs/SPEC.md et @docs/architecture.md.
 
