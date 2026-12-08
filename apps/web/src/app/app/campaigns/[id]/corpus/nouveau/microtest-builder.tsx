@@ -9,6 +9,7 @@ import {
   type MicroTestDraftErrors,
   type MicroTestField,
   type MicroTestInputError,
+  type Plan,
   type QuestionInputError,
   type QuestionKind,
 } from "@microbeta/core";
@@ -19,10 +20,20 @@ import {
   t,
   type StarterQuestion,
 } from "@microbeta/i18n";
-import { ArrowDownIcon, ArrowUpIcon, LibraryIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  LibraryIcon,
+  Loader2Icon,
+  PlusIcon,
+  SparklesIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
+import { QuotaReached } from "@/components/quota";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -38,7 +49,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { QuestionTypeLabel } from "../[microTestId]/question-type";
-import { createMicroTestAction } from "../actions";
+import {
+  createMicroTestAction,
+  generateMicroTestAction,
+  type GenerateMicroTestResult,
+} from "../actions";
+import { GuidanceFields, readGuidance, type GuidanceErrors } from "../guidance-fields";
 
 /*
  * Page de création d'un micro-test (#82) : le brouillon (micro-test et questions) vit dans le
@@ -346,7 +362,77 @@ function BankPicker({ onPick }: { onPick: (question: StarterQuestion) => void })
   );
 }
 
-export function MicroTestBuilder({ campaignId }: { campaignId: string }) {
+type AiError = Extract<GenerateMicroTestResult, { status: "error" }>["reason"];
+
+/**
+ * « Générer avec l'IA » (#86) : le porteur dit ce que le micro-test doit couvrir, l'IA remplit
+ * le brouillon. Formulaire à part (pas dans celui du brouillon : un formulaire ne s'imbrique pas).
+ */
+function AiPanel({
+  campaignId,
+  plan,
+  onDraft,
+}: {
+  campaignId: string;
+  plan: Plan;
+  onDraft: (draft: Extract<GenerateMicroTestResult, { status: "generated" }>["draft"]) => void;
+}) {
+  const [errors, setErrors] = useState<GuidanceErrors>({});
+  const [error, setError] = useState<AiError | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function generate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const guidance = readGuidance(new FormData(event.currentTarget));
+    setErrors({});
+    setError(null);
+    startTransition(async () => {
+      const result = await generateMicroTestAction(campaignId, guidance);
+      if (result.status === "generated") onDraft(result.draft);
+      else if (result.status === "invalid") setErrors(result.errors);
+      else setError(result.reason);
+    });
+  }
+
+  return (
+    <details className="group rounded-lg border bg-card" data-testid="ai-panel">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold select-none [&::-webkit-details-marker]:hidden">
+        <SparklesIcon aria-hidden className="size-4 text-primary-text" />
+        {t("web.microTestNew.ai.title")}
+      </summary>
+      <form onSubmit={generate} noValidate className="flex flex-col gap-5 border-t px-4 py-4">
+        <p className="text-sm text-muted-foreground">{t("web.microTestNew.ai.hint")}</p>
+        <GuidanceFields
+          errors={errors}
+          withCount={false}
+          notesPlaceholder={t("web.microTestNew.ai.placeholder")}
+        />
+        {error === "quotaReached" ? (
+          <QuotaReached kind="aiGenerationsPerMonth" plan={plan} />
+        ) : error ? (
+          <p className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive-text">
+            {t(`web.generation.errors.${error}`)}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={pending}>
+            {pending ? (
+              <Loader2Icon aria-hidden className="animate-spin" />
+            ) : (
+              <SparklesIcon aria-hidden />
+            )}
+            {t("web.microTestNew.ai.submit")}
+          </Button>
+          <span className="text-sm text-muted-foreground" aria-live="polite">
+            {pending ? t("web.microTestNew.ai.pending") : null}
+          </span>
+        </div>
+      </form>
+    </details>
+  );
+}
+
+export function MicroTestBuilder({ campaignId, plan }: { campaignId: string; plan: Plan }) {
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
   const [minutes, setMinutes] = useState(String(MICROTEST_LIMITS.minutesDefault));
@@ -416,181 +502,196 @@ export function MicroTestBuilder({ campaignId }: { campaignId: string }) {
     return code ? microTestError(field, code) : null;
   };
 
+  function fillFromAi(draft: Extract<GenerateMicroTestResult, { status: "generated" }>["draft"]) {
+    setTitle(draft.microTest.title);
+    setInstructions(draft.microTest.instructions ?? "");
+    setMinutes(String(draft.microTest.estimatedMinutes));
+    setQuestions(
+      draft.questions.map((q) => newQuestion(q.type, { ...q, options: q.options ?? undefined })),
+    );
+    setStarter("");
+    setErrors(null);
+    toast.success(t("web.microTestNew.ai.done"));
+  }
+
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-8">
-      <section aria-labelledby="starters-title" className="flex flex-col gap-3">
-        <div>
-          <h2 id="starters-title" className="font-semibold">
-            {t("web.microTestNew.starters.title")}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t("web.microTestNew.starters.hint")}</p>
-        </div>
-        <div
-          className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5"
-          role="radiogroup"
-          aria-labelledby="starters-title"
-        >
-          {MICROTEST_STARTERS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              role="radio"
-              aria-checked={starter === s.id}
-              onClick={() => applyStarter(s.id)}
-              data-testid={`starter-${s.id}`}
-              className={cn(
-                "flex flex-col gap-1 rounded-lg border p-3 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50",
-                starter === s.id && "border-primary bg-primary/5",
-              )}
-            >
-              <span className="text-sm font-medium">
-                {t(`web.microTestNew.starters.${s.id}.name`)}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {t(`web.microTestNew.starters.${s.id}.description`)}
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="task-title" className="flex flex-col gap-4">
-        <h2 id="task-title" className="font-semibold">
-          {t("web.microTestNew.task")}
-        </h2>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="draft-title">{t("web.corpus.form.fields.title.label")}</Label>
-          <Input
-            id="draft-title"
-            value={title}
-            maxLength={MICROTEST_LIMITS.titleMax}
-            onChange={(event) => setTitle(event.target.value)}
-            aria-invalid={Boolean(errors?.microTest.title)}
-            aria-describedby="draft-title-error draft-title-hint"
-          />
-          <FieldError id="draft-title-error" message={mtError("title")} />
-          <p id="draft-title-hint" className="text-xs text-muted-foreground">
-            {t("web.corpus.form.fields.title.hint")}
-          </p>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="draft-instructions">
-            {t("web.corpus.form.fields.instructions.label")}
-            <span className="font-normal text-muted-foreground">
-              ({t("web.corpus.form.optional")})
-            </span>
-          </Label>
-          <Textarea
-            id="draft-instructions"
-            rows={3}
-            value={instructions}
-            maxLength={MICROTEST_LIMITS.instructionsMax}
-            onChange={(event) => setInstructions(event.target.value)}
-            aria-invalid={Boolean(errors?.microTest.instructions)}
-            aria-describedby="draft-instructions-error draft-instructions-hint"
-          />
-          <FieldError id="draft-instructions-error" message={mtError("instructions")} />
-          <p id="draft-instructions-hint" className="text-xs text-muted-foreground">
-            {t("web.corpus.form.fields.instructions.hint")}
-          </p>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="draft-minutes">
-            {t("web.corpus.form.fields.estimatedMinutes.label")}
-          </Label>
-          <Input
-            id="draft-minutes"
-            type="number"
-            inputMode="numeric"
-            min={MICROTEST_LIMITS.minutesMin}
-            max={MICROTEST_LIMITS.minutesMax}
-            value={minutes}
-            onChange={(event) => setMinutes(event.target.value)}
-            className="w-24"
-            aria-invalid={Boolean(errors?.microTest.estimatedMinutes)}
-            aria-describedby="draft-minutes-error"
-          />
-          <FieldError id="draft-minutes-error" message={mtError("estimatedMinutes")} />
-        </div>
-      </section>
-
-      <section aria-labelledby="questions-title" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="questions-title" className="font-semibold">
-            {t("web.microTestNew.questions.title")}
-          </h2>
-          <p className="text-sm text-muted-foreground" data-testid="draft-count">
-            {t("web.microTestNew.questions.count", {
-              count: questions.length,
-              max: MICROTEST_DRAFT_LIMITS.questionsMax,
-            })}
-          </p>
-        </div>
-        {questions.length === 0 ? (
-          <p className="rounded-lg border border-dashed px-4 py-6 text-sm text-muted-foreground">
-            {t("web.microTestNew.questions.empty")}
-          </p>
-        ) : (
-          <ol className="flex flex-col gap-3">
-            {questions.map((q, index) => (
-              <QuestionEditor
-                key={q.key}
-                question={q}
-                position={index}
-                count={questions.length}
-                errors={errors?.questions[index]}
-                onChange={(next) => update(q.key, next)}
-                onMove={(delta) => move(index, delta)}
-                onRemove={() => remove(q.key)}
-              />
-            ))}
-          </ol>
-        )}
-        <div className="flex flex-col gap-2 rounded-lg border bg-card p-3">
-          <p className="text-sm font-medium">{t("web.microTestNew.questions.add")}</p>
-          <div className="flex flex-wrap gap-2">
-            {QUESTION_KINDS.map((kind) => (
-              <Button
-                key={kind}
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={full}
-                onClick={() => add(newQuestion(kind))}
-                data-testid={`add-${kind}`}
-              >
-                <QuestionTypeLabel type={kind} />
-              </Button>
-            ))}
-            {full ? null : <BankPicker onPick={(q) => add(newQuestion(q.type, q))} />}
+    <div className="flex flex-col gap-8">
+      <AiPanel campaignId={campaignId} plan={plan} onDraft={fillFromAi} />
+      <form onSubmit={submit} noValidate className="flex flex-col gap-8">
+        <section aria-labelledby="starters-title" className="flex flex-col gap-3">
+          <div>
+            <h2 id="starters-title" className="font-semibold">
+              {t("web.microTestNew.starters.title")}
+            </h2>
+            <p className="text-sm text-muted-foreground">{t("web.microTestNew.starters.hint")}</p>
           </div>
-          {full || errors?.tooManyQuestions ? (
-            <p className="text-sm text-warning-text">
-              {t("web.microTestNew.questions.tooMany", {
+          <div
+            className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5"
+            role="radiogroup"
+            aria-labelledby="starters-title"
+          >
+            {MICROTEST_STARTERS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                role="radio"
+                aria-checked={starter === s.id}
+                onClick={() => applyStarter(s.id)}
+                data-testid={`starter-${s.id}`}
+                className={cn(
+                  "flex flex-col gap-1 rounded-lg border p-3 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50",
+                  starter === s.id && "border-primary bg-primary/5",
+                )}
+              >
+                <span className="text-sm font-medium">
+                  {t(`web.microTestNew.starters.${s.id}.name`)}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {t(`web.microTestNew.starters.${s.id}.description`)}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="task-title" className="flex flex-col gap-4">
+          <h2 id="task-title" className="font-semibold">
+            {t("web.microTestNew.task")}
+          </h2>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="draft-title">{t("web.corpus.form.fields.title.label")}</Label>
+            <Input
+              id="draft-title"
+              value={title}
+              maxLength={MICROTEST_LIMITS.titleMax}
+              onChange={(event) => setTitle(event.target.value)}
+              aria-invalid={Boolean(errors?.microTest.title)}
+              aria-describedby="draft-title-error draft-title-hint"
+            />
+            <FieldError id="draft-title-error" message={mtError("title")} />
+            <p id="draft-title-hint" className="text-xs text-muted-foreground">
+              {t("web.corpus.form.fields.title.hint")}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="draft-instructions">
+              {t("web.corpus.form.fields.instructions.label")}
+              <span className="font-normal text-muted-foreground">
+                ({t("web.corpus.form.optional")})
+              </span>
+            </Label>
+            <Textarea
+              id="draft-instructions"
+              rows={3}
+              value={instructions}
+              maxLength={MICROTEST_LIMITS.instructionsMax}
+              onChange={(event) => setInstructions(event.target.value)}
+              aria-invalid={Boolean(errors?.microTest.instructions)}
+              aria-describedby="draft-instructions-error draft-instructions-hint"
+            />
+            <FieldError id="draft-instructions-error" message={mtError("instructions")} />
+            <p id="draft-instructions-hint" className="text-xs text-muted-foreground">
+              {t("web.corpus.form.fields.instructions.hint")}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="draft-minutes">
+              {t("web.corpus.form.fields.estimatedMinutes.label")}
+            </Label>
+            <Input
+              id="draft-minutes"
+              type="number"
+              inputMode="numeric"
+              min={MICROTEST_LIMITS.minutesMin}
+              max={MICROTEST_LIMITS.minutesMax}
+              value={minutes}
+              onChange={(event) => setMinutes(event.target.value)}
+              className="w-24"
+              aria-invalid={Boolean(errors?.microTest.estimatedMinutes)}
+              aria-describedby="draft-minutes-error"
+            />
+            <FieldError id="draft-minutes-error" message={mtError("estimatedMinutes")} />
+          </div>
+        </section>
+
+        <section aria-labelledby="questions-title" className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="questions-title" className="font-semibold">
+              {t("web.microTestNew.questions.title")}
+            </h2>
+            <p className="text-sm text-muted-foreground" data-testid="draft-count">
+              {t("web.microTestNew.questions.count", {
+                count: questions.length,
                 max: MICROTEST_DRAFT_LIMITS.questionsMax,
               })}
             </p>
-          ) : null}
+          </div>
+          {questions.length === 0 ? (
+            <p className="rounded-lg border border-dashed px-4 py-6 text-sm text-muted-foreground">
+              {t("web.microTestNew.questions.empty")}
+            </p>
+          ) : (
+            <ol className="flex flex-col gap-3">
+              {questions.map((q, index) => (
+                <QuestionEditor
+                  key={q.key}
+                  question={q}
+                  position={index}
+                  count={questions.length}
+                  errors={errors?.questions[index]}
+                  onChange={(next) => update(q.key, next)}
+                  onMove={(delta) => move(index, delta)}
+                  onRemove={() => remove(q.key)}
+                />
+              ))}
+            </ol>
+          )}
+          <div className="flex flex-col gap-2 rounded-lg border bg-card p-3">
+            <p className="text-sm font-medium">{t("web.microTestNew.questions.add")}</p>
+            <div className="flex flex-wrap gap-2">
+              {QUESTION_KINDS.map((kind) => (
+                <Button
+                  key={kind}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={full}
+                  onClick={() => add(newQuestion(kind))}
+                  data-testid={`add-${kind}`}
+                >
+                  <QuestionTypeLabel type={kind} />
+                </Button>
+              ))}
+              {full ? null : <BankPicker onPick={(q) => add(newQuestion(q.type, q))} />}
+            </div>
+            {full || errors?.tooManyQuestions ? (
+              <p className="text-sm text-warning-text">
+                {t("web.microTestNew.questions.tooMany", {
+                  max: MICROTEST_DRAFT_LIMITS.questionsMax,
+                })}
+              </p>
+            ) : null}
+          </div>
+        </section>
+
+        {errors || notFound ? (
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive-text"
+          >
+            {t(notFound ? "web.microTestNew.errors.notFound" : "web.microTestNew.errors.invalid")}
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button asChild variant="outline">
+            <Link href={corpusHref}>{t("web.microTestNew.cancel")}</Link>
+          </Button>
+          <Button type="submit" disabled={pending}>
+            {pending ? t("web.microTestNew.submitting") : t("web.microTestNew.submit")}
+          </Button>
         </div>
-      </section>
-
-      {errors || notFound ? (
-        <p
-          role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive-text"
-        >
-          {t(notFound ? "web.microTestNew.errors.notFound" : "web.microTestNew.errors.invalid")}
-        </p>
-      ) : null}
-
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button asChild variant="outline">
-          <Link href={corpusHref}>{t("web.microTestNew.cancel")}</Link>
-        </Button>
-        <Button type="submit" disabled={pending}>
-          {pending ? t("web.microTestNew.submitting") : t("web.microTestNew.submit")}
-        </Button>
-      </div>
-    </form>
+      </form>
+    </div>
   );
 }

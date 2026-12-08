@@ -31,7 +31,7 @@ export default async function NewMicroTestPage({ params }: { params: Promise<{ i
         </h2>
         <p className="max-w-prose text-sm text-muted-foreground">{t("web.microTestNew.intro")}</p>
       </div>
-      <MicroTestBuilder campaignId={id} />
+      <MicroTestBuilder campaignId={id} plan={owner.plan} />
     </section>
   );
 }

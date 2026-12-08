@@ -8,7 +8,7 @@ import {
 import { createPrismaClient } from "@microbeta/db";
 import { afterAll, describe, expect, it } from "vitest";
 import { createCampaign } from "./campaigns";
-import { generateCampaignCorpus } from "./generation";
+import { generateCampaignCorpus, generateMicroTestDraft } from "./generation";
 import { addMicroTest, getOwnerCorpus } from "./microtests";
 import { upsertOwner } from "./owner";
 import { getOwnerMicroTest } from "./questions";
@@ -61,7 +61,11 @@ describe("generateCampaignCorpus", () => {
       provider: billedProvider().provider,
       model: MODEL,
     });
-    expect(outcome).toEqual({ status: "generated", microTestCount: 2 });
+    expect(outcome).toEqual({
+      status: "generated",
+      microTestCount: 2,
+      replaced: { deleted: 0, archived: 0 },
+    });
 
     const corpus = await getOwnerCorpus(owner.id, campaign.id);
     expect(corpus?.active.map((mt) => [mt.title, mt.questionCount])).toEqual([
@@ -150,5 +154,124 @@ describe("generateCampaignCorpus", () => {
     expect(outcome.status).toBe("generated");
     const [usage] = await prisma.aiUsage.findMany({ where: { campaignId: campaign.id } });
     expect(usage).toMatchObject({ model: "fake", inputTokens: 0 });
+  });
+});
+
+describe("régénérer un corpus existant (#86)", () => {
+  it("remplace le corpus : supprime le jamais envoyé, archive l'envoyé, garde ses réponses", async () => {
+    const { owner, campaign } = await setup();
+    const sent = await addMicroTest(owner.id, campaign.id, {
+      title: "Déjà envoyé",
+      instructions: null,
+      estimatedMinutes: 5,
+    });
+    await addMicroTest(owner.id, campaign.id, {
+      title: "Jamais envoyé",
+      instructions: null,
+      estimatedMinutes: 5,
+    });
+    const tester = await prisma.tester.create({
+      data: {
+        campaignId: campaign.id,
+        discordUserId: `t${Date.now()}`,
+        displayName: "Alice",
+        source: "INVITE_LINK",
+        status: "ACTIVE",
+      },
+    });
+    await prisma.assignment.create({
+      data: { testerId: tester.id, microTestId: sent!.id, status: "SENT", scheduledAt: new Date() },
+    });
+
+    // Sans le mode « remplacer », un corpus non vide est refusé.
+    const { provider } = billedProvider();
+    expect(await generateCampaignCorpus(owner.id, campaign.id, { provider, model: MODEL })).toEqual(
+      { status: "notEmpty" },
+    );
+
+    const outcome = await generateCampaignCorpus(
+      owner.id,
+      campaign.id,
+      { provider, model: MODEL },
+      undefined,
+      "replace",
+    );
+    expect(outcome).toEqual({
+      status: "generated",
+      microTestCount: FAKE_CORPUS.microTests.length,
+      replaced: { deleted: 1, archived: 1 },
+    });
+    const corpus = await getOwnerCorpus(owner.id, campaign.id);
+    expect(corpus?.active.map((mt) => mt.title)).toEqual(
+      FAKE_CORPUS.microTests.map((mt) => mt.title),
+    );
+    expect(corpus?.archived.map((mt) => mt.title)).toEqual(["Déjà envoyé"]);
+    expect(
+      await prisma.microTest.count({ where: { title: "Jamais envoyé", campaignId: campaign.id } }),
+    ).toBe(0);
+  });
+
+  it("si l'IA échoue, l'ancien corpus reste intact", async () => {
+    const { owner, campaign } = await setup();
+    await addMicroTest(owner.id, campaign.id, {
+      title: "Garde-moi",
+      instructions: null,
+      estimatedMinutes: 5,
+    });
+    const { provider } = billedProvider([{ microTests: [] }]);
+    const outcome = await generateCampaignCorpus(
+      owner.id,
+      campaign.id,
+      { provider, model: MODEL },
+      undefined,
+      "replace",
+    );
+    expect(outcome).toMatchObject({ status: "failed", code: "invalidOutput" });
+    const corpus = await getOwnerCorpus(owner.id, campaign.id);
+    expect(corpus?.active.map((mt) => mt.title)).toEqual(["Garde-moi"]);
+  });
+});
+
+describe("generateMicroTestDraft (#86)", () => {
+  it("renvoie un micro-test sans l'enregistrer, et compte l'opération IA", async () => {
+    const { owner, campaign } = await setup();
+    await addMicroTest(owner.id, campaign.id, {
+      title: "Inscription",
+      instructions: null,
+      estimatedMinutes: 5,
+    });
+    const outcome = await generateMicroTestDraft(
+      owner.id,
+      campaign.id,
+      {
+        notes: "Le paiement d'une réservation.",
+        microTestCount: null,
+        minutes: 6,
+        questionTypes: ["YESNO"],
+        tone: "vous",
+      },
+      { provider: new FakeProvider(), model: "fake" },
+    );
+    expect(outcome.status).toBe("generated");
+    if (outcome.status !== "generated") return;
+    expect(outcome.draft.microTest.instructions).toContain("Le paiement d'une réservation.");
+    expect(outcome.draft.microTest.estimatedMinutes).toBe(6);
+    expect(outcome.draft.questions.every((q) => q.type === "YESNO")).toBe(true);
+    // Rien d'enregistré : toujours un seul micro-test.
+    expect(await prisma.microTest.count({ where: { campaignId: campaign.id } })).toBe(1);
+    expect(
+      await prisma.aiUsage.count({ where: { campaignId: campaign.id, kind: "GENERATE" } }),
+    ).toBe(1);
+  });
+
+  it("refuse la campagne d'un autre porteur", async () => {
+    const alice = await setup();
+    const bob = await setup();
+    expect(
+      await generateMicroTestDraft(bob.owner.id, alice.campaign.id, undefined, {
+        provider: new FakeProvider(),
+        model: "fake",
+      }),
+    ).toEqual({ status: "notFound" });
   });
 });

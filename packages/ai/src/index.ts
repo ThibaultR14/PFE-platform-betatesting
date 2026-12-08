@@ -23,6 +23,12 @@ export {
 } from "./corpus";
 export { FAKE_CORPUS, FAKE_MODEL, FakeProvider, fakeCorpus, fakeSplit } from "./fake";
 export {
+  generateMicroTest,
+  microTestPrompt,
+  microTestSystemPrompt,
+  type DraftMicroTest,
+} from "./microtest";
+export {
   IMPORT_RANGE,
   importCorpus,
   importPrompt,

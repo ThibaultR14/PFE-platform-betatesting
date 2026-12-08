@@ -570,6 +570,16 @@ export const fr = {
       pending: "Génération en cours… Vous pouvez rester sur cette page.",
       cancel: "Annuler",
       done: "Brouillon généré : {count} micro-tests. Relisez-les et modifiez-les avant de lancer la campagne.",
+      // Régénérer un corpus existant (W25).
+      regenerate: {
+        open: "Régénérer avec l'IA",
+        title: "Régénérer le corpus avec l'IA",
+        warning:
+          "Le corpus actuel ({count} micro-tests) sera remplacé par le nouveau brouillon. Les micro-tests jamais envoyés sont supprimés ; ceux déjà envoyés sont archivés, avec les réponses reçues. Rien ne change si la génération échoue.",
+        confirm: "Je comprends, remplacer le corpus",
+        submit: "Régénérer le corpus",
+        done: "Corpus régénéré : {count} micro-tests. {archived} ancien(s) archivé(s) avec leurs réponses.",
+      },
       errors: {
         invalidOutput:
           "L'IA n'a pas produit un corpus utilisable, même après un second essai. Réessayez, ou précisez la description du produit.",
@@ -597,6 +607,16 @@ export const fr = {
         quiz: { name: "QCM", description: "Des questions à choix unique ou multiple." },
         ratings: { name: "Notes", description: "Trois notes de 1 à 5." },
         open: { name: "Questionnaire libre", description: "Des réponses en texte libre." },
+      },
+      // Générer le micro-test avec l'IA (W25).
+      ai: {
+        title: "Générer ce micro-test avec l'IA",
+        hint: "Dites ce que ce micro-test doit couvrir : l'IA remplit le brouillon ci-dessous (il remplace ce qui y est), sans répéter vos autres micro-tests. Vous relisez avant de créer. Compte comme une opération IA.",
+        placeholder:
+          "Ex. : Le paiement d'une réservation, sur mobile. Une question sur la confiance.",
+        submit: "Générer le brouillon",
+        pending: "Génération en cours… Cela peut prendre une minute.",
+        done: "Brouillon rempli par l'IA : relisez-le, puis créez le micro-test.",
       },
       task: "Le micro-test",
       questions: {
