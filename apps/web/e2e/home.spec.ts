@@ -12,7 +12,9 @@ test("l'accueil présente le produit à un visiteur non connecté", async ({ pag
   await expect(page.getByTestId("home-plan-PRO")).toBeVisible();
   // Se connecter directement depuis l'accueil, dans l'en-tête comme dans la présentation.
   await expect(page.getByRole("button", { name: t("web.signIn.button") })).toBeVisible();
-  await expect(page.getByRole("button", { name: t("web.home.nav.signIn"), exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: t("web.home.nav.signIn"), exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: t("web.home.footer.privacy") })).toBeVisible();
 });
 
