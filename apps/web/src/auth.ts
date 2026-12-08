@@ -1,8 +1,25 @@
 import { ownerFromDiscordProfile } from "@microbeta/core";
 import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
 import Discord from "next-auth/providers/discord";
 import { authConfig } from "./auth.config";
-import { upsertOwner } from "./server/owner";
+import { devLoginEnabled } from "./server/dev-login";
+import { findOwner, upsertOwner } from "./server/owner";
+
+/** Connexion sous l'identité d'un porteur de la BDD locale, sans Discord. Voir server/dev-login.ts. */
+const devLogin = Credentials({
+  id: "dev",
+  name: "dev",
+  credentials: { ownerId: {} },
+  async authorize(credentials) {
+    if (!devLoginEnabled()) return null;
+    const ownerId = typeof credentials.ownerId === "string" ? credentials.ownerId : "";
+    const owner = ownerId ? await findOwner(ownerId) : null;
+    return owner
+      ? { id: owner.id, name: owner.name, email: owner.email, image: owner.avatarUrl }
+      : null;
+  },
+});
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
@@ -15,6 +32,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return { id: owner.id, name: owner.name, email: owner.email, image: owner.avatarUrl };
       },
     }),
+    ...(devLoginEnabled() ? [devLogin] : []),
   ],
   callbacks: {
     ...authConfig.callbacks,

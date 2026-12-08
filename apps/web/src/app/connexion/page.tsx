@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
+import { devLoginEnabled, devLoginOwners } from "@/server/dev-login";
 import { safeCallbackPath } from "@/server/redirect";
 import { getOwner } from "@/server/session";
 
@@ -35,6 +36,13 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
     await signIn("discord", { redirectTo: callbackPath });
   }
 
+  async function signInAsDevOwner(formData: FormData) {
+    "use server";
+    await signIn("dev", { ownerId: formData.get("ownerId"), redirectTo: callbackPath });
+  }
+
+  const devOwners = devLoginEnabled() ? await devLoginOwners() : null;
+
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6">
       <div className="flex flex-col gap-2">
@@ -55,6 +63,39 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
           {t("web.signIn.button")}
         </Button>
       </form>
+      {devOwners ? (
+        <section
+          aria-labelledby="dev-login-title"
+          className="flex flex-col gap-3 rounded-lg border border-dashed border-warning/60 bg-warning/5 p-4"
+          data-testid="dev-login"
+        >
+          <div className="flex flex-col gap-1">
+            <h2 id="dev-login-title" className="text-sm font-semibold">
+              {t("web.signIn.dev.title")}
+            </h2>
+            <p className="text-sm text-muted-foreground">{t("web.signIn.dev.intro")}</p>
+          </div>
+          {devOwners.length === 0 ? (
+            <p className="text-sm">{t("web.signIn.dev.empty")}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {devOwners.map((owner) => (
+                <li key={owner.id}>
+                  <form action={signInAsDevOwner}>
+                    <input type="hidden" name="ownerId" value={owner.id} />
+                    <Button type="submit" variant="outline" className="w-full justify-between">
+                      {t("web.signIn.dev.as", { name: owner.name })}
+                      <span className="text-xs text-muted-foreground">
+                        {t(`web.plan.names.${owner.plan}`)}
+                      </span>
+                    </Button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
     </main>
   );
 }
