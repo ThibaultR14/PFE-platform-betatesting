@@ -21,8 +21,9 @@ const nextConfig: NextConfig = {
   // importés (#76), qui embarque pdf.js et des dépendances optionnelles.
   serverExternalPackages: ["pg-boss", "mammoth", "unpdf"],
   experimental: {
-    // Import d'un plan de test : fichier de 5 Mo au plus (IMPORT_LIMITS), plus les réglages.
-    serverActions: { bodySizeLimit: "6mb" },
+    // Import d'un plan de test : fichier de 4 Mo au plus (IMPORT_LIMITS), plus les réglages.
+    // Vercel refuse de toute façon un corps de plus de 4,5 Mo.
+    serverActions: { bodySizeLimit: "4.5mb" },
   },
   images: {
     // Avatars des porteurs (profil Discord).

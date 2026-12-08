@@ -4,8 +4,8 @@
  */
 
 export const IMPORT_LIMITS = {
-  /** Taille du fichier déposé. */
-  fileBytesMax: 5 * 1024 * 1024,
+  /** Taille du fichier déposé : sous la limite de 4,5 Mo du corps des requêtes sur Vercel. */
+  fileBytesMax: 4 * 1024 * 1024,
   /** Texte envoyé à l'IA (environ 4 000 tokens : tient dans les limites gratuites de Groq) ; au-delà, il est coupé et le porteur prévenu. */
   textCharsMax: 15_000,
   /** Un plan existant peut être long : plus de micro-tests qu'une génération. */

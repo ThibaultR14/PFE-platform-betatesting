@@ -165,10 +165,10 @@ Le schéma qui fait foi est [`packages/db/prisma/schema.prisma`](../packages/db/
 
 ## Environnements
 
-| Env   | Web                                 | Bot                                    | BDD                                                                                     |
-| ----- | ----------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------- |
-| local | `pnpm dev`                          | `pnpm dev` (bot de test Discord dédié) | Docker Compose, port 5433 : `microbeta` (dev) et `microbeta_test` (tests d'intégration) |
-| CI    | `next build` + `start` (Playwright) | —                                      | service Postgres GitHub Actions (`microbeta_test`)                                      |
-| prod  | Vercel                              | Railway service                        | Railway Postgres                                                                        |
+| Env   | Web                                 | Bot                                             | BDD                                                                                     |
+| ----- | ----------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------- |
+| local | `pnpm dev`                          | `pnpm dev` (bot de test Discord dédié)          | Docker Compose, port 5433 : `microbeta` (dev) et `microbeta_test` (tests d'intégration) |
+| CI    | `next build` + `start` (Playwright) | —                                               | service Postgres GitHub Actions (`microbeta_test`)                                      |
+| prod  | Vercel (`apps/web`, région `fra1`)  | Railway (`apps/bot/Dockerfile`, `railway.json`) | Railway Postgres ; migrations au déploiement du bot                                     |
 
-Chaque dev a **son propre bot Discord de test** et son propre serveur de test, pour ne pas se marcher dessus. Installation pas à pas : [dev-setup.md](dev-setup.md).
+Chaque dev a **son propre bot Discord de test** et son propre serveur de test, pour ne pas se marcher dessus. Installation pas à pas : [dev-setup.md](dev-setup.md). Mise en production : [deploy.md](deploy.md).

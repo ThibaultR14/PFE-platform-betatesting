@@ -1,0 +1,20 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "apps/bot/Dockerfile",
+    "watchPatterns": [
+      "apps/bot/**",
+      "packages/core/**",
+      "packages/db/**",
+      "packages/i18n/**",
+      "packages/jobs/**",
+      "pnpm-lock.yaml"
+    ]
+  },
+  "deploy": {
+    "preDeployCommand": ["pnpm --dir /app db:deploy"],
+    "restartPolicyType": "ALWAYS",
+    "numReplicas": 1
+  }
+}

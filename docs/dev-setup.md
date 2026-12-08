@@ -64,7 +64,7 @@ Pour s'y retrouver, on nomme les trois de la même façon :
 4. Invite le bot : Developer Portal → **OAuth2 → URL Generator** :
    - scopes `bot` et `applications.commands` (sans ce dernier, `/aide` n'apparaît pas) ;
    - si la liste **Integration Type** est affichée : **Guild Install** ;
-   - permissions `View Channels`, `Send Messages`, `Embed Links`, `Read Message History` (en français : Voir les salons, Envoyer des messages, Intégrer des liens, Voir les anciens messages) ;
+   - permissions `View Channels`, `Send Messages`, `Embed Links`, `Read Message History`, `Create Instant Invite` (en français : Voir les salons, Envoyer des messages, Intégrer des liens, Voir les anciens messages, Créer une invitation). La dernière permet au site d'ajouter un testeur au serveur commun quand il accepte une invitation (`guilds.join`) ;
    - ouvre l'URL générée et choisis ton serveur de test. Le bot apparaît dans les membres, hors ligne tant qu'il n'est pas lancé.
 
 ## 5. Remplir `.env`
@@ -201,7 +201,7 @@ Avec `GROQ_API_KEY` dans `.env` (ou `AI_PROVIDER="fake"` pour un corpus simulé,
 
 ### Tester l'import d'un plan de test
 
-Même configuration que la génération. Onglet **Corpus** (vide) → « Importer un fichier » : dépose un `.xlsx`, `.csv`, `.docx`, `.pdf` ou `.txt` (5 Mo au plus), une ligne ou un paragraphe par question idéalement.
+Même configuration que la génération. Onglet **Corpus** (vide) → « Importer un fichier » : dépose un `.xlsx`, `.csv`, `.docx`, `.pdf` ou `.txt` (4 Mo au plus), une ligne ou un paragraphe par question idéalement.
 
 - l'IA reprend les tâches et les questions du document et les range en micro-tests, modifiables ensuite ; une ligne `AiUsage` `GENERATE` par appel ;
 - le fichier n'est pas conservé (lu en mémoire) ; au-delà de 15 000 caractères de texte, seul le début est lu et un message le signale ;
