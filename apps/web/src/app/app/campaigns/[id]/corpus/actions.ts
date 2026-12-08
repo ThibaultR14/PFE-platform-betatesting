@@ -41,12 +41,15 @@ export async function saveMicroTestAction(
     return { status: "invalid", errors: parsed.errors, values };
   }
 
-  const saved =
-    microTestId === null
-      ? (await addMicroTest(owner.id, campaignId, parsed.value)) !== null
-      : await updateMicroTest(owner.id, microTestId, parsed.value);
+  if (microTestId === null) {
+    const added = await addMicroTest(owner.id, campaignId, parsed.value);
+    revalidatePath(corpusPath(campaignId));
+    return added ? { status: "saved", at: Date.now(), addedId: added.id } : { status: "notFound" };
+  }
+  const saved = await updateMicroTest(owner.id, microTestId, parsed.value);
   revalidatePath(corpusPath(campaignId));
-  return saved ? { status: "saved", at: Date.now() } : { status: "notFound" };
+  revalidatePath(`${corpusPath(campaignId)}/${microTestId}`);
+  return saved ? { status: "saved", at: Date.now(), addedId: null } : { status: "notFound" };
 }
 
 /** Supprime ou archive un micro-test. `notFound` s'il n'existe plus (ou n'est pas au porteur). */

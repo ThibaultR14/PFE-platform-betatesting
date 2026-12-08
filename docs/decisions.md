@@ -2,6 +2,15 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-08 - Corpus : questions visibles depuis la liste, consignes mises en avant
+
+- Contexte : #74, retour de test. Après une génération IA, le porteur ne trouvait pas comment modifier les questions : on n'y accédait qu'en cliquant sur le titre du micro-test.
+- Décision :
+  - chaque carte du corpus a un bouton « Modifier les questions (n) » et une liste dépliable (`<details>`) de ses questions ;
+  - créer un micro-test ouvre directement l'éditeur de ses questions ;
+  - le champ `instructions` s'affiche « Ce que le testeur doit faire » (« À faire : » sur la carte), et se modifie aussi depuis la page des questions. Pas de changement de schéma.
+- Alternatives écartées : éditer les questions directement dans la liste du corpus (une page très longue, deux listes réordonnables imbriquées) ; ouvrir les questions dans une fenêtre (perd l'adresse de la page et le retour arrière).
+
 ## 2026-12-08 - Mode sombre, par défaut
 
 - Contexte : #73, retour de test. Revient sur la décision du 2026-12-02 (« pas de mode sombre dans le MVP »).

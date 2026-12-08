@@ -25,7 +25,12 @@ export async function getOwnerCorpus(ownerId: string, campaignId: string) {
           instructions: true,
           estimatedMinutes: true,
           archivedAt: true,
-          _count: { select: { questions: { where: { archivedAt: null } } } },
+          // Questions actives, pour les montrer sous chaque micro-test sans changer de page.
+          questions: {
+            where: { archivedAt: null },
+            orderBy: { position: "asc" },
+            select: { id: true, type: true, prompt: true },
+          },
           assignments: { select: { sentAt: true } },
         },
       },
@@ -33,9 +38,9 @@ export async function getOwnerCorpus(ownerId: string, campaignId: string) {
   });
   if (!campaign) return null;
 
-  const microTests = campaign.microTests.map(({ _count, assignments, ...mt }) => ({
+  const microTests = campaign.microTests.map(({ assignments, ...mt }) => ({
     ...mt,
-    questionCount: _count.questions,
+    questionCount: mt.questions.length,
     /** Testeurs à qui il est attribué (envoyé ou planifié) : s'il y en a, il sera archivé. */
     assignmentCount: assignments.length,
     /** Testeurs qui l'ont déjà reçu. */

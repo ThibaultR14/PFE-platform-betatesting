@@ -58,12 +58,15 @@ function MicroTestForm({
     if (state?.status === "saved") {
       toast.success(t(microTest ? "web.corpus.toasts.saved" : "web.corpus.toasts.added"));
       onDone();
+      // Un micro-test tout neuf n'a pas de question : on ouvre directement son éditeur.
+      if (state.addedId) router.push(`/app/campaigns/${campaignId}/corpus/${state.addedId}`);
+      else router.refresh();
     } else if (state?.status === "notFound") {
       toast.error(t("web.corpus.toasts.notFound"));
       router.refresh();
       onDone();
     }
-  }, [state, microTest, onDone, router]);
+  }, [state, microTest, onDone, router, campaignId]);
 
   const invalid = state?.status === "invalid" ? state : null;
   const value = (field: MicroTestField, initial: string) => invalid?.values[field] ?? initial;
