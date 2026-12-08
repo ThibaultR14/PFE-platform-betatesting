@@ -35,10 +35,15 @@ describe("getCampaignProgress (données du seed)", () => {
       Chloé: ["INACTIVE", ["LATE", "NONE", "NONE"], 0],
       David: ["UNREACHABLE", ["SCHEDULED", "NONE", "NONE"], 0],
       Emma: ["OPTED_OUT", ["COMPLETED", "NONE", "NONE"], 1],
+      // Micro-test 3 planifié pour demain.
+      Farid: ["ACTIVE", ["COMPLETED", "COMPLETED", "SCHEDULED"], 2],
+      // Micro-test 2 envoyé il y a 6 h : pas encore en retard.
+      Gaëlle: ["ACTIVE", ["COMPLETED", "SENT", "NONE"], 1],
+      Hugo: ["ACTIVE", ["COMPLETED", "COMPLETED", "COMPLETED"], 3],
     });
-    // Emma (désinscrite) est exclue : 3 terminés sur 4 testeurs × 3 micro-tests.
-    expect(progress.completion).toEqual({ completed: 3, expected: 12, rate: 0.25 });
-    expect(progress.testerCounts).toEqual({ ACTIVE: 2, INACTIVE: 1, UNREACHABLE: 1, OPTED_OUT: 1 });
+    // Emma (désinscrite) est exclue : 9 terminés sur 7 testeurs × 3 micro-tests.
+    expect(progress.completion).toEqual({ completed: 9, expected: 21, rate: 9 / 21 });
+    expect(progress.testerCounts).toEqual({ ACTIVE: 5, INACTIVE: 1, UNREACHABLE: 1, OPTED_OUT: 1 });
     expect(progress.lateCount).toBe(3);
 
     // Un autre porteur ne voit rien.

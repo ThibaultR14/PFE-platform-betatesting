@@ -24,7 +24,7 @@ pnpm install                 # génère aussi le client Prisma
 cp .env.example .env         # PowerShell : Copy-Item .env.example .env
 docker compose up -d --wait  # attend que Postgres soit prêt (port 5433, bases microbeta et microbeta_test)
 pnpm db:deploy               # applique les migrations sur la base de dev
-pnpm db:seed                 # données de démo (efface et recrée)
+pnpm db:seed                 # données de la démo jury (efface et recrée), voir docs/demo.md
 ```
 
 Le `.env` copié marche tel quel pour la base de données. Le reste (Discord, Stripe…) se remplit plus bas, au fur et à mesure.

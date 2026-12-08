@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPrismaClient } from "./client";
-import { SEED_COUNTS, seed } from "./seed";
+import { demoPdf, SEED_COUNTS, seed } from "./seed";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 
@@ -17,6 +17,7 @@ async function countAll() {
     testerQuestion: await prisma.testerQuestion.count(),
     aiUsage: await prisma.aiUsage.count(),
     outboundMessage: await prisma.outboundMessage.count(),
+    microTestResource: await prisma.microTestResource.count(),
   };
 }
 
@@ -114,6 +115,33 @@ describe("seed", () => {
     await seed(prisma);
   });
 
+  it("joint un PDF et un lien aux micro-tests, et renvoie un micro-test ouvert", async () => {
+    const result = await seed(prisma);
+    const resources = await prisma.microTestResource.findMany({
+      orderBy: { kind: "asc" },
+      include: { file: true },
+    });
+    expect(resources.map((r) => [r.kind, r.label])).toEqual([
+      ["LINK", "Maquette du formulaire de trajet"],
+      ["FILE", "Guide de démarrage"],
+    ]);
+    expect(resources[1]?.file?.data.length).toBe(resources[1]?.sizeBytes);
+
+    const open = await prisma.assignment.findUniqueOrThrow({
+      where: { id: result.openAssignment.assignmentId },
+      include: { answers: true },
+    });
+    expect(open).toMatchObject({ status: "SENT", testerId: result.openAssignment.testerId });
+    expect(open.answers).toHaveLength(0);
+  });
+
+  it("donne la campagne au compte Discord de la démo s'il est fourni", async () => {
+    await seed(prisma, new Date(), { ownerDiscordId: "123456789012345678" });
+    const campaign = await prisma.campaign.findFirstOrThrow({ include: { owner: true } });
+    expect(campaign.owner.discordId).toBe("123456789012345678");
+    await seed(prisma);
+  });
+
   it("refuse de tourner en production", async () => {
     const previous = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
@@ -122,5 +150,21 @@ describe("seed", () => {
     } finally {
       process.env.NODE_ENV = previous;
     }
+  });
+});
+
+describe("demoPdf", () => {
+  it("produit un PDF dont la table xref pointe sur chaque objet", () => {
+    const text = new TextDecoder("latin1").decode(demoPdf(["Bonjour (test)"]));
+    expect(text.startsWith("%PDF-1.4\n")).toBe(true);
+    expect(text.endsWith("%%EOF\n")).toBe(true);
+    expect(text).toContain("(Bonjour \\(test\\)) Tj");
+    const startxref = Number(/startxref\n(\d+)/.exec(text)?.[1]);
+    expect(text.slice(startxref).startsWith("xref")).toBe(true);
+    const offsets = [...text.matchAll(/^(\d{10}) 00000 n $/gm)].map((m) => Number(m[1]));
+    expect(offsets).toHaveLength(5);
+    offsets.forEach((offset, i) =>
+      expect(text.slice(offset).startsWith(`${i + 1} 0 obj`)).toBe(true),
+    );
   });
 });

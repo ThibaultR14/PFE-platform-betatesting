@@ -1,0 +1,9 @@
+Étape;Consigne;Question;Type de réponse;Choix
+Découverte;Installez Flashy et ouvrez l'écran d'accueil sans rien créer.;Avez-vous compris à quoi sert l'appli ?;Oui / non;
+Découverte;;À quel point l'accueil vous donne envie de continuer ?;Note de 1 à 5;
+Découverte;;Qu'est-ce qui vous a surpris ?;Texte libre;
+Première fiche;Créez une fiche de révision sur un cours de votre choix.;Créer une fiche était-il facile ?;Note de 1 à 5;
+Première fiche;;Qu'est-ce qui vous a gêné ?;Choix multiple;Trop de champs|Mise en forme|Ajout d'image|Rien
+Première fiche;;Combien de temps cela vous a-t-il pris ?;Choix unique;Moins d'une minute|1 à 3 minutes|Plus de 3 minutes
+Réviser;Lancez une session de révision de 5 fiches.;La répétition espacée vous paraît-elle claire ?;Oui / non;
+Réviser;;Que changeriez-vous en priorité ?;Texte libre;
