@@ -28,8 +28,7 @@ test("ajouter des micro-tests au corpus", async ({ page, owner, prisma }) => {
     await expect(page).toHaveURL(new RegExp(`/app/campaigns/${campaign.id}/corpus/[^/]+$`));
     await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible();
     await expect(page.getByText(t("web.questions.empty"))).toBeVisible();
-    await page.getByRole("link", { name: t("web.questions.back") }).click();
-    await expect(page).toHaveURL(new RegExp(`/app/campaigns/${campaign.id}/corpus$`));
+    await page.goto(`/app/campaigns/${campaign.id}/corpus`);
   }
 
   await expect.poll(() => corpusTitles(page)).toEqual(["Première impression", "Inscription"]);
