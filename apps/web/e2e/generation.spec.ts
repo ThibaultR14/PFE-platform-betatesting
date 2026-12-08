@@ -13,7 +13,8 @@ test("générer le corpus avec l'IA crée un brouillon modifiable", async ({
 
   await page.getByRole("button", { name: t("web.generation.open") }).click();
   const dialog = page.getByRole("dialog", { name: t("web.generation.title") });
-  // La description utilisée est rappelée.
+  // La description utilisée est rappelée (repliée par défaut).
+  await dialog.getByText(t("web.generation.source")).click();
   await expect(dialog.getByText(campaign.productDescription)).toBeVisible();
   await dialog.getByRole("button", { name: t("web.generation.submit") }).click();
 
@@ -33,6 +34,42 @@ test("générer le corpus avec l'IA crée un brouillon modifiable", async ({
 
   const usage = await prisma.aiUsage.findFirstOrThrow({ where: { campaignId: campaign.id } });
   expect(usage).toMatchObject({ userId: owner.id, kind: "GENERATE", model: "fake" });
+});
+
+test("les réglages du porteur guident la génération", async ({ page, owner, prisma }) => {
+  const { campaign } = await campaignWith(prisma, owner.id, []);
+  await page.goto(`/app/campaigns/${campaign.id}/corpus`);
+  await page.getByRole("button", { name: t("web.generation.open") }).click();
+  const dialog = page.getByRole("dialog", { name: t("web.generation.title") });
+
+  // Aucun type coché : refusé, avec le message sous le champ.
+  for (const kind of ["TEXT", "RATING", "SINGLE", "MULTI", "YESNO"] as const) {
+    await dialog.getByLabel(t(`web.questionTypes.${kind}`)).uncheck();
+  }
+  await dialog.getByRole("button", { name: t("web.generation.submit") }).click();
+  await expect(dialog.getByText(t("web.generation.guidance.errors.noType"))).toBeVisible();
+
+  // Consignes, 3 micro-tests, oui/non seulement, 8 minutes.
+  await dialog.getByLabel(t("web.questionTypes.YESNO")).check();
+  await dialog
+    .getByLabel(t("web.generation.guidance.notes.label"))
+    .fill("Concentrez-vous sur la réservation d'un trajet.");
+  await dialog.getByLabel(t("web.generation.guidance.count.label")).selectOption("3");
+  await dialog.getByLabel(t("web.generation.guidance.minutes.label")).fill("8");
+  await dialog.getByRole("button", { name: t("web.generation.submit") }).click();
+
+  await expect(dialog).toBeHidden();
+  // Le fournisseur simulé respecte les réglages reçus dans le prompt (packages/ai/src/fake.ts).
+  await expect(page.getByTestId("microtest-title")).toHaveText(["Étape 1", "Étape 2", "Étape 3"]);
+  await expect(page.getByText("réservation d'un trajet").first()).toBeVisible();
+  await expect(page.getByTestId("corpus-summary")).toHaveText(
+    t("web.corpus.summary.many", { count: 3, total: 24 }),
+  );
+  const types = await prisma.question.findMany({
+    where: { microTest: { campaignId: campaign.id } },
+    select: { type: true },
+  });
+  expect(new Set(types.map((q) => q.type))).toEqual(new Set(["YESNO"]));
 });
 
 test("le bouton n'apparaît que sur un corpus vide", async ({ page, owner, prisma }) => {

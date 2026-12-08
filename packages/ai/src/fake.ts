@@ -1,4 +1,4 @@
-import { evenSplit } from "@microbeta/core";
+import { QUESTION_KINDS, evenSplit, type QuestionKind } from "@microbeta/core";
 import type { GeneratedCorpus } from "./corpus";
 import type { AiProvider, AiRequest, AiResult } from "./provider";
 import { GeneratedSplitSchema, type GeneratedSplit } from "./split";
@@ -59,6 +59,57 @@ export const FAKE_CORPUS: GeneratedCorpus = {
   ],
 };
 
+/** Contenu d'une balise du prompt (`<nom>…</nom>`), ou `undefined`. */
+function promptTag(prompt: string, name: string): string | undefined {
+  const start = prompt.indexOf(`<${name}>`);
+  const end = prompt.indexOf(`</${name}>`, start);
+  return start === -1 || end === -1 ? undefined : prompt.slice(start + name.length + 2, end).trim();
+}
+
+function fakeQuestion(type: QuestionKind, index: number) {
+  const choices = type === "SINGLE" || type === "MULTI";
+  return {
+    type,
+    prompt: `Question ${index + 1} (${type})`,
+    options: choices ? ["Oui, tout à fait", "Plutôt", "Pas du tout"] : [],
+    required: type !== "TEXT",
+  };
+}
+
+/**
+ * Génération simulée. Sans réglage du porteur : `FAKE_CORPUS`. Avec des réglages (#75), relus
+ * dans les balises du prompt : un corpus qui les respecte (nombre de micro-tests, durée, types
+ * autorisés) et qui cite les consignes, pour vérifier sans réseau qu'elles arrivent à l'IA.
+ */
+export function fakeCorpus(prompt: string): GeneratedCorpus {
+  const count = Number(promptTag(prompt, "nombre_de_micro_tests"));
+  const minutes = Number(promptTag(prompt, "duree_minutes"));
+  const listed = (promptTag(prompt, "types_autorises") ?? "").split(",");
+  const types = QUESTION_KINDS.filter((kind) => listed.includes(kind));
+  const notes = promptTag(prompt, "consignes");
+  const guided =
+    Number.isInteger(count) ||
+    (types.length > 0 && types.length < QUESTION_KINDS.length) ||
+    (Number.isInteger(minutes) && minutes !== 5) ||
+    notes !== undefined;
+  if (!guided) return FAKE_CORPUS;
+
+  const allowed = types.length > 0 ? types : [...QUESTION_KINDS];
+  return {
+    microTests: Array.from(
+      { length: Number.isInteger(count) ? count : FAKE_CORPUS.microTests.length },
+      (_, i) => ({
+        title: `Étape ${i + 1}`,
+        instructions: notes
+          ? `Selon vos consignes : ${notes.slice(0, 200)}`
+          : "Suivez le parcours indiqué, puis répondez aux questions.",
+        estimatedMinutes: Number.isInteger(minutes) ? minutes : 5,
+        questions: [0, 1, 2].map((j) => fakeQuestion(allowed[(i * 3 + j) % allowed.length]!, j)),
+      }),
+    ),
+  };
+}
+
 /**
  * Découpage simulé : les références de la demande (`ref="q1"`…), dans l'ordre, en groupes de
  * 3 à 5 (`core.evenSplit`).
@@ -76,7 +127,7 @@ export function fakeSplit(prompt: string): GeneratedSplit {
 }
 
 /**
- * Fournisseur simulé : renvoie `FAKE_CORPUS` (ou `fakeSplit` pour un découpage) sans appel réseau. Seulement pour les tests E2E
+ * Fournisseur simulé : renvoie `fakeCorpus` (ou `fakeSplit` pour un découpage) sans appel réseau. Seulement pour les tests E2E
  * (`AI_PROVIDER=fake`) et le développement sans clé API.
  */
 export class FakeProvider implements AiProvider {
@@ -85,7 +136,7 @@ export class FakeProvider implements AiProvider {
     const output =
       (request.schema as unknown) === GeneratedSplitSchema
         ? fakeSplit(request.prompt)
-        : FAKE_CORPUS;
+        : fakeCorpus(request.prompt);
     const parsed = request.schema.safeParse(output);
     return parsed.success
       ? { status: "ok", output: parsed.data, usage }

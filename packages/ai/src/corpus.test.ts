@@ -2,11 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 import {
   AiGenerationError,
   CORPUS_SYSTEM_PROMPT,
+  corpusPrompt,
+  corpusSystemPrompt,
   generateCorpus,
   validateCorpus,
   type GeneratedCorpus,
 } from "./corpus";
-import { FAKE_CORPUS } from "./fake";
+import { DEFAULT_GUIDANCE, type GenerationGuidance } from "@microbeta/core";
+import { FAKE_CORPUS, FakeProvider, fakeCorpus } from "./fake";
 import {
   AiUnavailableError,
   type AiCallUsage,
@@ -167,5 +170,89 @@ describe("validateCorpus", () => {
         "Micro-test 1, question 2 : deux choix identiques.",
       ],
     });
+  });
+});
+
+describe("génération guidée par le porteur (#75)", () => {
+  const GUIDED: GenerationGuidance = {
+    notes: "Concentrez-vous sur la réservation d'un trajet.",
+    microTestCount: 3,
+    minutes: 8,
+    questionTypes: ["RATING", "YESNO"],
+    tone: "vous",
+  };
+
+  it("sans réglage, le message système reste celui par défaut, en tutoiement", () => {
+    expect(corpusSystemPrompt(DEFAULT_GUIDANCE)).toBe(CORPUS_SYSTEM_PROMPT);
+    expect(CORPUS_SYSTEM_PROMPT).toContain("Tutoie le testeur.");
+    expect(CORPUS_SYSTEM_PROMPT).toContain("Prévois 2 à 6 micro-tests");
+  });
+
+  it("le message système suit les réglages : nombre, durée, types, ton", () => {
+    const system = corpusSystemPrompt(GUIDED);
+    expect(system).toContain("Prévois exactement 3 micro-tests.");
+    expect(system).toContain("dure environ 8 minutes");
+    expect(system).toContain("Types de question autorisés (n'en utilise aucun autre)");
+    expect(system).toContain("RATING : note de 1 à 5");
+    expect(system).not.toContain("SINGLE :");
+    expect(system).not.toContain("TEXT :");
+    expect(system).toContain("Vouvoie le testeur.");
+    expect(system).toContain('"options" est toujours une liste vide.');
+  });
+
+  it("les consignes vont dans le message utilisateur, encadrées comme des données", () => {
+    const prompt = corpusPrompt(PRODUCT, [], GUIDED);
+    expect(prompt).toContain(
+      ["<consignes>", "Concentrez-vous sur la réservation d'un trajet.", "</consignes>"].join("\n"),
+    );
+    expect(prompt).toContain("<nombre_de_micro_tests>3</nombre_de_micro_tests>");
+    expect(prompt).toContain("<types_autorises>RATING,YESNO</types_autorises>");
+    expect(corpusPrompt(PRODUCT)).not.toContain("<consignes>");
+  });
+
+  it("refuse un corpus qui ne respecte pas le nombre ou les types demandés", () => {
+    const result = validateCorpus(FAKE_CORPUS, GUIDED);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.errors).toContain("2 micro-tests : il en faut exactement 3.");
+    expect(result.errors).toContain(
+      "Micro-test 1, question 3 : type TEXT non autorisé (seulement RATING, YESNO).",
+    );
+  });
+
+  it("generateCorpus passe les réglages au modèle et les vérifie", async () => {
+    const { provider, requests } = scripted(
+      ok(FAKE_CORPUS),
+      ok(fakeCorpus(corpusPrompt(PRODUCT, [], GUIDED))),
+    );
+    const draft = await generateCorpus({
+      provider,
+      model: "claude-haiku-5-5",
+      product: PRODUCT,
+      guidance: GUIDED,
+      onUsage: vi.fn(),
+    });
+    // Le corpus par défaut ne convient pas : seconde tentative avec les erreurs.
+    expect(requests).toHaveLength(2);
+    expect(requests[0]?.system).toContain("Prévois exactement 3 micro-tests.");
+    expect(requests[1]?.prompt).toContain("il en faut exactement 3");
+    expect(draft.microTests).toHaveLength(3);
+  });
+
+  it("le fournisseur simulé respecte les réglages et cite les consignes", async () => {
+    const draft = await generateCorpus({
+      provider: new FakeProvider(),
+      model: "fake",
+      product: PRODUCT,
+      guidance: GUIDED,
+      onUsage: vi.fn(),
+    });
+    expect(draft.microTests).toHaveLength(3);
+    const types = draft.microTests.flatMap((mt) => mt.questions.map((q) => q.type));
+    expect(new Set(types)).toEqual(new Set(["RATING", "YESNO"]));
+    expect(draft.microTests[0]?.microTest.instructions).toContain("réservation d'un trajet");
+    expect(draft.microTests[0]?.microTest.estimatedMinutes).toBe(8);
+    // Sans réglage : le corpus fixe habituel.
+    expect(fakeCorpus(corpusPrompt(PRODUCT))).toBe(FAKE_CORPUS);
   });
 });

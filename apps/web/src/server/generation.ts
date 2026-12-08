@@ -7,6 +7,7 @@ import {
   type AiProvider,
   type DraftCorpus,
 } from "@microbeta/ai";
+import { DEFAULT_GUIDANCE, type GenerationGuidance } from "@microbeta/core";
 import { getPrisma, Prisma } from "@microbeta/db";
 import { randomUUID } from "node:crypto";
 import { recordAiUsage } from "./ai-usage";
@@ -43,6 +44,8 @@ export async function generateCampaignCorpus(
   ownerId: string,
   campaignId: string,
   config: { provider: AiProvider; model: string } = generationConfig(),
+  /** Réglages du porteur (#75), déjà validés par `core.parseGenerationGuidance`. */
+  guidance: GenerationGuidance = DEFAULT_GUIDANCE,
 ): Promise<GenerationOutcome> {
   const prisma = getPrisma();
   const campaign = await prisma.campaign.findFirst({
@@ -64,6 +67,7 @@ export async function generateCampaignCorpus(
         description: campaign.productDescription,
         url: campaign.productUrl,
       },
+      guidance,
       // Chaque appel facturé, réussi ou non.
       onUsage: (usage) => recordAiUsage(operation, usage),
     });
