@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/format";
 import { joinSecret } from "@/server/discord-oauth";
 import { existingTester, getInvitation, type Invitation } from "@/server/invitation";
 import { acceptInvitationAction, refuseInvitationAction } from "./actions";
+import { CornerThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -74,8 +75,9 @@ export default async function JoinPage({
 
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col gap-6 px-6 py-12">
+      <CornerThemeToggle />
       <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-primary">{t("app.name")}</p>
+        <p className="text-sm font-medium text-primary-text">{t("app.name")}</p>
         <h1 className="text-2xl font-semibold">
           {t("web.join.title", { campaign: invitation.name })}
         </h1>
@@ -98,7 +100,7 @@ export default async function JoinPage({
               href={invitation.productUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+              className="w-fit text-sm font-medium text-primary-text underline-offset-4 hover:underline"
             >
               {t("web.join.product")}
             </a>
@@ -113,7 +115,7 @@ export default async function JoinPage({
           className={
             SUCCESS.has(outcome)
               ? "rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm"
-              : "rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-red-700"
+              : "rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive-text"
           }
         >
           {t(`web.join.outcome.${outcome}`)}
@@ -148,7 +150,7 @@ export default async function JoinPage({
           <p className="text-sm">{t("web.join.consent.data")}</p>
           <Link
             href="/confidentialite"
-            className="w-fit text-sm text-primary underline-offset-4 hover:underline"
+            className="w-fit text-sm text-primary-text underline-offset-4 hover:underline"
           >
             {t("web.join.consent.privacy")}
           </Link>

@@ -46,7 +46,7 @@ export async function EraseSection({ query }: { query: string | undefined }) {
         </Button>
       </form>
       {invalid && (
-        <p id="erase-discord-error" className="text-sm text-destructive">
+        <p id="erase-discord-error" className="text-sm text-destructive-text">
           {t("web.admin.erase.invalid")}
         </p>
       )}

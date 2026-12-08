@@ -47,7 +47,7 @@ function PlanCard({
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-lg font-semibold">{t(`web.plan.names.${plan}`)}</h2>
           {current ? (
-            <span className="text-xs font-medium text-primary">{t("web.plan.yourPlan")}</span>
+            <span className="text-xs font-medium text-primary-text">{t("web.plan.yourPlan")}</span>
           ) : null}
         </div>
         <p className="text-2xl font-semibold">{price}</p>
@@ -95,7 +95,7 @@ export default async function PlanPage({ searchParams }: { searchParams: SearchP
       {state === "indisponible" ? (
         <p
           role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-red-700"
+          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive-text"
         >
           {t("web.plan.errors.unavailable")}
         </p>

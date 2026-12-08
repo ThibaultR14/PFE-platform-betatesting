@@ -1,5 +1,6 @@
 import { t } from "@microbeta/i18n";
 import type { Metadata } from "next";
+import { CornerThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = { title: `${t("web.privacy.title")} · ${t("app.name")}` };
 
@@ -9,8 +10,9 @@ const SECTIONS = ["who", "data", "why", "consent", "retention", "access"] as con
 export default function PrivacyPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 px-6 py-12">
+      <CornerThemeToggle />
       <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-primary">{t("app.name")}</p>
+        <p className="text-sm font-medium text-primary-text">{t("app.name")}</p>
         <h1 className="text-2xl font-semibold">{t("web.privacy.title")}</h1>
         <p className="text-sm text-muted-foreground">{t("web.privacy.updated")}</p>
       </header>

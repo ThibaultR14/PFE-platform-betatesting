@@ -88,7 +88,7 @@ export function MicroTestCard({
               size="icon-sm"
               aria-label={t("web.corpus.card.removeLabel", { title: microTest.title })}
               title={t("web.corpus.card.remove")}
-              className="text-muted-foreground hover:text-red-700"
+              className="text-muted-foreground hover:text-destructive-text"
             >
               <Trash2Icon aria-hidden />
             </Button>

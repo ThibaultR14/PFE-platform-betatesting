@@ -177,7 +177,7 @@ export function SplitDialog({
         ) : error ? (
           <p
             role="alert"
-            className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-red-700"
+            className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive-text"
           >
             {t(`web.split.errors.${error}`)}
           </p>

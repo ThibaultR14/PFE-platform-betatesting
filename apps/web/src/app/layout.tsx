@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
+import { THEME_INIT_SCRIPT } from "@/lib/theme-script";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
@@ -17,7 +18,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr" className={cn(inter.variable, jetbrainsMono.variable)}>
+    // `dark` par défaut ; le script peut l'enlever avant l'hydratation (d'où suppressHydrationWarning).
+    <html
+      lang="fr"
+      className={cn("dark", inter.variable, jetbrainsMono.variable)}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen">
         {children}
         <Toaster />

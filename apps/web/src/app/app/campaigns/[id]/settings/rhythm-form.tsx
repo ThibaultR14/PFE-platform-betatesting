@@ -43,13 +43,13 @@ export function RhythmForm({
       {state?.status === "invalid" ? (
         <p
           role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-red-700"
+          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive-text"
         >
           {t("web.settings.errorSummary")}
         </p>
       ) : null}
       {state?.status === "notEditable" || state?.status === "notFound" ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive-text">
           {t(
             state.status === "notEditable"
               ? "web.settings.notEditable"
@@ -82,7 +82,7 @@ export function RhythmForm({
               aria-required
             />
             {error ? (
-              <p id={errorId} className="text-sm text-red-700">
+              <p id={errorId} className="text-sm text-destructive-text">
                 {t(`web.settings.errors.${error}`, {
                   min: RHYTHM_LIMITS.hoursMin,
                   max: RHYTHM_LIMITS.hoursMax,

@@ -113,7 +113,7 @@ function OptionsEditor({ initial, error }: { initial: string[]; error?: Question
         {t("web.questions.form.fields.options.add")}
       </Button>
       {error ? (
-        <p id={errorId} className="text-sm text-red-700">
+        <p id={errorId} className="text-sm text-destructive-text">
           {errorMessage(error, "options")}
         </p>
       ) : null}
@@ -173,7 +173,7 @@ function QuestionForm({
       {state?.status === "typeLocked" ? (
         <p
           role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-red-700"
+          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive-text"
         >
           {t("web.questions.form.errors.typeLocked")}
         </p>
@@ -205,7 +205,7 @@ function QuestionForm({
           </p>
         ) : null}
         {errors.type ? (
-          <p className="text-sm text-red-700">{errorMessage(errors.type, "type")}</p>
+          <p className="text-sm text-destructive-text">{errorMessage(errors.type, "type")}</p>
         ) : null}
       </div>
 
@@ -222,7 +222,7 @@ function QuestionForm({
           maxLength={QUESTION_LIMITS.promptMax}
         />
         {errors.prompt ? (
-          <p id={`${promptId}-error`} className="text-sm text-red-700">
+          <p id={`${promptId}-error`} className="text-sm text-destructive-text">
             {errorMessage(errors.prompt, "prompt")}
           </p>
         ) : null}

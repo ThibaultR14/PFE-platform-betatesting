@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ToastDemo } from "./toast-demo";
+import { CornerThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = { title: `${t("web.design.title")} · ${t("app.name")}` };
 
@@ -69,6 +70,7 @@ function Section({ id, children }: { id: SectionId; children: ReactNode }) {
 export default function DesignPage() {
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-12 px-6 py-12">
+      <CornerThemeToggle />
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-semibold">{t("web.design.title")}</h1>
         <p className="text-muted-foreground">{t("web.design.intro")}</p>
@@ -141,7 +143,7 @@ export default function DesignPage() {
               aria-describedby="design-invalid-hint"
               defaultValue="covoit.example"
             />
-            <p id="design-invalid-hint" className="text-xs text-destructive">
+            <p id="design-invalid-hint" className="text-xs text-destructive-text">
               {t("web.design.sample.invalidHint")}
             </p>
           </div>

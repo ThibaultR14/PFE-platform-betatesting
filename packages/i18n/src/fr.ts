@@ -362,6 +362,12 @@ export const fr = {
         DONE: "Terminée",
       },
     },
+    // Interrupteur de thème (W19).
+    theme: {
+      dark: "Mode sombre",
+      toLight: "Passer en mode clair",
+      toDark: "Passer en mode sombre",
+    },
     // Page d'accueil publique (W18).
     home: {
       cta: "Accéder à mon espace",

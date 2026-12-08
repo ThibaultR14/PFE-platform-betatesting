@@ -105,7 +105,7 @@ export function AnswerForm({ token, questions }: { token: string; questions: Pag
       {state?.status === "errors" ? (
         <p
           role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-red-700"
+          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive-text"
         >
           {t("web.testerPage.errorSummary")}
         </p>
@@ -151,7 +151,7 @@ export function AnswerForm({ token, questions }: { token: string; questions: Pag
                   </>
                 )}
                 {error ? (
-                  <p id={`${id}-error`} className="text-sm text-red-700">
+                  <p id={`${id}-error`} className="text-sm text-destructive-text">
                     {t(`web.testerPage.errors.${error}`, { max: TEXT_ANSWER_MAX })}
                   </p>
                 ) : null}

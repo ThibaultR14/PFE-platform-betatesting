@@ -4,6 +4,7 @@ import Link from "next/link";
 import { signIn } from "@/auth";
 import { LOGO_CHECK, LOGO_DROP, Logo, LogoMark } from "@/components/logo";
 import { PlanLimits } from "@/components/plan-limits";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { devLoginEnabled } from "@/server/dev-login";
@@ -112,7 +113,10 @@ export default async function HomePage() {
           <Link href="/" aria-label={t("app.name")}>
             <Logo />
           </Link>
-          <MainAction signedIn={signedIn} size="sm" />
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <MainAction signedIn={signedIn} size="sm" />
+          </div>
         </div>
       </header>
 
@@ -131,7 +135,7 @@ export default async function HomePage() {
               {!signedIn && devLoginEnabled() ? (
                 <Link
                   href="/connexion"
-                  className="text-sm font-medium text-warning underline underline-offset-4"
+                  className="text-sm font-medium text-warning-text underline underline-offset-4"
                 >
                   {t("web.home.hero.devLogin")}
                 </Link>

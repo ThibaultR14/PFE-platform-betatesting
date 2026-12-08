@@ -37,11 +37,11 @@ const ICONS: Record<StatusIcon, LucideIcon> = {
 
 // Fond teinté avec le token, texte plus foncé que le token pour un contraste AA sur 12 px.
 const TONES: Record<StatusTone, string> = {
-  info: "bg-primary/10 text-indigo-700 border-primary/20",
-  success: "bg-success/10 text-green-700 border-success/20",
-  warning: "bg-warning/10 text-amber-700 border-warning/20",
-  danger: "bg-destructive/10 text-red-700 border-destructive/20",
-  neutral: "bg-neutral/15 text-slate-600 border-neutral/30",
+  info: "bg-primary/10 text-primary-text border-primary/20",
+  success: "bg-success/10 text-success-text border-success/20",
+  warning: "bg-warning/10 text-warning-text border-warning/20",
+  danger: "bg-destructive/10 text-destructive-text border-destructive/20",
+  neutral: "bg-neutral/15 text-neutral-text border-neutral/30",
 };
 
 /** Badge de statut testeur, assignment ou campagne : couleur, icône et libellé. */

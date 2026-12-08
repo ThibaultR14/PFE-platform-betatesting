@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { devLoginEnabled, devLoginOwners } from "@/server/dev-login";
 import { safeCallbackPath } from "@/server/redirect";
 import { getOwner } from "@/server/session";
+import { CornerThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = { title: `${t("web.signIn.title")} · ${t("app.name")}` };
 
@@ -45,6 +46,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6">
+      <CornerThemeToggle />
       <div className="flex flex-col gap-2">
         <Logo className="text-lg" />
         <h1 className="text-2xl font-semibold">{t("web.signIn.title")}</h1>
@@ -53,7 +55,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
       {error ? (
         <p
           role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-red-700"
+          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive-text"
         >
           {error}
         </p>

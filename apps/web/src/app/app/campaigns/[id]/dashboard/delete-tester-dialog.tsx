@@ -35,7 +35,7 @@ export function DeleteTesterDialog({
           size="icon-sm"
           aria-label={t("web.dashboard.deleteTester.label", { name })}
           title={t("web.dashboard.deleteTester.button")}
-          className="text-muted-foreground hover:text-red-700"
+          className="text-muted-foreground hover:text-destructive-text"
         >
           <Trash2Icon aria-hidden />
         </Button>

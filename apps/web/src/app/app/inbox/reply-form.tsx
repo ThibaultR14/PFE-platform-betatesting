@@ -38,7 +38,7 @@ export function ReplyForm({ questionId, tester }: { questionId: string; tester: 
         aria-describedby={error ? `${id}-error ${id}-hint` : `${id}-hint`}
       />
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-sm text-red-700">
+        <p id={`${id}-error`} role="alert" className="text-sm text-destructive-text">
           {t(`web.inbox.reply.errors.${error}`, { max: REPLY_MAX })}
         </p>
       ) : null}

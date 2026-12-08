@@ -94,7 +94,7 @@ function MicroTestForm({
           "aria-required": optional ? undefined : true,
         })}
         {error ? (
-          <p id={`${id}-error`} className="text-sm text-red-700">
+          <p id={`${id}-error`} className="text-sm text-destructive-text">
             {errorMessage(name, error)}
           </p>
         ) : null}

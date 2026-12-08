@@ -3,10 +3,13 @@
 @import "shadcn/tailwind.css";
 
 /*
- * Design system MicroBeta : la référence est docs/design.md.
+ * Design system Pipette : la référence est docs/design.md.
  * Les composants shadcn/ui (src/components/ui) lisent ces variables.
- * Pas de mode sombre dans le MVP (docs/decisions.md).
+ * Deux thèmes : sombre par défaut (classe `dark` sur <html>), clair au choix (#73).
  */
+
+/* `dark:` suit la classe posée sur <html>, pas le réglage du système. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   /* Fonds et texte */
@@ -36,6 +39,17 @@
   --destructive: #dc2626;
   --neutral: #94a3b8;
 
+  /*
+   * Texte de couleur sur le fond ou sur un fond teinté (badges, erreurs, liens) : plus foncé
+   * que le token en clair, plus clair en sombre, pour un contraste AA en 12 px dans les deux thèmes.
+   * Le token seul (--primary…) sert aux aplats : boutons, barres, jauges.
+   */
+  --primary-text: #4f46e5;
+  --success-text: #15803d;
+  --warning-text: #b45309;
+  --destructive-text: #b91c1c;
+  --neutral-text: #475569;
+
   /* Bordures et focus */
   --border: #e2e8f0;
   --input: #e2e8f0;
@@ -50,6 +64,51 @@
 
   /* Rayon de base : 8 px (cartes, champs). Boutons : 6 px (--radius-md). */
   --radius: 0.5rem;
+  color-scheme: light;
+}
+
+/* Thème sombre (docs/design.md). L'indigo des aplats ne change pas : texte blanc dessus en AA. */
+.dark {
+  --background: #0b0b12;
+  --foreground: #e2e8f0;
+  --card: #151522;
+  --card-foreground: #e2e8f0;
+  --popover: #151522;
+  --popover-foreground: #e2e8f0;
+
+  --primary: #4f46e5;
+  --primary-hover: #6366f1;
+  --primary-foreground: #ffffff;
+
+  --secondary: #1e1e2e;
+  --secondary-foreground: #e2e8f0;
+  --muted: #1e1e2e;
+  --muted-foreground: #94a3b8;
+  --accent: #23233a;
+  --accent-foreground: #e2e8f0;
+
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --destructive: #ef4444;
+  --neutral: #64748b;
+
+  --primary-text: #a5b4fc;
+  --success-text: #4ade80;
+  --warning-text: #fbbf24;
+  --destructive-text: #f87171;
+  --neutral-text: #94a3b8;
+
+  --border: #2a2a3c;
+  --input: #33334a;
+  --ring: #818cf8;
+
+  --chart-1: #818cf8;
+  --chart-2: #22c55e;
+  --chart-3: #f59e0b;
+  --chart-4: #38bdf8;
+  --chart-5: #64748b;
+
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -76,6 +135,11 @@
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
   --color-neutral: var(--neutral);
+  --color-primary-text: var(--primary-text);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-destructive-text: var(--destructive-text);
+  --color-neutral-text: var(--neutral-text);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
