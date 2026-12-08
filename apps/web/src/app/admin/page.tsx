@@ -7,6 +7,7 @@ import { formatDate, formatInteger, formatMonth, formatTime, formatUsd } from "@
 import { adminTotals, aiCostsByMonth, recentFailedSends } from "@/server/admin";
 import { requireAdmin } from "@/server/session";
 import { EraseSection } from "./erase-section";
+import { CornerThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = {
   title: `${t("web.admin.title")} · ${t("app.name")}`,
@@ -59,6 +60,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-8">
+      <CornerThemeToggle />
       <header className="flex flex-col gap-3">
         <Link
           href="/app"
@@ -200,7 +202,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
                     </td>
                     <td className="px-4 py-3">{row.campaignName}</td>
                     <td className="px-4 py-3">{row.ownerName}</td>
-                    <td className="px-4 py-3 font-mono text-xs break-words text-red-700">
+                    <td className="px-4 py-3 font-mono text-xs break-words text-destructive-text">
                       {row.error ?? t("web.admin.failed.noError")}
                     </td>
                   </tr>

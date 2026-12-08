@@ -75,7 +75,7 @@ export default async function MicroTestPage({
 
       {microTest.sentCount > 0 ? (
         <p className="flex gap-2 rounded-lg border bg-card px-4 py-3 text-sm">
-          <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+          <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary-text" />
           {t("web.questions.sentNotice")}
         </p>
       ) : null}

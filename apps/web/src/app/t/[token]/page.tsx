@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { openTesterPage, testerLinkSecret } from "@/server/tester-page";
 import { AnswerForm } from "./answer-form";
 import { Done, Message } from "./messages";
+import { CornerThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = {
   title: `${t("web.testerPage.title")} · ${t("app.name")}`,
@@ -18,7 +19,8 @@ export default async function TesterPage({ params }: { params: Promise<{ token: 
 
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <p className="text-sm font-medium text-primary">{t("app.name")}</p>
+      <CornerThemeToggle />
+      <p className="text-sm font-medium text-primary-text">{t("app.name")}</p>
       {page.status === "invalid" || page.status === "optedOut" || page.status === "notSent" ? (
         <Message
           title={t(`web.testerPage.${page.status}.title`)}
@@ -48,7 +50,7 @@ export default async function TesterPage({ params }: { params: Promise<{ token: 
                   href={page.productUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  className="w-fit text-sm font-medium text-primary-text underline-offset-4 hover:underline"
                 >
                   {t("web.testerPage.product")}
                 </a>

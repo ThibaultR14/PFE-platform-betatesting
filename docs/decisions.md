@@ -2,6 +2,15 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-08 - Mode sombre, par défaut
+
+- Contexte : #73, retour de test. Revient sur la décision du 2026-12-02 (« pas de mode sombre dans le MVP »).
+- Décision :
+  - **sombre par défaut**, interrupteur clair / sombre sur toutes les pages ;
+  - classe `dark` posée sur `<html>` au rendu ; un script dans `<head>` l'enlève **avant le premier affichage** si le visiteur a choisi le clair. Choix gardé dans `localStorage` (`pipette-theme`) ;
+  - texte coloré par des tokens `*-text` propres à chaque thème : aucun indigo ne peut à la fois porter un texte blanc (bouton) et se lire en petit sur fond sombre avec un contraste AA. Les couleurs Tailwind écrites en dur (`text-red-700`…) sont remplacées.
+- Alternatives écartées : un cookie lu côté serveur (rend toutes les pages dynamiques, pour éviter un flash que le script évite déjà) ; suivre le réglage du système (le retour demande le sombre par défaut) ; la bibliothèque `next-themes` (une dépendance pour 30 lignes).
+
 ## 2026-12-08 - Accueil public et connexion de développement
 
 - Contexte : #70. L'accueil n'affichait que le nom et un bouton vers l'espace porteur ; un visiteur ne comprenait pas le produit. En local, se connecter demandait de créer une application Discord, et un nouveau compte arrivait vide, sans les données de démo.

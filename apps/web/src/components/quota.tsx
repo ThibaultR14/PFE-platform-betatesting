@@ -14,7 +14,7 @@ function UpgradeLink({ plan }: { plan: Plan }) {
   return (
     <Link
       href="/app/offre"
-      className="font-medium text-primary underline-offset-4 hover:underline"
+      className="font-medium text-primary-text underline-offset-4 hover:underline"
       data-testid="quota-upgrade"
     >
       {t("web.quota.upgrade")}
@@ -63,7 +63,7 @@ export function QuotaMeter({
       </div>
       {status.reached ? (
         <p className="text-xs">
-          <span className="font-medium text-amber-700">
+          <span className="font-medium text-warning-text">
             {t(`web.quota.reachedShort.${status.kind}`)}
           </span>{" "}
           <UpgradeLink plan={plan} />

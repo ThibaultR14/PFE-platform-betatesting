@@ -106,7 +106,7 @@ function QuestionCard({
               size="icon-sm"
               aria-label={t("web.questions.card.removeLabel", { title })}
               title={t("web.questions.card.remove")}
-              className="text-muted-foreground hover:text-red-700"
+              className="text-muted-foreground hover:text-destructive-text"
             >
               <Trash2Icon aria-hidden />
             </Button>

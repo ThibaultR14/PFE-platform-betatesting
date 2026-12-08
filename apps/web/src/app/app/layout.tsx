@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/auth";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { isAdmin } from "@/server/admin";
 import { openQuestionCount } from "@/server/inbox";
@@ -60,6 +61,7 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
             ) : null}
           </nav>
           <div className="flex items-center gap-3">
+            <ThemeToggle />
             {owner.avatarUrl ? (
               <Image
                 src={owner.avatarUrl}

@@ -30,7 +30,23 @@
 | Danger (inactif, injoignable) | `--destructive`      | `#DC2626`                    |
 | Neutre (désinscrit)           | `--neutral`          | `#94A3B8`                    |
 
-Fonds discrets de shadcn/ui (`--secondary`, `--muted`, `--accent`) : `#F1F5F9`. Bordures (`--border`, `--input`) : `#E2E8F0`. Focus (`--ring`) : la couleur primaire. **Pas de mode sombre dans le MVP** : les valeurs sombres ci-dessus ne sont pas appliquées.
+Fonds discrets de shadcn/ui (`--secondary`, `--muted`, `--accent`) : `#F1F5F9`. Bordures (`--border`, `--input`) : `#E2E8F0`. Focus (`--ring`) : la couleur primaire.
+
+### Thèmes clair et sombre (#73)
+
+**Sombre par défaut**, clair au choix avec l'interrupteur `ThemeToggle` (en-têtes de l'accueil et de l'espace porteur, coin haut droit des autres pages). Valeurs sombres : celles du tableau, plus `--secondary` / `--muted` `#1E1E2E`, `--accent` `#23233A`, `--border` `#2A2A3C`, `--input` `#33334A`, `--ring` `#818CF8`, états plus clairs (`#22C55E`, `#F59E0B`, `#EF4444`). L'indigo des aplats (`--primary`) ne change pas : un texte blanc dessus reste AA.
+
+Le **texte coloré** passe toujours par un token `*-text` (`text-primary-text`, `text-destructive-text`…), jamais par `text-primary` ni une couleur Tailwind (`text-red-700`) : plus foncé que le token en clair, plus clair en sombre, AA en 12 px dans les deux thèmes.
+
+| Token                | Clair     | Sombre    |
+| -------------------- | --------- | --------- |
+| `--primary-text`     | `#4F46E5` | `#A5B4FC` |
+| `--success-text`     | `#15803D` | `#4ADE80` |
+| `--warning-text`     | `#B45309` | `#FBBF24` |
+| `--destructive-text` | `#B91C1C` | `#F87171` |
+| `--neutral-text`     | `#475569` | `#94A3B8` |
+
+Le variant `dark:` de Tailwind suit la classe `dark` de `<html>`, pas le réglage du système.
 
 Les statuts testeur ont toujours une couleur **et** une icône ou un libellé, jamais la couleur seule (accessibilité).
 
@@ -82,4 +98,4 @@ Appliqué dans l'onglet Réponses (#14, `apps/web/src/app/app/campaigns/[id]/res
 
 ## TODO
 
-Rien en attente. Tranché dans #1 : palette par défaut ci-dessus appliquée, pas de mode sombre dans le MVP. Tranché dans #49 : nom, logo, bot et direction visuelle (section Marque).
+Rien en attente. Tranché dans #1 : palette par défaut ci-dessus appliquée. Tranché dans #73 : mode sombre, par défaut. Tranché dans #49 : nom, logo, bot et direction visuelle (section Marque).

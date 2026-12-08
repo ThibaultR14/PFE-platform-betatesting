@@ -60,7 +60,7 @@ function Field({ field, optional, error, children }: FieldProps) {
         "aria-required": optional ? undefined : true,
       })}
       {error ? (
-        <p id={errorId} className="text-sm text-red-700">
+        <p id={errorId} className="text-sm text-destructive-text">
           {errorMessage(field, error)}
         </p>
       ) : null}
@@ -89,7 +89,7 @@ export function CampaignForm({ today }: { today: string }) {
       {Object.keys(errors).length > 0 ? (
         <p
           role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-red-700"
+          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive-text"
         >
           {t("web.campaignForm.errorSummary")}
         </p>
