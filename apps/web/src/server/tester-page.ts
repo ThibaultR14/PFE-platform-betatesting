@@ -12,6 +12,7 @@ import {
   type QuestionKind,
 } from "@microbeta/core";
 import { getPrisma, planNextAssignment, Prisma } from "@microbeta/db";
+import { RESOURCE_ORDER, RESOURCE_SELECT, type ResourceRow } from "./resources";
 
 /*
  * Page web de secours du testeur (`/t/<jeton>`, W13). Pas de compte : le testeur est identifié par
@@ -49,6 +50,8 @@ export type TesterPage =
       campaignName: string;
       productUrl: string | null;
       microTest: { title: string; instructions: string | null; number: number; count: number };
+      /** Documents du micro-test (#83) : liens, et fichiers servis par `/t/<jeton>/documents/<id>`. */
+      resources: ResourceRow[];
       questions: PageQuestion[];
     };
 
@@ -104,6 +107,7 @@ export async function openTesterPage(
               version: true,
             },
           },
+          resources: { select: RESOURCE_SELECT, orderBy: RESOURCE_ORDER },
         },
       },
       answers: { select: { questionId: true, value: true } },
@@ -134,6 +138,7 @@ export async function openTesterPage(
       number: index + 1,
       count: order.length,
     },
+    resources: assignment.microTest.resources,
     questions: activeInOrder(assignment.microTest.questions).map((q) => ({
       id: q.id,
       type: q.type,

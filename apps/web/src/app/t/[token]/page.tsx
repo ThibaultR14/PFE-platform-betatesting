@@ -4,6 +4,7 @@ import { openTesterPage, testerLinkSecret } from "@/server/tester-page";
 import { AnswerForm } from "./answer-form";
 import { Done, Message } from "./messages";
 import { CornerThemeToggle } from "@/components/theme-toggle";
+import { Documents } from "./documents";
 
 export const metadata: Metadata = {
   title: `${t("web.testerPage.title")} · ${t("app.name")}`,
@@ -56,6 +57,9 @@ export default async function TesterPage({ params }: { params: Promise<{ token: 
                 </a>
               ) : null}
             </section>
+          ) : null}
+          {page.resources.length > 0 ? (
+            <Documents token={decodeURIComponent(token)} resources={page.resources} />
           ) : null}
           <AnswerForm token={decodeURIComponent(token)} questions={page.questions} />
         </>

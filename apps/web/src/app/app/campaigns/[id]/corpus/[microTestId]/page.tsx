@@ -12,6 +12,7 @@ import { BankDialog } from "./bank-dialog";
 import { QuestionDialog } from "./question-dialog";
 import { QuestionList } from "./question-list";
 import { QuestionTypeLabel } from "./question-type";
+import { ResourceSection } from "./resource-section";
 
 export const metadata: Metadata = { title: `${t("web.questions.title")} · ${t("app.name")}` };
 
@@ -25,7 +26,7 @@ export default async function MicroTestPage({
   const owner = await requireOwner();
   const data = await getOwnerMicroTest(owner.id, campaignId, microTestId);
   if (!data) notFound();
-  const { microTest, active, archived } = data;
+  const { microTest, active, archived, resources } = data;
 
   const count = active.length;
   const summary =
@@ -105,6 +106,8 @@ export default async function MicroTestPage({
           }
         />
       </div>
+
+      <ResourceSection campaignId={campaignId} microTestId={microTestId} resources={resources} />
 
       {microTest.sentCount > 0 ? (
         <p className="flex gap-2 rounded-lg border bg-card px-4 py-3 text-sm">

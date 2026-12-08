@@ -1,11 +1,24 @@
 "use server";
 
-import { parseQuestionInput } from "@microbeta/core";
+import {
+  parseQuestionInput,
+  parseResourceFile,
+  parseResourceLink,
+  RESOURCE_LIMITS,
+} from "@microbeta/core";
 import { bankQuestion } from "@microbeta/i18n";
 import { revalidatePath } from "next/cache";
 import { addQuestion, removeQuestion, reorderQuestions, updateQuestion } from "@/server/questions";
+import {
+  addFileResource,
+  addLinkResource,
+  removeResource,
+  reorderResources,
+  type AddResourceResult,
+} from "@/server/resources";
 import { requireOwner } from "@/server/session";
 import type { QuestionFormState } from "./form-state";
+import type { ResourceFormState } from "./resource-state";
 
 /*
  * Actions de la page d'un micro-test. Les arguments viennent du navigateur : chaque action
@@ -94,6 +107,86 @@ export async function reorderQuestionsAction(
   const owner = await requireOwner();
   const ids = Array.isArray(orderedIds) ? orderedIds.filter((id) => typeof id === "string") : [];
   const ok = await reorderQuestions(owner.id, microTestId, ids);
+  refresh(campaignId, microTestId);
+  return ok;
+}
+
+const field = (formData: FormData, name: string) => {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : "";
+};
+
+function added(
+  result: AddResourceResult,
+  values: { label: string; url: string },
+): ResourceFormState {
+  if (result.status === "added") return { status: "added", at: Date.now() };
+  if (result.status === "tooMany") return { status: "invalid", error: "tooMany", values };
+  return { status: "notFound" };
+}
+
+/** Ajoute un lien aux documents du micro-test (#83). */
+export async function addLinkResourceAction(
+  campaignId: string,
+  microTestId: string,
+  _previous: ResourceFormState,
+  formData: FormData,
+): Promise<ResourceFormState> {
+  const owner = await requireOwner();
+  const values = { label: field(formData, "label"), url: field(formData, "url") };
+  const parsed = parseResourceLink(values);
+  if (!parsed.ok) return { status: "invalid", error: parsed.error, values };
+  const result = await addLinkResource(owner.id, microTestId, parsed.value);
+  refresh(campaignId, microTestId);
+  return added(result, values);
+}
+
+/** Joint un fichier au micro-test (#83) : type vérifié sur le contenu, taille limitée. */
+export async function addFileResourceAction(
+  campaignId: string,
+  microTestId: string,
+  _previous: ResourceFormState,
+  formData: FormData,
+): Promise<ResourceFormState> {
+  const owner = await requireOwner();
+  const values = { label: field(formData, "label"), url: "" };
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { status: "invalid", error: "fileRequired", values };
+  }
+  // Refusé avant de lire le contenu.
+  if (file.size > RESOURCE_LIMITS.fileBytesMax) {
+    return { status: "invalid", error: "fileTooLarge", values };
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const parsed = parseResourceFile({ label: values.label, fileName: file.name, bytes });
+  if (!parsed.ok) return { status: "invalid", error: parsed.error, values };
+  const result = await addFileResource(owner.id, microTestId, parsed.value, bytes);
+  refresh(campaignId, microTestId);
+  return added(result, values);
+}
+
+/** Retire un document. `false` s'il n'existe plus. */
+export async function removeResourceAction(
+  campaignId: string,
+  microTestId: string,
+  resourceId: string,
+): Promise<boolean> {
+  const owner = await requireOwner();
+  const ok = await removeResource(owner.id, resourceId);
+  refresh(campaignId, microTestId);
+  return ok;
+}
+
+/** Enregistre le nouvel ordre des documents. `false` s'ils ont changé entre-temps. */
+export async function reorderResourcesAction(
+  campaignId: string,
+  microTestId: string,
+  orderedIds: string[],
+): Promise<boolean> {
+  const owner = await requireOwner();
+  const ids = Array.isArray(orderedIds) ? orderedIds.filter((id) => typeof id === "string") : [];
+  const ok = await reorderResources(owner.id, microTestId, ids);
   refresh(campaignId, microTestId);
   return ok;
 }
