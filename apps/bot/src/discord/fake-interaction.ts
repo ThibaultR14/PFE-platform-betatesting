@@ -2,6 +2,7 @@ import type { APIModalInteractionResponseCallbackData } from "discord.js";
 import { vi } from "vitest";
 import type {
   ButtonInteraction,
+  FormInteraction,
   MessageUpdate,
   ModalInteraction,
   SelectInteraction,
@@ -15,6 +16,7 @@ export function fakeInteraction(
 ) {
   const reply = vi.fn(async (_options: EphemeralReply): Promise<unknown> => undefined);
   const followUp = vi.fn(async (_options: EphemeralReply): Promise<unknown> => undefined);
+  const showModal = fakeShowModal();
   const interaction: CommandInteraction = {
     commandName,
     user: { id: state.userId ?? "300000000000000001" },
@@ -22,8 +24,15 @@ export function fakeInteraction(
     deferred: state.deferred ?? false,
     reply,
     followUp,
+    showModal,
   };
-  return { interaction, reply, followUp };
+  return { interaction, reply, followUp, showModal };
+}
+
+function fakeShowModal() {
+  return vi.fn(
+    async (_modal: APIModalInteractionResponseCallbackData): Promise<unknown> => undefined,
+  );
 }
 
 interface ComponentOptions {
@@ -52,9 +61,7 @@ function fakeComponent(customId: string, options: ComponentOptions) {
 /** Fausse interaction de bouton pour les tests. */
 export function fakeButtonInteraction(customId: string, options: ComponentOptions = {}) {
   const { base, ...mocks } = fakeComponent(customId, options);
-  const showModal = vi.fn(
-    async (_modal: APIModalInteractionResponseCallbackData): Promise<unknown> => undefined,
-  );
+  const showModal = fakeShowModal();
   const interaction: ButtonInteraction = { ...base, showModal };
   return { interaction, showModal, ...mocks };
 }
@@ -66,8 +73,9 @@ export function fakeSelectInteraction(
   options: ComponentOptions = {},
 ) {
   const { base, ...mocks } = fakeComponent(customId, options);
-  const interaction: SelectInteraction = { ...base, values };
-  return { interaction, ...mocks };
+  const showModal = fakeShowModal();
+  const interaction: SelectInteraction = { ...base, values, showModal };
+  return { interaction, showModal, ...mocks };
 }
 
 /** Fausse fenêtre de saisie envoyée pour les tests : `fields` donne le texte de chaque champ. */
@@ -82,4 +90,27 @@ export function fakeModalInteraction(
     fields: { getTextInputValue: (id) => fields[id] ?? "" },
   };
   return { interaction, ...mocks };
+}
+
+/**
+ * Fausse fenêtre de saisie envoyée, ouverte depuis une commande : sans message à modifier
+ * (`message` et `update` n'existent pas).
+ */
+export function fakeFormInteraction(
+  customId: string,
+  fields: Record<string, string>,
+  options: { userId?: string } = {},
+) {
+  const reply = vi.fn(async (_options: EphemeralReply): Promise<unknown> => undefined);
+  const followUp = vi.fn(async (_options: EphemeralReply): Promise<unknown> => undefined);
+  const interaction: FormInteraction = {
+    customId,
+    user: { id: options.userId ?? "300000000000000001" },
+    replied: false,
+    deferred: false,
+    reply,
+    followUp,
+    fields: { getTextInputValue: (id) => fields[id] ?? "" },
+  };
+  return { interaction, reply, followUp };
 }

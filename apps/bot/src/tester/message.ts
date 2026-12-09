@@ -10,6 +10,7 @@ import {
   type APIComponentInMessageActionRow,
 } from "discord.js";
 import {
+  askButtonId,
   campaignPickId,
   infoButtonId,
   pauseButtonId,
@@ -44,7 +45,7 @@ export function discordTimestamp(date: Date, style: "D" | "R"): string {
 
 /**
  * Boutons de base d'une campagne, en deux rangées : ℹ️ ⏰ 📊, puis ⏸ (▶️ si le testeur est en
- * pause) et 🛑. Le ❓ de #28 ira dans la seconde rangée.
+ * pause), ❓ (question au porteur) et 🛑.
  */
 export function testerPanel(testerId: string, status: TesterStatus): ActionRow[] {
   const button = (id: string, label: MessageKey, style: ButtonStyle) =>
@@ -66,6 +67,7 @@ export function testerPanel(testerId: string, status: TesterStatus): ActionRow[]
     new ActionRowBuilder<ButtonBuilder>()
       .addComponents(
         pause,
+        button(askButtonId(testerId), "bot.tester.button.question", ButtonStyle.Primary),
         button(stopButtonId(testerId), "bot.tester.button.stop", ButtonStyle.Danger),
       )
       .toJSON(),

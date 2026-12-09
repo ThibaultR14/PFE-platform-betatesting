@@ -1,5 +1,5 @@
 import { t } from "@microbeta/i18n";
-import type { ComponentHandler, ComponentInteraction } from "./buttons";
+import type { BaseComponentInteraction, ComponentHandler } from "./buttons";
 import { parseCustomId } from "./buttons/custom-id";
 import type { BotCommand, CommandInteraction, EphemeralReply } from "./commands";
 import { ephemeral } from "./commands/types";
@@ -74,7 +74,7 @@ export async function handleCommand(
  * - Composant inconnu (par ex. sur un ancien message) : réponse éphémère.
  * - Erreur dans le handler : loguée, et l'utilisateur reçoit un message générique.
  */
-export async function handleComponent<I extends ComponentInteraction>(
+export async function handleComponent<I extends BaseComponentInteraction>(
   interaction: I,
   handlers: ReadonlyMap<string, ComponentHandler<I>>,
   logError: LogError = defaultLogError,

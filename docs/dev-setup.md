@@ -155,6 +155,17 @@ Suite des tests précédents (testeur `ACTIVE` sur la campagne de démo). Les bo
 
 Autres commandes utiles : `pnpm db:studio` (parcourir la base dans le navigateur), `pnpm --filter @microbeta/web dev` (le site seul).
 
+### Tester une question au porteur
+
+Suite des tests précédents (testeur `ACTIVE` sur la campagne de démo), avec le site lancé (`pnpm dev` lance le site et le bot).
+
+- ❓ _Poser une question_ (dans le panneau) ouvre une fenêtre de saisie. Envoie une question : une confirmation visible par toi seul la rappelle.
+- Sur le site, connecte-toi comme porteur de la campagne de démo (ton compte si `DEMO_OWNER_DISCORD_ID` est le tien, sinon la connexion de développement, « Léa (porteuse démo) ») : la question est dans la boîte de réception (`/app/inbox`). Réponds-y.
+- Dans les secondes qui suivent, le bot t'envoie en privé « 💬 … a répondu à ta question », avec ta question et la réponse. Le terminal du bot affiche `[jobs] reply … : sent`. Dans `db:studio`, la `TesterQuestion` a un `replySentAt`, et un `OutboundMessage` `REPLY` / `SENT` apparaît.
+- Redémarre le bot : pas de second message.
+- `/question` ouvre directement la fenêtre (ou le menu, si tu participes à plusieurs campagnes).
+- Après 🛑 _Stop_, ❓ refuse la question, et la réponse du porteur à une question plus ancienne ne part pas (`[jobs] reply … : notContactable`).
+
 ### Se connecter sans Discord (connexion de développement)
 
 Il suffit de `AUTH_SECRET` dans `.env` et des données de démo (`pnpm db:seed`). Sous `pnpm dev` seulement, la page `/connexion` (lien « Connexion de développement » sur l'accueil) liste les porteurs de la base locale : un clic connecte sous leur identité, sans Discord.

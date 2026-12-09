@@ -1,6 +1,6 @@
 import { durationSummary, mayContact } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
-import { DmUnavailableError, type DmSender } from "../messaging";
+import { DmUnavailableError, errorText, type DmSender } from "../messaging";
 import { buildWelcomeMessage } from "./message";
 
 export interface SendWelcomeDeps {
@@ -69,8 +69,4 @@ export async function sendWelcome(
 
   await prisma.outboundMessage.create({ data: { testerId, kind: "WELCOME", status: "SENT" } });
   return "sent";
-}
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

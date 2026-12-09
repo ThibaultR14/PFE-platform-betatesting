@@ -1,5 +1,6 @@
 import type { TesterAction } from "@microbeta/core";
 import { vi } from "vitest";
+import type { AskResult } from "../../question/ask";
 import type { OngoingCampaign, TesterOverview } from "../../tester/overview";
 import type { ChangeStatusResult } from "../../tester/status";
 import type { TesterDeps } from "./handlers";
@@ -64,6 +65,7 @@ export function fakeTesterDeps(
     overview?: TesterOverview | null;
     result?: ChangeStatusResult;
     campaigns?: OngoingCampaign[];
+    asked?: AskResult;
   } = {},
 ) {
   const overview = vi.fn(async (_testerId: string) =>
@@ -74,12 +76,22 @@ export function fakeTesterDeps(
       options.result ?? { status: "unknownTester" as const },
   );
   const ongoing = vi.fn(async (_discordUserId: string) => options.campaigns ?? []);
+  const ask = vi.fn(
+    async (_testerId: string, _discordUserId: string, body: string): Promise<AskResult> =>
+      options.asked ?? {
+        status: "asked",
+        body: body.trim(),
+        campaignName: "Appli de covoiturage",
+        ownerName: "Léa",
+      },
+  );
   const deps: TesterDeps = {
     overview,
     changeStatus,
     ongoing,
+    ask,
     webUrl: "https://microbeta.example",
     now: () => new Date("2026-12-07T10:00:00Z"),
   };
-  return { deps, overview, changeStatus, ongoing };
+  return { deps, overview, changeStatus, ongoing, ask };
 }
