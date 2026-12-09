@@ -2,6 +2,22 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-09 - Relances : inactif après un dernier délai, relance manuelle = relance suivante
+
+- Contexte : #26. La SPEC dit « relance 1 à J+24 h, relance 2 à J+72 h, puis le testeur passe inactif », sans préciser quand. Il faut aussi définir le bouton « Relancer maintenant » et le retour d'un testeur inactif (laissé ouvert par #27).
+- Décision (tranchée avec l'utilisateur) :
+  - **inactif un écart après la relance 2** (`reminder2Hours − reminder1Hours`, donc J+5 par défaut), pour laisser au testeur le temps de répondre à la 2e relance ;
+  - **chaque étape attend aussi cet écart après la précédente, et un silence depuis la dernière réponse**. Après une pause ou une panne, les relances ne partent pas à une minute d'intervalle, et un testeur en train de répondre n'est pas relancé ;
+  - **« Relancer maintenant » envoie la relance suivante** (n°1 ou n°2) et compte comme elle. Il n'y a plus de bouton après 2 relances, et le contrat de la tâche `reminder` ne change pas. La relance manuelle et le scheduler partagent la clé `reminder:<id>:<n>` : pas de doublon entre les deux ;
+  - **une relance repose la question en cours** (la première sans réponse), avec ses boutons. Elle rattrape ainsi les questions qui n'ont pas pu partir (#84) ;
+  - **un inactif qui répond, ou qui clique sur « Reprendre », redevient actif**. Une reprise remet le compteur de relances du micro-test en cours à 0 : sinon il repasserait inactif à la minute suivante. `UNREACHABLE` reste pour #30 ;
+  - **le scheduler lit tous les micro-tests en cours**, par pages de 500, et applique la règle de `core` en JS. Les délais dépendent de chaque campagne et des réponses : les recopier en SQL ferait deux règles à tenir à jour.
+- Alternatives écartées :
+  - inactif dès la relance 2 (le testeur n'a pas le temps de répondre) ;
+  - une relance manuelle hors compteur (variante de payload en plus, et des relances sans limite) ;
+  - réactivation par le porteur seulement (bouton en plus, et un testeur qui répond resterait bloqué) ;
+  - des tâches planifiées à l'avance avec `startAfter` (à annuler à chaque réponse, pause ou changement de réglage).
+
 ## 2026-12-09 - Question au porteur : fenêtre de saisie partout, vérifications à l'envoi
 
 - Contexte : #28. Le testeur pose une question avec ❓ (panneau) ou `/question`, et reçoit la réponse du porteur dans Discord.

@@ -1,4 +1,9 @@
-import { testerActionOutcome, testerTransition, type TesterAction } from "@microbeta/core";
+import {
+  OPEN_ASSIGNMENT_STATUSES,
+  testerActionOutcome,
+  testerTransition,
+  type TesterAction,
+} from "@microbeta/core";
 import type { PrismaClient, TesterStatus } from "@microbeta/db";
 
 /**
@@ -24,7 +29,10 @@ export type ChangeStatusResult =
  * Pause, reprise ou stop, demandé depuis Discord par le testeur lui-même.
  * La mise à jour est conditionnelle (`status IN from`) : deux clics simultanés ne font qu'un
  * changement, et un statut modifié entre la lecture et l'écriture (relance, envoi refusé) n'est pas
- * écrasé. Rien d'autre ne change : le scheduler, `send-microtest` et `recordAnswer` lisent le statut.
+ * écrasé. Le scheduler, `send-microtest` et `recordAnswer` lisent le statut.
+ * Une reprise (depuis une pause ou une inactivité) remet aussi à zéro les relances du micro-test en
+ * cours (#26) : le cycle repart, et la relance 1 repose la question en cours si son délai est
+ * passé. Sans cela, un testeur repris après deux relances repasserait inactif à la minute suivante.
  */
 export async function changeTesterStatus(
   prisma: PrismaClient,
@@ -50,11 +58,20 @@ export async function changeTesterStatus(
   }
 
   const { from, to } = testerTransition(action);
-  const { count } = await prisma.tester.updateMany({
-    where: { id: testerId, status: { in: [...from] } },
-    data: { status: to },
+  const changed = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.tester.updateMany({
+      where: { id: testerId, status: { in: [...from] } },
+      data: { status: to },
+    });
+    if (count > 0 && action === "resume") {
+      await tx.assignment.updateMany({
+        where: { testerId, status: { in: [...OPEN_ASSIGNMENT_STATUSES] } },
+        data: { reminderCount: 0 },
+      });
+    }
+    return count > 0;
   });
-  if (count > 0) return { status: "changed", testerStatus: to, ...names };
+  if (changed) return { status: "changed", testerStatus: to, ...names };
 
   // Le statut a changé entre la lecture et la mise à jour : on décrit l'état actuel.
   const current = await prisma.tester.findUnique({

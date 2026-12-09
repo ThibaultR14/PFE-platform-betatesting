@@ -24,6 +24,7 @@ describe("testerActionOutcome", () => {
   const changes: [TesterState, TesterAction, TesterState][] = [
     ["ACTIVE", "pause", "PAUSED"],
     ["PAUSED", "resume", "ACTIVE"],
+    ["INACTIVE", "resume", "ACTIVE"],
     ["INVITED", "stop", "OPTED_OUT"],
     ["ACTIVE", "stop", "OPTED_OUT"],
     ["PAUSED", "stop", "OPTED_OUT"],
@@ -58,8 +59,8 @@ describe("testerActionOutcome", () => {
     expect(testerActionOutcome(from, action)).toEqual({ kind: "notAllowed" });
   });
 
-  it("ne réactive pas un testeur inactif ou injoignable (décidé avec #26 et #30)", () => {
-    expect(testerActionOutcome("INACTIVE", "resume").kind).toBe("notAllowed");
+  it("réactive un testeur inactif (#26), pas un injoignable (#30)", () => {
+    expect(testerActionOutcome("INACTIVE", "resume")).toEqual({ kind: "change", to: "ACTIVE" });
     expect(testerActionOutcome("UNREACHABLE", "resume").kind).toBe("notAllowed");
   });
 

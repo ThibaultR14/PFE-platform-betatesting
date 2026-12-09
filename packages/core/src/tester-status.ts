@@ -5,6 +5,7 @@ import type { TesterState } from "./progress";
  * ce que le bot a le droit de lui envoyer selon son statut.
  *
  *   ACTIVE ──pause──▶ PAUSED ──resume──▶ ACTIVE
+ *   INACTIVE ──resume──▶ ACTIVE (après deux relances sans réponse, #26)
  *   tout statut sauf OPTED_OUT ──stop──▶ OPTED_OUT (définitif)
  */
 
@@ -18,12 +19,12 @@ export interface TesterTransition {
 }
 
 /**
- * Pause et reprise ne concernent que ACTIVE et PAUSED : la réactivation d'un testeur INACTIVE ou
- * UNREACHABLE se décidera avec les relances (#26) et l'email de secours (#30).
+ * Un testeur INACTIVE (silencieux après deux relances, #26) peut reprendre lui-même. Un testeur
+ * UNREACHABLE non : le bot ne peut pas lui écrire, c'est l'affaire de l'email de secours (#30).
  */
 const TRANSITIONS: Record<TesterAction, TesterTransition> = {
   pause: { from: ["ACTIVE"], to: "PAUSED" },
-  resume: { from: ["PAUSED"], to: "ACTIVE" },
+  resume: { from: ["PAUSED", "INACTIVE"], to: "ACTIVE" },
   stop: { from: ["INVITED", "ACTIVE", "PAUSED", "INACTIVE", "UNREACHABLE"], to: "OPTED_OUT" },
 };
 

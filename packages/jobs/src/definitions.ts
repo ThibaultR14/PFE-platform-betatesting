@@ -27,7 +27,8 @@ export const JOB_NAMES = Object.keys(jobSchemas) as JobName[];
  * Il n'existe pas de « sans clé » : pg-boss traite l'absence de clé comme une clé vide commune
  * à toute la file, ce qui bloquerait toutes les autres tâches de la file.
  * Une tâche planifiée (`startAfter`) garde sa clé jusqu'à son exécution : pour un envoi immédiat
- * en plus (ex. « relancer maintenant », #26), passer une autre clé.
+ * en plus, passer une autre clé. Les relances (#26) ne sont pas planifiées à l'avance : le
+ * scheduler et « Relancer maintenant » placent la même tâche au moment voulu, avec la même clé.
  */
 export const defaultSingletonKeys: { [N in JobName]: (payload: JobPayload<N>) => string } = {
   "send-welcome": (p) => `send-welcome:${p.testerId}`,

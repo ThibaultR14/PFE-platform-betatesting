@@ -1,4 +1,4 @@
-import { completionRate, progressMatrix } from "@microbeta/core";
+import { completionRate, isOpenAssignment, nextReminder, progressMatrix } from "@microbeta/core";
 import { getPrisma } from "@microbeta/db";
 
 /*
@@ -10,6 +10,8 @@ export async function getCampaignProgress(ownerId: string, campaignId: string, n
   const campaign = await getPrisma().campaign.findFirst({
     where: { id: campaignId, ownerId },
     select: {
+      status: true,
+      deadline: true,
       reminder1Hours: true,
       microTests: {
         where: { archivedAt: null },
@@ -21,7 +23,9 @@ export async function getCampaignProgress(ownerId: string, campaignId: string, n
           id: true,
           displayName: true,
           status: true,
-          assignments: { select: { microTestId: true, status: true, sentAt: true } },
+          assignments: {
+            select: { microTestId: true, status: true, sentAt: true, reminderCount: true },
+          },
         },
       },
     },
@@ -38,14 +42,22 @@ export async function getCampaignProgress(ownerId: string, campaignId: string, n
   }, {});
   return {
     microTests: microTests.map(({ id, title }) => ({ id, title })),
-    rows: rows.map(({ tester, cells, completed, late }) => ({
-      id: tester.id,
-      displayName: tester.displayName,
-      status: tester.status,
-      cells,
-      completed,
-      late,
-    })),
+    rows: rows.map(({ tester, cells, completed, late }) => {
+      // Micro-test en cours (un seul à la fois) : ses relances, et si on peut relancer (#26).
+      const open = tester.assignments.find((a) => isOpenAssignment(a.status));
+      return {
+        id: tester.id,
+        displayName: tester.displayName,
+        status: tester.status,
+        cells,
+        completed,
+        late,
+        reminderCount: open?.reminderCount ?? 0,
+        canRemind: open
+          ? nextReminder({ ...open, tester: { status: tester.status } }, campaign, now).ok
+          : false,
+      };
+    }),
     completion: completionRate(campaign.testers, campaign.microTests),
     testerCounts,
     lateCount: rows.filter((r) => r.late).length,

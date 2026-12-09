@@ -6,6 +6,7 @@ import {
   questionOptions,
   questionSnapshot,
   readWebAnswer,
+  statusAfterAnswer,
   verifyTesterLink,
   type AnswerError,
   type AnswerValue,
@@ -234,6 +235,14 @@ export async function submitWebAnswers(
     if (Object.keys(errors).length > 0) return { status: "errors", errors };
 
     await tx.answer.createMany({ data: rows, skipDuplicates: true });
+    // Un testeur inactif qui répond redevient actif (#26) : sinon le suivant ne partirait jamais.
+    const testerStatus = statusAfterAnswer(assignment.tester.status);
+    if (testerStatus !== assignment.tester.status) {
+      await tx.tester.updateMany({
+        where: { id: testerId, status: assignment.tester.status },
+        data: { status: testerStatus },
+      });
+    }
     await tx.assignment.update({
       where: { id: assignmentId },
       data: { status: "COMPLETED", completedAt: now, currentQuestionIdx: questions.length },
