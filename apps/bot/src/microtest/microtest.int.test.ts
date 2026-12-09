@@ -1,4 +1,5 @@
 import { verifyTesterLink } from "@microbeta/core";
+import { t } from "@microbeta/i18n";
 import { createPrismaClient, type CampaignStatus, type TesterStatus } from "@microbeta/db";
 import type { JobSender } from "@microbeta/jobs";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
@@ -284,5 +285,146 @@ describe("send-microtest", () => {
     // Le nouvel essai envoie bien le message : un échec n'est pas un envoi.
     const retry = fakeDm();
     expect(await sendMicroTest(deps(retry.dm), assignment.id, now)).toBe("sent");
+  });
+
+  describe("avec des documents (#84)", () => {
+    const PDF = new Uint8Array([...Buffer.from("%PDF-1.4 guide de démarrage")]);
+
+    /** Un fixture dont le micro-test a un lien (position 0) et un PDF (position 1). */
+    async function withDocuments() {
+      const base = await fixture();
+      const link = await prisma.microTestResource.create({
+        data: {
+          microTestId: base.microTest.id,
+          position: 0,
+          kind: "LINK",
+          label: "Maquette du formulaire",
+          url: "https://example.com/maquette",
+        },
+      });
+      const file = await prisma.microTestResource.create({
+        data: {
+          microTestId: base.microTest.id,
+          position: 1,
+          kind: "FILE",
+          label: "Guide de démarrage",
+          fileName: "guide.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: PDF.length,
+          file: { create: { data: PDF } },
+        },
+      });
+      return { ...base, link, file };
+    }
+
+    it("un lien et un PDF arrivent avec l'intro, puis la première question", async () => {
+      const { tester, assignment } = await withDocuments();
+      const { dm, send } = fakeDm();
+
+      expect(await sendMicroTest(deps(dm), assignment.id, now)).toBe("sent");
+
+      expect(send).toHaveBeenCalledTimes(2);
+      const [intro, question] = send.mock.calls.map(([id, message]) => {
+        expect(id).toBe(tester.discordUserId);
+        return message;
+      });
+      expect(intro?.content).toContain("Publier un trajet");
+      expect(intro?.content).not.toContain("Est-ce facile ?");
+      expect(intro?.files).toEqual([{ name: "guide.pdf", data: PDF }]);
+      expect(JSON.stringify(intro?.components)).toContain("https://example.com/maquette");
+      expect(JSON.stringify(intro?.components)).toContain("Maquette du formulaire");
+
+      expect(question?.content).toContain("Est-ce facile ?");
+      expect(question?.content).toContain("1/2");
+      expect(question?.content).toContain(t("bot.microtest.webHint"));
+      expect(intro?.content).not.toContain(t("bot.microtest.webHint"));
+      expect(JSON.stringify(question?.components)).toContain(`ans:${assignment.id}:`);
+
+      const after = await prisma.assignment.findUniqueOrThrow({ where: { id: assignment.id } });
+      expect(after).toMatchObject({ status: "SENT", sentAt: now, currentQuestionIdx: 0 });
+      expect(await microTestLog(tester.id)).toMatchObject([{ status: "SENT" }]);
+    });
+
+    it("rejouée, n'envoie pas les documents deux fois", async () => {
+      const { tester, assignment } = await withDocuments();
+      const { dm, send } = fakeDm();
+      await sendMicroTest(deps(dm), assignment.id, now);
+
+      expect(await sendMicroTest(deps(dm), assignment.id, now)).toBe("alreadySent");
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(await microTestLog(tester.id)).toHaveLength(1);
+    });
+
+    it("la première question échoue : assignment SENT, échec journalisé, documents pas renvoyés", async () => {
+      const { tester, assignment } = await withDocuments();
+      const { dm, send } = fakeDm(async (_id, message) => {
+        if (!message.files) throw new Error("ECONNRESET");
+      });
+
+      expect(await sendMicroTest(deps(dm), assignment.id, now)).toBe("questionFailed");
+
+      const after = await prisma.assignment.findUniqueOrThrow({ where: { id: assignment.id } });
+      expect(after.status).toBe("SENT");
+      const log = await microTestLog(tester.id);
+      expect(log.map((m) => m.status).sort()).toEqual(["FAILED", "SENT"]);
+      expect(await sendMicroTest(deps(dm), assignment.id, now)).toBe("alreadySent");
+      expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    it("messages privés fermés à la première question : testeur UNREACHABLE", async () => {
+      const { tester, assignment } = await withDocuments();
+      const { dm } = fakeDm(async (id, message) => {
+        if (!message.files) throw new DmUnavailableError(id, "50007 Cannot send messages");
+      });
+
+      expect(await sendMicroTest(deps(dm), assignment.id, now)).toBe("unreachable");
+      const after = await prisma.tester.findUniqueOrThrow({ where: { id: tester.id } });
+      expect(after.status).toBe("UNREACHABLE");
+    });
+
+    it("erreur passagère sur l'intro : rien n'est marqué, le nouvel essai envoie tout", async () => {
+      const { assignment } = await withDocuments();
+      const { dm } = fakeDm(async () => {
+        throw new Error("ECONNRESET");
+      });
+
+      await expect(sendMicroTest(deps(dm), assignment.id, now)).rejects.toThrow("ECONNRESET");
+      const after = await prisma.assignment.findUniqueOrThrow({ where: { id: assignment.id } });
+      expect(after.status).toBe("SCHEDULED");
+
+      const retry = fakeDm();
+      expect(await sendMicroTest(deps(retry.dm), assignment.id, now)).toBe("sent");
+      expect(retry.send).toHaveBeenCalledTimes(2);
+    });
+
+    it("un fichier qui ne tient pas dans Discord part en bouton vers la page web signée", async () => {
+      const { assignment, file } = await withDocuments();
+      // La taille enregistrée décide : inutile de stocker 9 Mio pour le test.
+      await prisma.microTestResource.update({
+        where: { id: file.id },
+        data: { sizeBytes: 9 * 1024 * 1024 },
+      });
+      const { dm, send } = fakeDm();
+
+      await sendMicroTest(deps(dm), assignment.id, now);
+
+      const intro = send.mock.calls[0]?.[1];
+      expect(intro?.files).toBeUndefined();
+      const url = JSON.stringify(intro?.components).match(
+        new RegExp(`https://microbeta\\.app/t/([\\w.-]+)/documents/${file.id}`),
+      );
+      expect(await verifyTesterLink(url?.[1] ?? "", SECRET, now)).toMatchObject({
+        assignmentId: assignment.id,
+      });
+    });
+
+    it("un fichier supprimé entre la lecture et l'envoi est ignoré", async () => {
+      const { assignment, file } = await withDocuments();
+      await prisma.microTestFile.delete({ where: { resourceId: file.id } });
+      const { dm, send } = fakeDm();
+
+      expect(await sendMicroTest(deps(dm), assignment.id, now)).toBe("sent");
+      expect(send.mock.calls[0]?.[1].files).toBeUndefined();
+    });
   });
 });

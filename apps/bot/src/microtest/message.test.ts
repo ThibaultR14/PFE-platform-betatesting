@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import {
   answeredContent,
   answerText,
+  buildMicroTestIntroMessage,
   buildMicroTestMessage,
   buildQuestionMessage,
   completionContent,
@@ -20,6 +21,7 @@ import {
   questionComponents,
   questionContent,
   staleContent,
+  type MicroTestIntroData,
   type MicroTestMessageData,
   type QuestionView,
 } from "./message";
@@ -209,6 +211,94 @@ describe("questionComponents", () => {
   });
 });
 
+describe("buildMicroTestIntroMessage", () => {
+  const pdf = { name: "guide.pdf", data: new Uint8Array([37, 80, 68, 70]) };
+  const maquette = { label: "Maquette", url: "https://figma.com/maquette" };
+  const intro: MicroTestIntroData = {
+    title: base.title,
+    instructions: base.instructions,
+    estimatedMinutes: base.estimatedMinutes,
+    questionCount: base.questionCount,
+    documents: { files: [pdf], buttons: [maquette], unavailable: [] },
+  };
+
+  it("présente le micro-test et ses documents, sans poser de question", () => {
+    const { content } = buildMicroTestIntroMessage(intro);
+    expect(content).toContain(t("bot.microtest.title", { title: "Publier un trajet" }));
+    expect(content).toContain(t("bot.microtest.durationMany", { minutes: 5, count: 4 }));
+    expect(content).toContain("> Ouvre l'appli.");
+    expect(content).toContain(t("bot.microtest.documents.title"));
+    expect(content).toContain(t("bot.microtest.documents.filesOne"));
+    expect(content).toContain(t("bot.microtest.documents.linksOne"));
+    expect(content).toContain(t("bot.microtest.documents.keep"));
+    expect(content).toContain(t("bot.microtest.buttonsOnly"));
+    // Le bouton « Répondre sur le web » est sous la question, dans le message suivant.
+    expect(content).not.toContain(t("bot.microtest.webHint"));
+    expect(content).not.toContain(t("bot.microtest.questionHeader", { number: 1, count: 4 }));
+  });
+
+  it("joint les fichiers et met les liens en boutons", () => {
+    const { files, components } = buildMicroTestIntroMessage(intro);
+    expect(files).toEqual([pdf]);
+    expect(summary(components)).toEqual([[{ link: maquette.url, label: "Maquette" }]]);
+  });
+
+  it("accorde le texte au nombre de fichiers et de liens", () => {
+    const { content } = buildMicroTestIntroMessage({
+      ...intro,
+      documents: { files: [pdf, pdf], buttons: [maquette, maquette], unavailable: [] },
+    });
+    expect(content).toContain(t("bot.microtest.documents.filesMany"));
+    expect(content).toContain(t("bot.microtest.documents.linksMany"));
+  });
+
+  it("seulement des liens : ni pièce jointe, ni phrase sur les fichiers", () => {
+    const message = buildMicroTestIntroMessage({
+      ...intro,
+      documents: { files: [], buttons: [maquette], unavailable: [] },
+    });
+    expect(message).not.toHaveProperty("files");
+    expect(message.content).not.toContain(t("bot.microtest.documents.filesOne"));
+  });
+
+  it("5 boutons par rangée, libellés coupés à la limite Discord", () => {
+    const buttons = Array.from({ length: 7 }, (_, i) => ({
+      label: `${i}${"l".repeat(200)}`,
+      url: `https://a.fr/${i}`,
+    }));
+    const { components } = buildMicroTestIntroMessage({
+      ...intro,
+      documents: { files: [], buttons, unavailable: [] },
+    });
+    const rows = summary(components);
+    expect(rows.map((row) => row.length)).toEqual([5, 2]);
+    for (const row of rows) {
+      for (const button of row) expect(String(button.label).length).toBeLessThanOrEqual(80);
+    }
+  });
+
+  it("cite les documents à voir sur la page web", () => {
+    const { content } = buildMicroTestIntroMessage({
+      ...intro,
+      documents: { files: [], buttons: [], unavailable: ["Cahier", "Annexe"] },
+    });
+    expect(content).toContain(
+      t("bot.microtest.documents.unavailable", { labels: "Cahier, Annexe" }),
+    );
+  });
+
+  it("tient dans un message Discord, même avec des textes énormes", () => {
+    const huge = "x\n".repeat(3_000);
+    const { content } = buildMicroTestIntroMessage({
+      ...intro,
+      title: huge,
+      instructions: huge,
+      documents: { files: [], buttons: [], unavailable: [huge, huge] },
+    });
+    expect(content.length).toBeLessThanOrEqual(DISCORD_MESSAGE_MAX);
+  });
+});
+
 describe("buildQuestionMessage", () => {
   it("pose la question n/N avec ses boutons et le bouton web", () => {
     const message = buildQuestionMessage({
@@ -228,6 +318,21 @@ describe("buildQuestionMessage", () => {
       ],
       [web],
     ]);
+  });
+
+  it("webHint : présente le bouton web sous la question, seulement s'il existe", () => {
+    const data = {
+      assignmentId: ASSIGNMENT_ID,
+      question: rating,
+      number: 1,
+      count: 4,
+      webHint: true,
+    };
+    const withLink = buildQuestionMessage({ ...data, webLink: WEB_LINK }).content;
+    expect(withLink.endsWith(`\n\n${t("bot.microtest.webHint")}`)).toBe(true);
+    expect(buildQuestionMessage({ ...data, webLink: null }).content).not.toContain(
+      t("bot.microtest.webHint"),
+    );
   });
 });
 
