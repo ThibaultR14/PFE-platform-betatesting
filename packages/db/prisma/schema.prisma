@@ -273,14 +273,16 @@ model Answer {
 }
 
 model TesterQuestion {
-  id        String               @id @default(cuid())
-  testerId  String
-  tester    Tester               @relation(fields: [testerId], references: [id], onDelete: Cascade)
-  body      String
-  reply     String?
-  repliedAt DateTime?
-  status    TesterQuestionStatus @default(OPEN)
-  createdAt DateTime             @default(now())
+  id          String               @id @default(cuid())
+  testerId    String
+  tester      Tester               @relation(fields: [testerId], references: [id], onDelete: Cascade)
+  body        String
+  reply       String?
+  repliedAt   DateTime?
+  // Réponse remise au testeur par le bot (tâche `reply`, #28) : une tâche rejouée ne la renvoie pas.
+  replySentAt DateTime?
+  status      TesterQuestionStatus @default(OPEN)
+  createdAt   DateTime             @default(now())
 
   @@index([testerId, status])
 }

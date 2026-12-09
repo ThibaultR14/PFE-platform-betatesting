@@ -2,6 +2,12 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-09 - Réponse du porteur : `replySentAt` pour ne l'envoyer qu'une fois
+
+- Contexte : #28. La tâche `reply` doit pouvoir être rejouée sans renvoyer la réponse au testeur (critère « `reply` rejoué : un seul message »). Le site garantit déjà une seule tâche par réponse (décision du 2026-12-05), mais pg-boss la relance après une erreur ou un redémarrage du bot.
+- Décision : nouvelle colonne `TesterQuestion.replySentAt`, posée par le bot dans la même transaction que l'`OutboundMessage` `REPLY` `SENT`, **après** l'envoi (même ordre que `send-microtest`). Une tâche rejouée qui la trouve remplie n'envoie rien. Un plantage entre l'envoi et l'écriture peut donner un doublon, mais jamais une réponse perdue. Le site pourra s'en servir pour afficher « réponse remise au testeur ».
+- Alternatives écartées : se fier à `OutboundMessage`, qui ne connaît que le testeur (avec deux questions répondues à peu d'intervalle, on ne sait pas laquelle est partie) ; poser la date avant d'envoyer (un plantage perdrait la réponse sans que personne le sache) ; le `nonce` de Discord, qui ne protège que quelques minutes.
+
 ## 2026-12-08 - Démo jury : le seed devient la campagne de démo, la répétition est un test E2E
 
 - Contexte : #34. La démo doit tenir en moins de 10 minutes, deux fois de suite, en local, alors que de vraies réponses prennent des jours.
