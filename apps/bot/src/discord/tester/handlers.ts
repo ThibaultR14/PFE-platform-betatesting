@@ -1,5 +1,7 @@
 import type { TesterAction } from "@microbeta/core";
 import { t } from "@microbeta/i18n";
+import type { AskResult } from "../../question/ask";
+import { askModal, askResultContent } from "../../question/message";
 import type { OngoingCampaign, TesterOverview } from "../../tester/overview";
 import {
   infoContent,
@@ -11,13 +13,16 @@ import {
   whereContent,
 } from "../../tester/message";
 import type { ChangeStatusResult } from "../../tester/status";
-import type { BotButton, BotSelect, ComponentInteraction } from "../buttons/types";
+import type { BotButton, BotForm, BotSelect, ComponentInteraction } from "../buttons/types";
 import { ephemeral } from "../commands/types";
 import {
+  ASK_MODAL_PREFIX,
+  ASK_PREFIX,
   CAMPAIGN_PICK_PREFIX,
   INFO_PREFIX,
   parsePickAction,
   PAUSE_PREFIX,
+  QUESTION_INPUT_ID,
   RESUME_PREFIX,
   STOP_CONFIRM_PREFIX,
   STOP_PREFIX,
@@ -26,7 +31,7 @@ import {
 } from "./custom-id";
 
 /**
- * Ce dont les boutons de base et les commandes ont besoin : lectures et écriture en BDD (injectées
+ * Ce dont les boutons de base et les commandes ont besoin : lectures et écritures en BDD (injectées
  * pour pouvoir tester sans BDD) et l'URL du site (lien de confidentialité).
  */
 export interface TesterDeps {
@@ -37,6 +42,8 @@ export interface TesterDeps {
     action: TesterAction,
   ): Promise<ChangeStatusResult>;
   ongoing(discordUserId: string): Promise<OngoingCampaign[]>;
+  /** Enregistre une question au porteur (texte pas encore validé). */
+  ask(testerId: string, discordUserId: string, body: string): Promise<AskResult>;
   webUrl: string | null;
   now?: () => Date;
 }
@@ -139,9 +146,41 @@ function stopConfirmButton(deps: TesterDeps): BotButton {
 }
 
 /**
+ * ❓ : ouvre la fenêtre de saisie. Rien n'est lu en BDD, car la fenêtre doit être la toute première
+ * réponse à l'interaction : tout est vérifié à l'envoi (testeur supprimé, autre compte, désinscrit).
+ */
+function askButton(): BotButton {
+  return {
+    prefix: ASK_PREFIX,
+    async execute(interaction, testerId) {
+      if (!testerId) {
+        await interaction.reply(ephemeral(t("bot.errors.unknownButton")));
+        return;
+      }
+      await interaction.showModal(askModal(testerId));
+    },
+  };
+}
+
+/**
+ * Fenêtre de question envoyée (depuis ❓, le menu ou `/question`) : enregistre la question, puis
+ * répond en éphémère. Le message d'origine n'est pas touché : il n'y en a pas depuis une commande.
+ */
+function askForm(deps: TesterDeps): BotForm {
+  return {
+    prefix: ASK_MODAL_PREFIX,
+    async execute(interaction, testerId) {
+      const body = interaction.fields.getTextInputValue(QUESTION_INPUT_ID);
+      const result = await deps.ask(testerId, interaction.user.id, body);
+      await interaction.reply(ephemeral(askResultContent(result)));
+    },
+  };
+}
+
+/**
  * Menu de choix de la campagne (commandes, quand le compte participe à plusieurs campagnes) :
- * affiche le panneau de la campagne choisie, ou y applique l'action. Le message éphémère du menu
- * est remplacé par le résultat.
+ * affiche le panneau de la campagne choisie, ouvre la fenêtre de question, ou applique l'action.
+ * Sauf pour la question, le message éphémère du menu est remplacé par le résultat.
  */
 function campaignSelect(deps: TesterDeps): BotSelect {
   return {
@@ -151,6 +190,11 @@ function campaignSelect(deps: TesterDeps): BotSelect {
       const testerId = interaction.values[0];
       if (!action || !testerId) {
         await interaction.reply(ephemeral(t("bot.errors.unknownButton")));
+        return;
+      }
+      if (action === "question") {
+        // Comme ❓ : la fenêtre d'abord, les vérifications à l'envoi.
+        await interaction.showModal(askModal(testerId));
         return;
       }
       if (action === "panel") {
@@ -168,8 +212,12 @@ function campaignSelect(deps: TesterDeps): BotSelect {
   };
 }
 
-/** Boutons de base de chaque campagne et menu de choix de la campagne. */
-export function testerComponents(deps: TesterDeps): { buttons: BotButton[]; selects: BotSelect[] } {
+/** Boutons de base de chaque campagne, menu de choix de la campagne et fenêtre de question. */
+export function testerComponents(deps: TesterDeps): {
+  buttons: BotButton[];
+  selects: BotSelect[];
+  forms: BotForm[];
+} {
   const now = () => deps.now?.() ?? new Date();
   return {
     buttons: [
@@ -180,7 +228,9 @@ export function testerComponents(deps: TesterDeps): { buttons: BotButton[]; sele
       statusButton(RESUME_PREFIX, "resume", deps),
       stopButton(deps),
       stopConfirmButton(deps),
+      askButton(),
     ],
     selects: [campaignSelect(deps)],
+    forms: [askForm(deps)],
   };
 }

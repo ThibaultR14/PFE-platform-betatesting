@@ -26,6 +26,10 @@ export const fr = {
         name: "stop",
         description: "Quitter une campagne : je ne t'enverrai plus rien pour elle",
       },
+      question: {
+        name: "question",
+        description: "Poser une question au porteur du projet : je t'enverrai sa réponse ici",
+      },
     },
     help: {
       body:
@@ -34,6 +38,7 @@ export const fr = {
         "• Je ne t'envoie aucun micro-test avant que tu aies accepté de participer à une campagne.\n\n" +
         "**Commandes**\n" +
         "• `/aide` : afficher ce message, avec les boutons de ta campagne\n" +
+        "• `/question` : poser une question au porteur du projet\n" +
         "• `/pause` et `/reprendre` : faire une pause, puis reprendre\n" +
         "• `/stop` : quitter une campagne",
     },
@@ -130,6 +135,7 @@ export const fr = {
         resume: "▶️ Reprendre",
         stop: "🛑 Stop",
         stopConfirm: "Oui, quitter la campagne",
+        question: "❓ Poser une question",
       },
       // Menu de choix de la campagne : texte du menu (150 caractères max) et question au-dessus.
       pickCampaign: "Choisis la campagne",
@@ -138,6 +144,7 @@ export const fr = {
         pause: "Tu participes à plusieurs campagnes. Laquelle veux-tu mettre en pause ?",
         resume: "Tu participes à plusieurs campagnes. Laquelle veux-tu reprendre ?",
         stop: "Tu participes à plusieurs campagnes. Laquelle veux-tu quitter ?",
+        question: "Tu participes à plusieurs campagnes. À quel projet veux-tu poser ta question ?",
       },
       // Statut du testeur sous chaque campagne du menu : 100 caractères max.
       status: {
@@ -199,6 +206,22 @@ export const fr = {
       optedOut: "Tu as quitté **{campaignName}** : je ne t'enverrai plus rien pour cette campagne.",
       notYou: "Ces boutons ne te sont pas destinés.",
       unknown: "Cette participation n'existe plus.",
+    },
+    // Question au porteur (bouton ❓ et /question) et sa réponse, renvoyée par la tâche reply.
+    question: {
+      // Fenêtre de saisie : titre et libellé du champ, 45 caractères max ; description, 100 max.
+      modalTitle: "Question au porteur",
+      modalLabel: "Ta question",
+      modalDescription: "Je la transmets au porteur du projet, et je t'enverrai sa réponse ici.",
+      asked:
+        "✅ C'est transmis à **{ownerName}** (**{campaignName}**). Je t'enverrai sa réponse ici.",
+      empty: "Ta question est vide : rien n'a été transmis.",
+      tooLong: "Ta question dépasse {max} caractères : rien n'a été transmis.",
+      optedOut: "Tu as quitté **{campaignName}** : ta question n'a pas été transmise.",
+      notConsented:
+        "Tu n'as pas encore accepté de participer à **{campaignName}** : ta question n'a pas été transmise.",
+      // Message privé envoyé quand le porteur répond, suivi de la question et de la réponse.
+      reply: "💬 **{ownerName}** a répondu à ta question sur **{campaignName}** :",
     },
     errors: {
       unknownCommand:

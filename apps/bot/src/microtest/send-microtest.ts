@@ -1,6 +1,6 @@
 import { isDue } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
-import { DmUnavailableError, type DmSender } from "../messaging";
+import { DmUnavailableError, errorText, type DmSender } from "../messaging";
 import { buildMicroTestMessage } from "./message";
 import { testerWebLink, type WebLinkConfig } from "./web-link";
 
@@ -98,8 +98,4 @@ export async function sendMicroTest(
     }),
   ]);
   return "sent";
-}
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

@@ -38,14 +38,15 @@ describe("discordTimestamp", () => {
 });
 
 describe("testerPanel", () => {
-  it("deux rangées : ℹ️ ⏰ 📊, puis ⏸ et 🛑", () => {
+  it("deux rangées : ℹ️ ⏰ 📊, puis ⏸, ❓ et 🛑", () => {
     const rows = testerPanel(CUID, "ACTIVE");
-    expect(rows.map((row) => row.components.length)).toEqual([3, 2]);
+    expect(rows.map((row) => row.components.length)).toEqual([3, 3]);
     expect(buttons(rows)).toEqual([
       { id: `info:${CUID}`, label: t("bot.tester.button.info"), style: ButtonStyle.Secondary },
       { id: `until:${CUID}`, label: t("bot.tester.button.until"), style: ButtonStyle.Secondary },
       { id: `where:${CUID}`, label: t("bot.tester.button.where"), style: ButtonStyle.Secondary },
       { id: `pause:${CUID}`, label: t("bot.tester.button.pause"), style: ButtonStyle.Secondary },
+      { id: `ask:${CUID}`, label: t("bot.tester.button.question"), style: ButtonStyle.Primary },
       { id: `stop:${CUID}`, label: t("bot.tester.button.stop"), style: ButtonStyle.Danger },
     ]);
   });

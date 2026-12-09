@@ -3,10 +3,11 @@ import type { JobHandlers, JobName, JobSender } from "@microbeta/jobs";
 import type { DmSender } from "./messaging";
 import { schedulerTick } from "./microtest/scheduler-tick";
 import { sendMicroTest } from "./microtest/send-microtest";
+import { sendReply } from "./question/send-reply";
 import { sendWelcome } from "./welcome/send-welcome";
 
 // Les handlers pas encore écrits loguent la tâche reçue. Chacun sera remplacé par la vraie
-// logique dans son issue (reminder #26, reply #28, fallback-email #30).
+// logique dans son issue (reminder #26, fallback-email #30).
 
 const log =
   (name: JobName) =>
@@ -44,7 +45,13 @@ export function createJobHandlers({
       console.log(`[jobs] send-microtest ${jobId} (assignment ${assignmentId}) : ${outcome}`);
     },
     reminder: log("reminder"),
-    reply: log("reply"),
+    reply: async ({ testerQuestionId }, { jobId }) => {
+      const outcome = await sendReply(
+        { prisma, dm: requireDm(dm, "réponse du porteur") },
+        testerQuestionId,
+      );
+      console.log(`[jobs] reply ${jobId} (question ${testerQuestionId}) : ${outcome}`);
+    },
     "fallback-email": log("fallback-email"),
     "scheduler-tick": async () => {
       // Sans Discord, les envois ne peuvent pas aboutir : inutile de remplir la file.

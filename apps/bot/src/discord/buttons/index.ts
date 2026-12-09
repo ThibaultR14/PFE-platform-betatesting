@@ -13,25 +13,32 @@ import {
 } from "../answers/handlers";
 import { testerComponents, type TesterDeps } from "../tester";
 import { consentButton } from "./consent";
-import type { BotButton, BotModal, BotSelect } from "./types";
+import type { BotButton, BotForm, BotModal, BotSelect } from "./types";
 
 export type {
+  BaseComponentInteraction,
   BotButton,
+  BotForm,
   BotModal,
   BotSelect,
   ButtonInteraction,
   ComponentHandler,
   ComponentInteraction,
+  FormInteraction,
   MessageUpdate,
   ModalInteraction,
   SelectInteraction,
 } from "./types";
 
-/** Tous les composants du bot : boutons, menus de sélection et fenêtres de saisie. */
+/**
+ * Tous les composants du bot : boutons, menus de sélection et fenêtres de saisie. `modals` ne
+ * servent que depuis un message (leur envoi le modifie) ; `forms` aussi depuis une commande.
+ */
 export interface BotComponents {
   buttons: readonly BotButton[];
   selects: readonly BotSelect[];
   modals: readonly BotModal[];
+  forms: readonly BotForm[];
 }
 
 /**
@@ -60,6 +67,7 @@ export function createComponents({
     ],
     selects: [pickSelect(answers), ...base.selects],
     modals: [textModal(answers)],
+    forms: base.forms,
   };
 }
 

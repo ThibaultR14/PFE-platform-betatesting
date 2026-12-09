@@ -1,5 +1,7 @@
 import { t } from "@microbeta/i18n";
 import { describe, expect, it } from "vitest";
+import type { AskResult } from "../../question/ask";
+import { askModal, askResultContent } from "../../question/message";
 import {
   infoContent,
   panelHeader,
@@ -12,7 +14,12 @@ import {
 import type { ChangeStatusResult } from "../../tester/status";
 import { componentMap } from "../buttons";
 import { ephemeral } from "../commands/types";
-import { fakeButtonInteraction, fakeSelectInteraction } from "../fake-interaction";
+import {
+  fakeButtonInteraction,
+  fakeFormInteraction,
+  fakeModalInteraction,
+  fakeSelectInteraction,
+} from "../fake-interaction";
 import { FAKE_TESTER_DISCORD_ID, fakeOverview, fakeTesterDeps } from "./fake-deps";
 import { testerComponents, type TesterDeps } from "./handlers";
 
@@ -22,6 +29,12 @@ const names = { campaignName: "Appli de covoiturage", ownerName: "Léa" };
 function button(prefix: string, deps: TesterDeps) {
   const handler = componentMap(testerComponents(deps).buttons).get(prefix);
   if (!handler) throw new Error(`Pas de bouton ${prefix}`);
+  return handler;
+}
+
+function form(deps: TesterDeps) {
+  const handler = componentMap(testerComponents(deps).forms).get("askm");
+  if (!handler) throw new Error("Pas de fenêtre askm");
   return handler;
 }
 
@@ -211,6 +224,20 @@ describe("menu de choix de la campagne", () => {
     },
   );
 
+  it("question : ouvre la fenêtre de question de la campagne choisie", async () => {
+    const { deps, changeStatus, overview, ask } = fakeTesterDeps();
+    const { interaction, showModal, update, reply } = fakeSelectInteraction("campaign:question", [
+      "tester-2",
+    ]);
+    await select(deps).execute(interaction, "question");
+    expect(showModal).toHaveBeenCalledExactlyOnceWith(askModal("tester-2"));
+    expect(update).not.toHaveBeenCalled();
+    expect(reply).not.toHaveBeenCalled();
+    expect(changeStatus).not.toHaveBeenCalled();
+    expect(overview).not.toHaveBeenCalled();
+    expect(ask).not.toHaveBeenCalled();
+  });
+
   it("action inconnue (ancien message) : rien ne change", async () => {
     const { deps, changeStatus } = fakeTesterDeps();
     const { interaction, reply } = fakeSelectInteraction("campaign:finish", ["tester-1"]);
@@ -220,10 +247,67 @@ describe("menu de choix de la campagne", () => {
   });
 });
 
+describe("❓ Question au porteur", () => {
+  it("❓ ouvre la fenêtre de saisie du testeur, sans lire la BDD", async () => {
+    const { deps, overview, ask } = fakeTesterDeps();
+    const { interaction, showModal, reply } = fakeButtonInteraction("ask:tester-1");
+    await button("ask", deps).execute(interaction, "tester-1");
+    expect(showModal).toHaveBeenCalledExactlyOnceWith(askModal("tester-1"));
+    expect(reply).not.toHaveBeenCalled();
+    expect(overview).not.toHaveBeenCalled();
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("❓ sans testeur dans le customId : bouton plus valable", async () => {
+    const { interaction, showModal, reply } = fakeButtonInteraction("ask");
+    await button("ask", fakeTesterDeps().deps).execute(interaction, "");
+    expect(showModal).not.toHaveBeenCalled();
+    expect(reply).toHaveBeenCalledExactlyOnceWith(ephemeral(t("bot.errors.unknownButton")));
+  });
+
+  it("fenêtre envoyée depuis /question : enregistre la question et confirme en éphémère", async () => {
+    const { deps, ask } = fakeTesterDeps();
+    const { interaction, reply } = fakeFormInteraction(
+      "askm:tester-1",
+      { question: "  Faut-il un vrai permis ?  " },
+      { userId: "42" },
+    );
+    await form(deps).execute(interaction, "tester-1");
+    expect(ask).toHaveBeenCalledExactlyOnceWith("tester-1", "42", "  Faut-il un vrai permis ?  ");
+    expect(reply).toHaveBeenCalledExactlyOnceWith(
+      ephemeral(askResultContent({ status: "asked", body: "Faut-il un vrai permis ?", ...names })),
+    );
+  });
+
+  it("fenêtre envoyée depuis ❓ : le panneau n'est pas modifié", async () => {
+    const { deps } = fakeTesterDeps();
+    const { interaction, reply, update } = fakeModalInteraction("askm:tester-1", {
+      question: "Où trouver l'appli ?",
+    });
+    await form(deps).execute(interaction, "tester-1");
+    expect(update).not.toHaveBeenCalled();
+    expect(reply).toHaveBeenCalledOnce();
+  });
+
+  it.each<AskResult>([
+    { status: "invalid", error: "required" },
+    { status: "notAllowed", testerStatus: "OPTED_OUT", campaignName: "Appli de covoiturage" },
+    { status: "unknownTester" },
+    { status: "notYou" },
+  ])("refus ($status) : le dit en éphémère", async (asked) => {
+    const { deps } = fakeTesterDeps({ asked });
+    const { interaction, reply } = fakeFormInteraction("askm:tester-1", { question: "?" });
+    await form(deps).execute(interaction, "tester-1");
+    expect(reply).toHaveBeenCalledExactlyOnceWith(ephemeral(askResultContent(asked)));
+  });
+});
+
 describe("testerComponents", () => {
   it("préfixes distincts de ceux des réponses et de l'accord", () => {
-    const { buttons, selects } = testerComponents(fakeTesterDeps().deps);
+    const { buttons, selects, forms } = testerComponents(fakeTesterDeps().deps);
     const taken = ["consent", "ans", "skip", "text", "pick", "textm"];
-    for (const { prefix } of [...buttons, ...selects]) expect(taken).not.toContain(prefix);
+    for (const { prefix } of [...buttons, ...selects, ...forms]) {
+      expect(taken).not.toContain(prefix);
+    }
   });
 });

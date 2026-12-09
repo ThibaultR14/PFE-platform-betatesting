@@ -27,3 +27,8 @@ export class DmUnavailableError extends Error {
     this.name = "DmUnavailableError";
   }
 }
+
+/** Texte d'une erreur d'envoi, pour le journal `OutboundMessage.error`. */
+export function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

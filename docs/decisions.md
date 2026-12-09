@@ -2,6 +2,18 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-09 - Question au porteur : fenêtre de saisie partout, vérifications à l'envoi
+
+- Contexte : #28. Le testeur pose une question avec ❓ (panneau) ou `/question`, et reçoit la réponse du porteur dans Discord.
+- Décision :
+  - **qui peut demander** : `core.mayAskOwner`, les mêmes statuts que `mayContact(status, "REPLY")`. On n'accepte une question que si la réponse pourra lui être renvoyée : désinscrit et testeur sans accord refusés, testeur en pause, inactif ou injoignable acceptés. La campagne peut être en pause ou terminée ;
+  - **❓ ouvre la fenêtre sans lire la BDD**, comme « ✏️ Répondre » : tout est vérifié à l'envoi. `/question` lit d'abord les campagnes en cours (une requête) : aucune → message, une → fenêtre, plusieurs → menu puis fenêtre ;
+  - **fenêtres ouvertes depuis une commande** : Discord les renvoie sans message d'origine. Nouveau type `FormInteraction` et liste `forms` dans les composants, routés que la fenêtre vienne d'un message ou d'une commande ;
+  - **confirmation éphémère**, avec la question rappelée : la commande marche aussi sur un serveur, où une confirmation visible rendrait la question publique ;
+  - **réponse** : message privé avec le panneau (pour reposer une question). La réponse du porteur (1 500 caractères au plus) n'est jamais coupée ; la question est rappelée sur une ligne, coupée à 200 caractères ;
+  - **messages privés fermés** à l'envoi de la réponse : même règle que `send-microtest`, le testeur `ACTIVE` passe `UNREACHABLE`.
+- Alternatives écartées : `/question texte:…` (avec plusieurs campagnes, il faudrait garder le texte le temps du choix) ; lire la BDD avant d'ouvrir la fenêtre de ❓ (rien à y gagner, tout est revérifié à l'envoi) ; une limite de questions ouvertes par testeur (pas demandée, les testeurs sont amenés par le porteur).
+
 ## 2026-12-09 - Réponse du porteur : `replySentAt` pour ne l'envoyer qu'une fois
 
 - Contexte : #28. La tâche `reply` doit pouvoir être rejouée sans renvoyer la réponse au testeur (critère « `reply` rejoué : un seul message »). Le site garantit déjà une seule tâche par réponse (décision du 2026-12-05), mais pg-boss la relance après une erreur ou un redémarrage du bot.

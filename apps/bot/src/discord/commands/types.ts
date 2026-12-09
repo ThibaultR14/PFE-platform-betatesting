@@ -5,6 +5,7 @@ import {
   SlashCommandBuilder,
   type APIActionRowComponent,
   type APIComponentInMessageActionRow,
+  type APIModalInteractionResponseCallbackData,
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
 } from "discord.js";
 
@@ -36,6 +37,8 @@ export interface CommandInteraction {
   readonly deferred: boolean;
   reply(options: EphemeralReply): Promise<unknown>;
   followUp(options: EphemeralReply): Promise<unknown>;
+  /** Ouvre une fenêtre de saisie : seulement en toute première réponse à la commande. */
+  showModal(modal: APIModalInteractionResponseCallbackData): Promise<unknown>;
 }
 
 export interface BotCommand {

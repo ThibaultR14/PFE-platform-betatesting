@@ -9,8 +9,10 @@ import { describe, expect, it } from "vitest";
 import { panelHeader, statusChangeContent, testerPanel } from "../../tester/message";
 import { fakeInteraction } from "../fake-interaction";
 import { fakeCampaign, fakeTesterDeps } from "../tester/fake-deps";
+import { askModal } from "../../question/message";
 import { aide } from "./aide";
 import { commandMap, createCommands } from "./index";
+import { question } from "./question";
 import { testerCommand } from "./tester";
 
 const commands = createCommands(fakeTesterDeps().deps);
@@ -31,8 +33,14 @@ describe("commandes", () => {
     }
   });
 
-  it("existent toutes : /aide, /pause, /reprendre, /stop", () => {
-    expect(commands.map((c) => c.data.name)).toEqual(["aide", "pause", "reprendre", "stop"]);
+  it("existent toutes : /aide, /question, /pause, /reprendre, /stop", () => {
+    expect(commands.map((c) => c.data.name)).toEqual([
+      "aide",
+      "question",
+      "pause",
+      "reprendre",
+      "stop",
+    ]);
   });
 
   it("respectent les limites de Discord (nom de 32 caractères, description de 100)", () => {
@@ -166,6 +174,41 @@ describe("/pause, /reprendre, /stop", () => {
     expect(options?.content).toBe(t("bot.tester.pick.stop"));
     expect(options?.components?.[0]?.components[0]).toMatchObject({
       custom_id: "campaign:stop",
+    });
+  });
+});
+
+describe("/question", () => {
+  it("sans campagne en cours : le dit, sans ouvrir de fenêtre", async () => {
+    const { deps } = fakeTesterDeps();
+    const { interaction, reply, showModal } = fakeInteraction("question");
+    await question(deps).execute(interaction);
+    expect(showModal).not.toHaveBeenCalled();
+    expect(reply).toHaveBeenCalledExactlyOnceWith({
+      content: t("bot.tester.noCampaign"),
+      flags: MessageFlags.Ephemeral,
+    });
+  });
+
+  it("une seule campagne : ouvre tout de suite la fenêtre de question", async () => {
+    const { deps, ongoing } = fakeTesterDeps({ campaigns: [fakeCampaign()] });
+    const { interaction, reply, showModal } = fakeInteraction("question", { userId: "42" });
+    await question(deps).execute(interaction);
+    expect(ongoing).toHaveBeenCalledExactlyOnceWith("42");
+    expect(showModal).toHaveBeenCalledExactlyOnceWith(askModal("tester-1"));
+    expect(reply).not.toHaveBeenCalled();
+  });
+
+  it("plusieurs campagnes : demande laquelle, la fenêtre s'ouvrira au choix", async () => {
+    const { deps } = fakeTesterDeps({ campaigns: twoCampaigns });
+    const { interaction, reply, showModal } = fakeInteraction("question");
+    await question(deps).execute(interaction);
+    expect(showModal).not.toHaveBeenCalled();
+    const options = reply.mock.calls[0]?.[0];
+    expect(options?.content).toBe(t("bot.tester.pick.question"));
+    expect(options?.flags).toBe(MessageFlags.Ephemeral);
+    expect(options?.components?.[0]?.components[0]).toMatchObject({
+      custom_id: "campaign:question",
     });
   });
 });
