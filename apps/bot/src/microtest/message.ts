@@ -20,7 +20,8 @@ import {
   YES_TOKEN,
   type QuestionRef,
 } from "../discord/answers/custom-id";
-import type { DmMessage } from "../messaging";
+import type { DmFile, DmMessage } from "../messaging";
+import type { DocumentButton } from "./documents";
 
 /** Limite Discord d'un message. */
 export const DISCORD_MESSAGE_MAX = 2_000;
@@ -57,6 +58,11 @@ export interface QuestionMessageData {
   count: number;
   /** URL signée de la page web testeur, `null` si le lien n'est pas configuré. */
   webLink: string | null;
+  /**
+   * Ajoute la phrase qui présente le bouton « Répondre sur le web » : pour la première question
+   * quand elle part à part, après le message des documents (#84).
+   */
+  webHint?: boolean;
 }
 
 export interface MicroTestMessageData {
@@ -72,11 +78,116 @@ export interface MicroTestMessageData {
   webLink: string | null;
 }
 
+/** Documents du micro-test prêts à partir (#84) : voir `planDocuments`. */
+export interface MicroTestDocuments {
+  /** Fichiers joints au message (contenu déjà lu). */
+  files: DmFile[];
+  buttons: DocumentButton[];
+  /** Libellés des documents à voir sur la page web. */
+  unavailable: string[];
+}
+
+export type MicroTestIntroData = Omit<
+  MicroTestMessageData,
+  "assignmentId" | "question" | "webLink"
+> & {
+  documents: MicroTestDocuments;
+};
+
+/** Boutons lien par rangée, limite Discord. */
+const BUTTONS_PER_ROW = 5;
+/** La liste des documents à voir sur le web est coupée au-delà. */
+const UNAVAILABLE_MAX = 300;
+
 /**
  * Message privé qui ouvre un micro-test : titre, durée, consignes, première question avec ses
  * boutons de réponse, et le bouton « Répondre sur le web » si le lien est disponible.
  */
 export function buildMicroTestMessage(data: MicroTestMessageData): DmMessage {
+  const paragraphs = [
+    ...introParagraphs(data),
+    t("bot.microtest.buttonsOnly"),
+    questionContent(data.question, 1, data.questionCount),
+    data.webLink ? t("bot.microtest.webHint") : null,
+  ];
+
+  return {
+    content: joinParagraphs(paragraphs),
+    components: questionComponents(data.assignmentId, data.question, data.webLink),
+  };
+}
+
+/**
+ * Message privé qui ouvre un micro-test avec des documents (#84) : titre, durée, consignes, puis
+ * les documents (fichiers joints, liens en boutons). La première question part dans un second
+ * message (`buildQuestionMessage`, avec `webHint`), qui perdra ses boutons à la réponse : ceux
+ * des documents, ici, restent pour toute la durée du micro-test. La phrase sur le web va avec la
+ * question : c'est sous elle qu'est le bouton « Répondre sur le web ».
+ */
+export function buildMicroTestIntroMessage(data: MicroTestIntroData): DmMessage {
+  const { files, buttons } = data.documents;
+  const paragraphs = [
+    ...introParagraphs(data),
+    documentsContent(data.documents),
+    t("bot.microtest.buttonsOnly"),
+  ];
+
+  const rows: ActionRow[] = [];
+  for (let i = 0; i < buttons.length; i += BUTTONS_PER_ROW) {
+    rows.push(
+      buttonRow(
+        buttons
+          .slice(i, i + BUTTONS_PER_ROW)
+          .map(({ label, url }) =>
+            new ButtonBuilder()
+              .setStyle(ButtonStyle.Link)
+              .setURL(url)
+              .setLabel(cut(label.trim(), OPTION_MAX)),
+          ),
+      ),
+    );
+  }
+
+  return {
+    content: joinParagraphs(paragraphs),
+    components: rows,
+    ...(files.length > 0 ? { files } : {}),
+  };
+}
+
+/** Section « Documents » : ce qui est joint, ce qui est en bouton, ce qui est sur le web. */
+export function documentsContent({ files, buttons, unavailable }: MicroTestDocuments): string {
+  const lines = [t("bot.microtest.documents.title")];
+  if (files.length > 0) {
+    lines.push(
+      t(
+        files.length === 1
+          ? "bot.microtest.documents.filesOne"
+          : "bot.microtest.documents.filesMany",
+      ),
+    );
+  }
+  if (buttons.length > 0) {
+    lines.push(
+      t(
+        buttons.length === 1
+          ? "bot.microtest.documents.linksOne"
+          : "bot.microtest.documents.linksMany",
+      ),
+    );
+  }
+  if (unavailable.length > 0) {
+    const labels = cut(unavailable.map((label) => label.trim()).join(", "), UNAVAILABLE_MAX);
+    lines.push(t("bot.microtest.documents.unavailable", { labels }));
+  }
+  lines.push(t("bot.microtest.documents.keep"));
+  return lines.join("\n");
+}
+
+/** Titre et durée, puis les consignes en citation. */
+function introParagraphs(
+  data: Pick<MicroTestMessageData, "title" | "instructions" | "estimatedMinutes" | "questionCount">,
+): (string | null)[] {
   const header = [
     t("bot.microtest.title", { title: cut(data.title.trim(), TITLE_MAX) }),
     data.questionCount === 1
@@ -86,25 +197,25 @@ export function buildMicroTestMessage(data: MicroTestMessageData): DmMessage {
           count: data.questionCount,
         }),
   ].join("\n");
-
-  const paragraphs = [
-    header,
-    quote(data.instructions),
-    t("bot.microtest.buttonsOnly"),
-    questionContent(data.question, 1, data.questionCount),
-    data.webLink ? t("bot.microtest.webHint") : null,
-  ].filter((p): p is string => p !== null && p !== "");
-
-  return {
-    content: cut(paragraphs.join("\n\n"), DISCORD_MESSAGE_MAX),
-    components: questionComponents(data.assignmentId, data.question, data.webLink),
-  };
+  return [header, quote(data.instructions)];
 }
 
-/** Message d'une question suivante (la 2e, la 3e…), avec ses boutons de réponse. */
+/** Paragraphes non vides, séparés par une ligne blanche, coupés à la limite d'un message. */
+function joinParagraphs(paragraphs: (string | null)[]): string {
+  const kept = paragraphs.filter((p): p is string => p !== null && p !== "");
+  return cut(kept.join("\n\n"), DISCORD_MESSAGE_MAX);
+}
+
+/**
+ * Message d'une question suivante (la 2e, la 3e…, ou la 1re après le message des documents), avec
+ * ses boutons de réponse.
+ */
 export function buildQuestionMessage(data: QuestionMessageData): DmMessage {
   return {
-    content: cut(questionContent(data.question, data.number, data.count), DISCORD_MESSAGE_MAX),
+    content: joinParagraphs([
+      questionContent(data.question, data.number, data.count),
+      data.webHint && data.webLink ? t("bot.microtest.webHint") : null,
+    ]),
     components: questionComponents(data.assignmentId, data.question, data.webLink),
   };
 }

@@ -1,9 +1,20 @@
 import type { APIActionRowComponent, APIComponentInMessageActionRow } from "discord.js";
 
-/** Un message privé du bot : texte et, éventuellement, une ou plusieurs rangées de boutons. */
+/** Un fichier joint à un message privé (pièce jointe Discord). */
+export interface DmFile {
+  /** Nom affiché par Discord, extension comprise : elle décide de l'aperçu (PDF, image). */
+  name: string;
+  data: Uint8Array;
+}
+
+/**
+ * Un message privé du bot : texte, éventuellement une ou plusieurs rangées de boutons, et des
+ * fichiers joints.
+ */
 export interface DmMessage {
   content: string;
   components: APIActionRowComponent<APIComponentInMessageActionRow>[];
+  files?: DmFile[];
 }
 
 /**

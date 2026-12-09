@@ -87,6 +87,17 @@ export const fr = {
         "Tu préfères répondre sur le web, ou joindre une capture d'écran ? Utilise le bouton ci-dessous.",
       // Libellé d'un bouton Discord : 80 caractères max.
       webButton: "Répondre sur le web",
+      // Documents du micro-test (#84), dans le message d'intro, avant la première question.
+      documents: {
+        title: "📎 **Documents pour ce micro-test**",
+        filesOne: "Le fichier est joint à ce message.",
+        filesMany: "Les fichiers sont joints à ce message.",
+        linksOne: "Ouvre le lien avec le bouton ci-dessous.",
+        linksMany: "Ouvre les liens avec les boutons ci-dessous.",
+        // Sans page web configurée (en dev) : un document trop lourd ou un lien trop long.
+        unavailable: "À voir sur la page web : {labels}.",
+        keep: "Garde ce message sous la main : la première question arrive juste après.",
+      },
     },
     // Réponses aux questions d'un micro-test (boutons, menus et fenêtre de saisie).
     answer: {
