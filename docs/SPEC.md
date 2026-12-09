@@ -112,7 +112,8 @@ Assignment            id, testerId→Tester, microTestId→MicroTest,
                       currentQuestionIdx
 Answer                id, assignmentId→Assignment, questionId→Question,
                       questionSnapshot(json), value(json), channel[DISCORD|WEB], createdAt
-TesterQuestion        id, testerId→Tester, body, reply?, repliedAt?, status[OPEN|ANSWERED]
+TesterQuestion        id, testerId→Tester, body, reply?, repliedAt?, replySentAt?,
+                      status[OPEN|ANSWERED]
 AiUsage               id, userId→User, campaignId?, kind[GENERATE|SPLIT], model,
                       inputTokens, outputTokens, costUsd, createdAt
 OutboundMessage       id, testerId, kind[WELCOME|MICROTEST|REMINDER|REPLY|FALLBACK_EMAIL],
