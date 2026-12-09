@@ -3,6 +3,7 @@ import {
   nextQuestion,
   parseAnswer,
   questionSnapshot,
+  statusAfterAnswer,
   type AnswerError,
   type AnswerInput,
   type AnswerValue,
@@ -66,6 +67,7 @@ const ANSWERABLE = new Set(["SENT", "IN_PROGRESS"]);
  * après l'autre, et la seconde voit la première. Sans ce verrou, chacune pourrait croire qu'il
  * reste une question, et le micro-test ne serait jamais terminé.
  * Un testeur en pause peut finir le micro-test en cours : la pause bloque seulement les envois.
+ * Un testeur inactif (deux relances sans réponse, #26) qui répond redevient actif.
  */
 export async function recordAnswer(
   prisma: PrismaClient,
@@ -89,6 +91,8 @@ export async function recordAnswer(
     });
     if (!assignment) return { status: "unknownAssignment" };
     const { tester } = assignment;
+    /** Statut du testeur, mis à jour si la réponse le réactive. */
+    let testerStatus = tester.status;
     if (tester.discordUserId !== request.discordUserId) return { status: "notYou" };
     if (tester.status === "OPTED_OUT") return { status: "optedOut" };
     if (assignment.status === "SCHEDULED") return { status: "notSent" };
@@ -137,7 +141,7 @@ export async function recordAnswer(
         planned && beforeDeadline(microTest.campaign.deadline, planned.scheduledAt)
           ? planned.scheduledAt
           : null;
-      return { kind: "completed", nextAt, testerStatus: tester.status };
+      return { kind: "completed", nextAt, testerStatus };
     };
 
     const question = questions.find((q) => q.id === questionId);
@@ -165,6 +169,14 @@ export async function recordAnswer(
     });
     if (count === 0) return { status: "alreadyAnswered" };
     answered.add(questionId);
+    const reactivated = statusAfterAnswer(tester.status);
+    if (reactivated !== tester.status) {
+      await tx.tester.updateMany({
+        where: { id: tester.id, status: tester.status },
+        data: { status: reactivated },
+      });
+      testerStatus = reactivated;
+    }
     return { status: "recorded", testerId: tester.id, value: parsed.value, then: await advance() };
   });
 }

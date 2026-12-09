@@ -3,6 +3,7 @@ import { t } from "@microbeta/i18n";
 import { StatusBadge } from "@/components/status-badge";
 import type { CampaignProgress } from "@/server/progress";
 import { DeleteTesterDialog } from "./delete-tester-dialog";
+import { RemindTesterButton } from "./remind-tester-button";
 
 /** Case de la matrice : badge d'envoi, « En retard », ou un tiret si pas encore attribué. */
 function Cell({ state }: { state: CellState }) {
@@ -65,8 +66,21 @@ export function ProgressMatrix({
                       {row.displayName}
                     </span>
                     <StatusBadge kind="tester" status={row.status} />
+                    {row.reminderCount > 0 && (
+                      <span
+                        className="text-xs text-muted-foreground"
+                        data-testid="progress-reminders"
+                      >
+                        {row.reminderCount === 1
+                          ? t("web.dashboard.remind.countOne")
+                          : t("web.dashboard.remind.countMany", { count: row.reminderCount })}
+                      </span>
+                    )}
                   </span>
-                  <DeleteTesterDialog campaignId={campaignId} tester={row} />
+                  <span className="flex items-center">
+                    {row.canRemind && <RemindTesterButton campaignId={campaignId} tester={row} />}
+                    <DeleteTesterDialog campaignId={campaignId} tester={row} />
+                  </span>
                 </span>
               </th>
               <td className="px-3 py-2 whitespace-nowrap tabular-nums">

@@ -69,7 +69,7 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 
 ### 3. Envoi, réponse, relance
 
-- **Le scheduler** (cron pg-boss, toutes les minutes) sélectionne les `Assignment` à envoyer d'après `core.isDue` (`SCHEDULED` et `scheduledAt <= now`, testeur `ACTIVE` avec accord, campagne `ACTIVE` avant sa date limite, micro-test non archivé), 100 au plus par tick, et place une tâche `send-microtest` pour chacun. Il sélectionnera aussi ceux à relancer d'après `core.reminders.nextAction(assignment, campaign, now)` (#26).
+- **Le scheduler** (cron pg-boss, toutes les minutes) sélectionne les `Assignment` à envoyer d'après `core.isDue` (`SCHEDULED` et `scheduledAt <= now`, testeur `ACTIVE` avec accord, campagne `ACTIVE` avant sa date limite, micro-test non archivé), 100 au plus par tick, et place une tâche `send-microtest` pour chacun. Il passe ensuite sur les micro-tests envoyés pas finis pour les relances (voir **Relances** plus bas).
 - **Le scheduler** passe aussi en `SKIPPED` les assignments `SCHEDULED` dont le micro-test a été archivé après leur planification, et planifie le micro-test suivant à la même date.
 - **`send-microtest`** revérifie `core.isDue`, puis envoie un seul message privé : l'intro et la première question avec ses boutons de réponse, plus le bouton « Répondre sur le web ». L'assignment passe `SENT`.
   - **Avec des documents** (#84, `apps/bot/src/microtest/documents.ts`) : deux messages. D'abord l'intro et les documents (fichiers en pièces jointes, liens en boutons lien), puis la première question. L'assignment passe `SENT` entre les deux : une tâche rejouée ne renvoie jamais les documents. Si la question échoue alors, l'échec est journalisé et ce sont les relances qui la reposeront. Les fichiers partent en pièces jointes jusqu'à 8 Mio au total (10 au plus). Au-delà, ou pour un lien de plus de 512 caractères, le bouton mène à la page web signée. Le contenu des fichiers est lu au moment de l'envoi seulement.
@@ -82,7 +82,25 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 - **Documents d'un micro-test** (#83, `apps/web/src/server/resources.ts`) : liens et fichiers (`MicroTestResource`), gérés dans la section « Documents » de la page du micro-test. Le contenu d'un fichier est dans `MicroTestFile` (Postgres, `bytea`), lu seulement pour le servir. Règles dans `core/resources.ts` : 10 documents par micro-test, 4 Mo par fichier, PDF/PNG/JPEG/WebP reconnus à la signature. Servis par `/app/campaigns/<id>/documents/<doc>` (porteur de la campagne) et `/t/<jeton>/documents/<doc>` (testeur du lien signé, document de son micro-test, pas désinscrit), avec `nosniff`, `Cache-Control: private, no-store`, et une CSP `sandbox` pour les images. La page testeur liste les documents sous les consignes ; le bot les envoie aussi dans Discord (#84, voir `send-microtest`).
 - **Quand le micro-test est fini** : `COMPLETED`, et l'`Assignment` suivant est créé avec `scheduledAt = completedAt + cadenceHours` (`core.nextAssignment` : premier micro-test actif sans assignment pour ce testeur). Le testeur reçoit un message de fin qui annonce le suivant.
 - **Un testeur en pause** peut finir le micro-test en cours. Un testeur désinscrit ne peut plus répondre.
-- **Relances** : une au bout de `reminder1Hours`, une au bout de `reminder2Hours`, puis le testeur passe `INACTIVE`.
+- **Relances** (#26, `core/reminders.ts`, `apps/bot/src/reminder/`) :
+  - **Règle** : `core.nextReminderAction(assignment, campaign, now)` renvoie `none`, `reminder1`, `reminder2` ou `markInactive`.
+    - Relance 1 à `sentAt + reminder1Hours`, relance 2 à `sentAt + reminder2Hours`.
+    - Passage en `INACTIVE` un écart plus tard (`gap = reminder2Hours − reminder1Hours`). Par défaut : J+1, J+3, inactif à J+5.
+    - Chaque étape attend aussi `gap` après la précédente, et un silence depuis la dernière réponse au micro-test (`reminder1Hours` pour la relance 1, `gap` ensuite).
+    - Rien ne se passe pour un testeur autre que `ACTIVE` (`mayContact(status, "REMINDER")`), ni pour une campagne pas `ACTIVE` ou dont la date limite est passée.
+  - **Le scheduler** (`reminder-tick.ts`) :
+    - il lit les assignments `SENT` / `IN_PROGRESS` de testeurs `ACTIVE` dans des campagnes `ACTIVE`, par pages de 500 dans l'ordre des `id`, et applique la règle en JS ;
+    - `reminder1` / `reminder2` : il place une tâche `reminder` (clé `reminder:<id>:<n>`) ;
+    - `markInactive` : il passe le testeur `INACTIVE` par une mise à jour conditionnelle, sans message.
+  - **La tâche `reminder`** (`send-reminder.ts`) :
+    - elle revérifie `core.nextReminder` : micro-test ouvert, testeur et campagne qui permettent l'envoi, les n − 1 relances précédentes parties et pas celle-ci ;
+    - elle envoie une phrase de rappel, puis la question en cours (la première sans réponse) avec ses boutons. Cela repose aussi une question qui n'a pas pu partir (1re question après les documents, question suivante en échec) ;
+    - après l'envoi, `reminderCount` et `lastReminderAt` sont mis à jour avec l'`OutboundMessage` `REMINDER` ;
+    - messages privés fermés : le testeur passe `UNREACHABLE`. S'il ne reste aucune question (toutes archivées), le micro-test est terminé et le suivant planifié.
+  - **« Relancer maintenant »** (tableau de bord, `apps/web/src/server/reminders.ts`) : la relance suivante, avec la même clé que le scheduler, sans attendre les délais. Le bouton n'apparaît que si `core.nextReminder` le permet (donc plus après 2 relances).
+  - **Retour d'un inactif** :
+    - une réponse (Discord ou web, `core.statusAfterAnswer`) le repasse `ACTIVE` ;
+    - « Reprendre » aussi (`resume` est permis depuis `INACTIVE`), et toute reprise remet le `reminderCount` du micro-test en cours à 0 : le cycle repart.
 - **Discord refuse le message privé** (erreur 50007) : le testeur passe `UNREACHABLE` et une tâche `fallback-email` part si on a son email.
 
 ### 3 bis. Tableau de bord du porteur

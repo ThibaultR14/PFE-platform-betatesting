@@ -4,10 +4,12 @@ import type { DmSender } from "./messaging";
 import { schedulerTick } from "./microtest/scheduler-tick";
 import { sendMicroTest } from "./microtest/send-microtest";
 import { sendReply } from "./question/send-reply";
+import { reminderTick } from "./reminder/reminder-tick";
+import { sendReminder } from "./reminder/send-reminder";
 import { sendWelcome } from "./welcome/send-welcome";
 
 // Les handlers pas encore écrits loguent la tâche reçue. Chacun sera remplacé par la vraie
-// logique dans son issue (reminder #26, fallback-email #30).
+// logique dans son issue (fallback-email #30).
 
 const log =
   (name: JobName) =>
@@ -44,7 +46,15 @@ export function createJobHandlers({
       );
       console.log(`[jobs] send-microtest ${jobId} (assignment ${assignmentId}) : ${outcome}`);
     },
-    reminder: log("reminder"),
+    reminder: async ({ assignmentId, reminderNumber }, { jobId }) => {
+      const outcome = await sendReminder(
+        { prisma, dm: requireDm(dm, "relance"), webUrl, testerLinkSecret },
+        { assignmentId, reminderNumber },
+      );
+      console.log(
+        `[jobs] reminder ${jobId} (assignment ${assignmentId}, relance ${reminderNumber}) : ${outcome}`,
+      );
+    },
     reply: async ({ testerQuestionId }, { jobId }) => {
       const outcome = await sendReply(
         { prisma, dm: requireDm(dm, "réponse du porteur") },
@@ -64,6 +74,17 @@ export function createJobHandlers({
       if (due > 0) {
         console.log(
           `[jobs] scheduler-tick : ${due} micro-test(s) à envoyer, ${enqueued} placé(s).`,
+        );
+      }
+      const reminders = await reminderTick({ prisma, jobs });
+      if (reminders.due > 0) {
+        console.log(
+          `[jobs] scheduler-tick : ${reminders.due} relance(s) due(s), ${reminders.enqueued} placée(s).`,
+        );
+      }
+      if (reminders.inactive > 0) {
+        console.log(
+          `[jobs] scheduler-tick : ${reminders.inactive} testeur(s) passé(s) inactif(s) après deux relances.`,
         );
       }
     },

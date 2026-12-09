@@ -102,7 +102,9 @@ function statusButton(prefix: string, action: "pause" | "resume", deps: TesterDe
       const content = statusChangeContent(action, result);
       if (
         (result.status === "changed" || result.status === "unchanged") &&
-        (result.testerStatus === "ACTIVE" || result.testerStatus === "PAUSED")
+        (result.testerStatus === "ACTIVE" ||
+          result.testerStatus === "PAUSED" ||
+          result.testerStatus === "INACTIVE")
       ) {
         await interaction.update({
           content: interaction.message.content,

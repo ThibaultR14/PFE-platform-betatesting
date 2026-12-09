@@ -170,17 +170,31 @@ describe("changeTesterStatus", () => {
   });
 
   it.each(["INACTIVE", "UNREACHABLE"] as const)(
-    "testeur %s : pas de pause ni de reprise (décidé avec #26 et #30)",
+    "testeur %s : pas de pause",
     async (testerStatus) => {
       const { tester } = await fixture({ testerStatus });
-      for (const action of ["pause", "resume"] as const) {
-        expect(
-          await changeTesterStatus(prisma, tester.id, tester.discordUserId, action),
-        ).toMatchObject({ status: "notAllowed", testerStatus });
-      }
+      expect(
+        await changeTesterStatus(prisma, tester.id, tester.discordUserId, "pause"),
+      ).toMatchObject({ status: "notAllowed", testerStatus });
       expect(await statusOf(tester.id)).toBe(testerStatus);
     },
   );
+
+  it("testeur INACTIVE : la reprise le réactive (#26)", async () => {
+    const { tester } = await fixture({ testerStatus: "INACTIVE" });
+    expect(
+      await changeTesterStatus(prisma, tester.id, tester.discordUserId, "resume"),
+    ).toMatchObject({ status: "changed", testerStatus: "ACTIVE" });
+    expect(await statusOf(tester.id)).toBe("ACTIVE");
+  });
+
+  it("testeur UNREACHABLE : pas de reprise (email de secours, #30)", async () => {
+    const { tester } = await fixture({ testerStatus: "UNREACHABLE" });
+    expect(
+      await changeTesterStatus(prisma, tester.id, tester.discordUserId, "resume"),
+    ).toMatchObject({ status: "notAllowed", testerStatus: "UNREACHABLE" });
+    expect(await statusOf(tester.id)).toBe("UNREACHABLE");
+  });
 
   it("stop : désinscrit, définitif", async () => {
     const { tester } = await fixture({ testerStatus: "PAUSED" });

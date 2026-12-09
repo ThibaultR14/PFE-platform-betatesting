@@ -45,14 +45,15 @@ export function discordTimestamp(date: Date, style: "D" | "R"): string {
 
 /**
  * Boutons de base d'une campagne, en deux rangées : ℹ️ ⏰ 📊, puis ⏸ (▶️ si le testeur est en
- * pause), ❓ (question au porteur) et 🛑.
+ * pause ou inactif), ❓ (question au porteur) et 🛑.
  */
 export function testerPanel(testerId: string, status: TesterStatus): ActionRow[] {
   const button = (id: string, label: MessageKey, style: ButtonStyle) =>
     new ButtonBuilder().setCustomId(id).setLabel(t(label)).setStyle(style);
 
+  // Un testeur inactif (#26) peut reprendre lui-même, comme après une pause.
   const pause =
-    status === "PAUSED"
+    status === "PAUSED" || status === "INACTIVE"
       ? button(resumeButtonId(testerId), "bot.tester.button.resume", ButtonStyle.Success)
       : button(pauseButtonId(testerId), "bot.tester.button.pause", ButtonStyle.Secondary);
 

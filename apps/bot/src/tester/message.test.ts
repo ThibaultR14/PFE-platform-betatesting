@@ -51,11 +51,14 @@ describe("testerPanel", () => {
     ]);
   });
 
-  it("testeur en pause : ▶️ Reprendre à la place de ⏸ Pause", () => {
-    const ids = buttons(testerPanel(CUID, "PAUSED")).map((b) => b?.id);
-    expect(ids).toContain(`resume:${CUID}`);
-    expect(ids).not.toContain(`pause:${CUID}`);
-  });
+  it.each(["PAUSED", "INACTIVE"] as const)(
+    "testeur %s : ▶️ Reprendre à la place de ⏸ Pause",
+    (status) => {
+      const ids = buttons(testerPanel(CUID, status)).map((b) => b?.id);
+      expect(ids).toContain(`resume:${CUID}`);
+      expect(ids).not.toContain(`pause:${CUID}`);
+    },
+  );
 
   it("respecte les limites de Discord (customId de 100 caractères, libellé de 80)", () => {
     for (const button of buttons(testerPanel(CUID, "ACTIVE"))) {

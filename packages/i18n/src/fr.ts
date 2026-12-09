@@ -198,7 +198,7 @@ export const fr = {
         PAUSED:
           "⏸️ Tu es en pause pour **{campaignName}** : je ne t'envoie rien jusqu'à ce que tu reprennes (bouton « Reprendre » ou `/reprendre`).",
         INACTIVE:
-          "Tu n'as pas répondu à tes derniers micro-tests de **{campaignName}**, alors je ne t'envoie plus rien pour l'instant.",
+          "Tu n'as pas répondu à tes derniers micro-tests de **{campaignName}**, alors je ne t'envoie plus rien pour l'instant. Pour continuer, réponds à la question en cours ou reprends (bouton « Reprendre » ou `/reprendre`).",
         UNREACHABLE:
           "Je n'arrivais plus à t'écrire en privé, alors j'ai arrêté les envois de **{campaignName}**.",
       },
@@ -233,6 +233,13 @@ export const fr = {
         "Tu n'as pas encore accepté de participer à **{campaignName}** : ta question n'a pas été transmise.",
       // Message privé envoyé quand le porteur répond, suivi de la question et de la réponse.
       reply: "💬 **{ownerName}** a répondu à ta question sur **{campaignName}** :",
+    },
+    // Relances d'un micro-test resté sans réponse (#26), suivies de la question en cours.
+    reminder: {
+      first:
+        "⏰ Petit rappel : le micro-test « {title} » de **{campaignName}** attend encore tes réponses. On reprend où tu en étais :",
+      second:
+        "⏰ Dernier rappel : le micro-test « {title} » de **{campaignName}** attend toujours tes réponses. Sans nouvelle de toi d'ici {delay}, j'arrêterai les envois (tu pourras reprendre quand tu veux, bouton « Reprendre » ou `/reprendre`).",
     },
     errors: {
       unknownCommand:
@@ -904,6 +911,22 @@ export const fr = {
         cancel: "Annuler",
         deleted: "Les données de {name} ont été supprimées.",
         notFound: "Ce testeur n'existe plus.",
+      },
+      // « Relancer maintenant » : la relance suivante part tout de suite (#26).
+      remind: {
+        button: "Relancer maintenant",
+        label: "Relancer {name} maintenant",
+        sent: "Relance envoyée à {name}.",
+        // Mention sous le statut du testeur : relances reçues pour le micro-test en cours.
+        countOne: "Relancé 1 fois",
+        countMany: "Relancé {count} fois",
+        // Refus : la page n'était plus à jour.
+        notOpen: "{name} n'a plus de micro-test en cours.",
+        testerUnavailable: "{name} ne peut pas être relancé dans son statut actuel.",
+        campaignClosed: "La campagne n'est pas en cours : aucune relance ne part.",
+        maxReached: "{name} a déjà reçu ses deux relances pour ce micro-test.",
+        notFound: "Ce testeur n'existe plus.",
+        error: "La relance n'a pas pu être envoyée. Réessayez dans quelques instants.",
       },
     },
     // Onglet « Réponses » : réponses par question (W10).

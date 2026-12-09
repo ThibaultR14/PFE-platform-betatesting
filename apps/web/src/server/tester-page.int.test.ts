@@ -135,6 +135,25 @@ describe("page web testeur", () => {
     });
   });
 
+  it("un testeur inactif qui répond sur le web redevient actif (#26)", async () => {
+    const s = await setup();
+    await prisma.tester.update({ where: { id: s.tester.id }, data: { status: "INACTIVE" } });
+
+    const result = await submitWebAnswers(
+      s.token,
+      SECRET,
+      submission([
+        [s.rating.id, 1, ["4"]],
+        [s.device.id, 1, ["0"]],
+        [s.remark.id, 1, [""]],
+      ]),
+    );
+
+    expect(result.status).toBe("completed");
+    const tester = await prisma.tester.findUniqueOrThrow({ where: { id: s.tester.id } });
+    expect(tester.status).toBe("ACTIVE");
+  });
+
   it("reprise : les questions déjà répondues dans Discord sont montrées et sautées", async () => {
     const s = await setup();
     const rating = await prisma.question.findUniqueOrThrow({ where: { id: s.rating.id } });
