@@ -43,6 +43,8 @@ const rating: QuestionView = {
 const base: MicroTestMessageData = {
   assignmentId: ASSIGNMENT_ID,
   title: "Publier un trajet",
+  campaignName: "Covoit",
+  step: { number: 2, total: 4 },
   instructions: "Ouvre l'appli.\nPublie un trajet vers le campus.",
   estimatedMinutes: 5,
   questionCount: 4,
@@ -81,10 +83,28 @@ describe("buildMicroTestMessage", () => {
   it("présente le micro-test, sa durée et la première question", () => {
     const { content } = buildMicroTestMessage(base);
     expect(content).toContain(t("bot.microtest.title", { title: "Publier un trajet" }));
+    expect(content).toContain(
+      t("bot.microtest.campaignStep", { campaignName: "Covoit", number: 2, total: 4 }),
+    );
     expect(content).toContain(t("bot.microtest.durationMany", { minutes: 5, count: 4 }));
     expect(content).toContain(t("bot.microtest.questionHeader", { number: 1, count: 4 }));
     expect(content).toContain("Est-il facile de publier un trajet ?");
     expect(content).toContain(t("bot.microtest.hint.RATING"));
+  });
+
+  it("rappelle la campagne et le rang du micro-test, sous le titre", () => {
+    const [header] = buildMicroTestMessage(base).content.split("\n\n");
+    expect(header?.split("\n")).toEqual([
+      t("bot.microtest.title", { title: "Publier un trajet" }),
+      "**Covoit** · micro-test 2 sur 4",
+      t("bot.microtest.durationMany", { minutes: 5, count: 4 }),
+    ]);
+  });
+
+  it("micro-test archivé (sans rang) : la campagne seule", () => {
+    const { content } = buildMicroTestMessage({ ...base, step: null });
+    expect(content).toContain(t("bot.microtest.campaignOnly", { campaignName: "Covoit" }));
+    expect(content).not.toContain(" sur 4");
   });
 
   it("dit de répondre avec les boutons (le bot ne lit pas les messages écrits)", () => {
@@ -115,6 +135,7 @@ describe("buildMicroTestMessage", () => {
     const { content } = buildMicroTestMessage({
       ...base,
       title: huge,
+      campaignName: huge,
       instructions: huge,
       question: {
         ...rating,
@@ -216,6 +237,8 @@ describe("buildMicroTestIntroMessage", () => {
   const maquette = { label: "Maquette", url: "https://figma.com/maquette" };
   const intro: MicroTestIntroData = {
     title: base.title,
+    campaignName: base.campaignName,
+    step: base.step,
     instructions: base.instructions,
     estimatedMinutes: base.estimatedMinutes,
     questionCount: base.questionCount,
@@ -225,6 +248,7 @@ describe("buildMicroTestIntroMessage", () => {
   it("présente le micro-test et ses documents, sans poser de question", () => {
     const { content } = buildMicroTestIntroMessage(intro);
     expect(content).toContain(t("bot.microtest.title", { title: "Publier un trajet" }));
+    expect(content).toContain("**Covoit** · micro-test 2 sur 4");
     expect(content).toContain(t("bot.microtest.durationMany", { minutes: 5, count: 4 }));
     expect(content).toContain("> Ouvre l'appli.");
     expect(content).toContain(t("bot.microtest.documents.title"));
@@ -399,14 +423,43 @@ describe("fin du micro-test", () => {
   const now = new Date("2026-11-27T12:00:00Z");
   const inHours = (hours: number) => new Date(now.getTime() + hours * 3_600_000);
 
-  it("annonce le suivant, ou dit que c'était le dernier", () => {
-    expect(completionContent(inHours(48), now)).toBe(
-      `${t("bot.answer.completed")}\n${t("bot.answer.nextIn", { delay: "2 jours" })}`,
+  const progress = { campaignName: "Covoit", completed: 2, total: 4 };
+
+  it("merci, la progression dans la campagne, puis le suivant ou la fin", () => {
+    expect(completionContent(progress, inHours(48), now)).toBe(
+      [
+        t("bot.answer.completed"),
+        "📊 **Covoit** : 2 micro-tests terminés sur 4.",
+        t("bot.answer.nextIn", { delay: "2 jours" }),
+      ].join("\n"),
     );
-    expect(completionContent(null, now)).toBe(
-      `${t("bot.answer.completed")}\n${t("bot.answer.last")}`,
+    expect(completionContent({ ...progress, completed: 4 }, null, now)).toBe(
+      [
+        t("bot.answer.completed"),
+        "📊 **Covoit** : 4 micro-tests terminés sur 4.",
+        t("bot.answer.last"),
+      ].join("\n"),
     );
-    expect(completionContent(now, now)).toContain(t("bot.answer.nextSoon"));
+    expect(completionContent(progress, now, now)).toContain(t("bot.answer.nextSoon"));
+  });
+
+  it("singulier pour 0 et 1 micro-test terminé", () => {
+    expect(completionContent({ ...progress, completed: 1 }, null, now)).toContain(
+      "📊 **Covoit** : 1 micro-test terminé sur 4.",
+    );
+    expect(completionContent({ ...progress, completed: 0 }, null, now)).toContain(
+      "📊 **Covoit** : 0 micro-test terminé sur 4.",
+    );
+  });
+
+  it("testeur en pause : la progression, puis le suivant attend la reprise", () => {
+    expect(completionContent(progress, inHours(48), now, true)).toBe(
+      [
+        t("bot.answer.completed"),
+        "📊 **Covoit** : 2 micro-tests terminés sur 4.",
+        t("bot.answer.paused"),
+      ].join("\n"),
+    );
   });
 
   it("arrondit le délai en heures sous un jour, en jours au-delà", () => {

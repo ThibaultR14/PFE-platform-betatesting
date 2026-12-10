@@ -19,6 +19,7 @@ function data(overrides: Partial<ReminderMessageData> = {}): ReminderMessageData
     assignmentId: "a1",
     title: "Publier un trajet",
     campaignName: "Covoit",
+    step: { number: 2, total: 4 },
     question: rating,
     number: 2,
     count: 3,
@@ -34,7 +35,10 @@ describe("buildReminderMessage", () => {
 
     expect(
       message.content.startsWith(
-        t("bot.reminder.first", { title: "Publier un trajet", campaignName: "Covoit" }),
+        t("bot.reminder.first", {
+          label: "« Publier un trajet » (2 sur 4)",
+          campaignName: "Covoit",
+        }),
       ),
     ).toBe(true);
     expect(message.content).toContain(t("bot.microtest.questionHeader", { number: 2, count: 3 }));
@@ -52,11 +56,16 @@ describe("buildReminderMessage", () => {
     );
     expect(content).toContain(
       t("bot.reminder.second", {
-        title: "Publier un trajet",
+        label: "« Publier un trajet » (2 sur 4)",
         campaignName: "Covoit",
         delay: t("bot.answer.delay.days", { count: 2 }),
       }),
     );
+  });
+
+  it("micro-test archivé (sans rang) : le titre seul", () => {
+    const { content } = buildReminderMessage(data({ step: null }));
+    expect(content).toContain("le micro-test « Publier un trajet » de **Covoit**");
   });
 
   it("sans lien web : ni phrase ni bouton web", () => {

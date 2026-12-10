@@ -88,13 +88,15 @@ describe("bouton de réponse", () => {
     expect(JSON.stringify(next)).toContain("ans:a1:q2:1:yes");
   });
 
-  it("dernière question : message de fin avec la date du suivant", async () => {
+  const progress = { campaignName: "Covoit", completed: 2, total: 4 };
+
+  it("dernière question : message de fin avec la progression et la date du suivant", async () => {
     const nextAt = new Date("2026-11-29T12:00:00Z");
     const { answerDeps, send } = deps({
       status: "recorded",
       testerId: "tester-1",
       value: true,
-      then: { kind: "completed", nextAt, testerStatus: "ACTIVE" },
+      then: { kind: "completed", nextAt, testerStatus: "ACTIVE", progress },
     });
     const { interaction } = fakeButtonInteraction("ans:a1:q1:1:yes");
 
@@ -103,7 +105,7 @@ describe("bouton de réponse", () => {
     expect(send).toHaveBeenCalledExactlyOnceWith(
       { testerId: "tester-1", discordUserId: TESTER },
       {
-        content: completionContent(nextAt, now),
+        content: completionContent(progress, nextAt, now),
         components: testerPanel("tester-1", "ACTIVE"),
       },
     );
@@ -115,14 +117,15 @@ describe("bouton de réponse", () => {
       status: "recorded",
       testerId: "tester-1",
       value: true,
-      then: { kind: "completed", nextAt, testerStatus: "PAUSED" },
+      then: { kind: "completed", nextAt, testerStatus: "PAUSED", progress },
     });
     const { interaction } = fakeButtonInteraction("ans:a1:q1:1:yes");
 
     await answerButton(answerDeps).execute(interaction, "a1:q1:1:yes");
 
     const [, message] = send.mock.calls[0] ?? [];
-    expect(message?.content).toBe(`${t("bot.answer.completed")}\n${t("bot.answer.paused")}`);
+    expect(message?.content).toBe(completionContent(progress, nextAt, now, true));
+    expect(message?.content).toContain(t("bot.answer.paused"));
     expect(message?.components).toEqual(testerPanel("tester-1", "PAUSED"));
     expect(JSON.stringify(message?.components)).toContain("resume:tester-1");
   });

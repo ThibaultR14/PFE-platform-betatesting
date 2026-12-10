@@ -1,4 +1,4 @@
-import { isDue } from "@microbeta/core";
+import { isDue, microTestStep } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
 import type { DmFile, DmMessage } from "../messaging";
 import { deliverDm, type DeliverDeps } from "../outbound";
@@ -51,7 +51,15 @@ export async function sendMicroTest(
       tester: { select: { id: true, status: true, consentAt: true, discordUserId: true } },
       microTest: {
         include: {
-          campaign: { select: { status: true, deadline: true } },
+          campaign: {
+            select: {
+              status: true,
+              deadline: true,
+              name: true,
+              // Pour le rang du micro-test dans l'intro (#100).
+              microTests: { select: { id: true, position: true, archivedAt: true } },
+            },
+          },
           questions: {
             where: { archivedAt: null },
             orderBy: [{ position: "asc" }, { id: "asc" }],
@@ -84,6 +92,8 @@ export async function sendMicroTest(
 
   const intro = {
     title: microTest.title,
+    campaignName: microTest.campaign.name,
+    step: microTestStep(microTest.campaign.microTests, microTest.id),
     instructions: microTest.instructions,
     estimatedMinutes: microTest.estimatedMinutes,
     questionCount: microTest.questions.length,

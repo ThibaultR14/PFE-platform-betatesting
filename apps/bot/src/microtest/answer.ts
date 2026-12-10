@@ -4,12 +4,14 @@ import {
   parseAnswer,
   questionSnapshot,
   statusAfterAnswer,
+  testerJourney,
   type AnswerError,
   type AnswerInput,
   type AnswerValue,
   type QuestionStep,
 } from "@microbeta/core";
 import { Prisma, type PrismaClient, type QuestionModel, type TesterStatus } from "@microbeta/db";
+import type { CompletionProgress } from "./message";
 import { planNextAssignment } from "./next-assignment";
 
 /** Une réponse reçue de Discord, pour la question affichée au testeur. */
@@ -29,10 +31,16 @@ export interface AnswerRequest {
  * - `completed` : le micro-test est terminé. `nextAt` est la date du suivant, ou `null` s'il n'y en
  *   a pas (dernier micro-test, ou suivant qui tomberait après la date limite de la campagne).
  *   `testerStatus` dit si le testeur est en pause (message de fin et bouton Pause ou Reprendre).
+ *   `progress` : où il en est dans la campagne, une fois ce micro-test terminé (#100).
  */
 export type AfterAnswer =
   | { kind: "question"; step: QuestionStep<QuestionModel> }
-  | { kind: "completed"; nextAt: Date | null; testerStatus: TesterStatus };
+  | {
+      kind: "completed";
+      nextAt: Date | null;
+      testerStatus: TesterStatus;
+      progress: CompletionProgress;
+    };
 
 /**
  * Résultat d'une réponse :
@@ -107,7 +115,10 @@ export async function recordAnswer(
 
     const microTest = await tx.microTest.findUniqueOrThrow({
       where: { id: assignment.microTestId },
-      select: { campaignId: true, campaign: { select: { cadenceHours: true, deadline: true } } },
+      select: {
+        campaignId: true,
+        campaign: { select: { name: true, cadenceHours: true, deadline: true } },
+      },
     });
     const questions = await tx.question.findMany({
       where: { microTestId: assignment.microTestId, archivedAt: null },
@@ -141,7 +152,26 @@ export async function recordAnswer(
         planned && beforeDeadline(microTest.campaign.deadline, planned.scheduledAt)
           ? planned.scheduledAt
           : null;
-      return { kind: "completed", nextAt, testerStatus };
+      // Progression comptée comme « Où j'en suis ? » (`core.testerJourney`), après la fin.
+      const campaignMicroTests = await tx.microTest.findMany({
+        where: { campaignId: microTest.campaignId },
+        select: { id: true, position: true, archivedAt: true },
+      });
+      const testerAssignments = await tx.assignment.findMany({
+        where: { testerId: tester.id },
+        select: { microTestId: true, status: true, scheduledAt: true, currentQuestionIdx: true },
+      });
+      const journey = testerJourney(
+        campaignMicroTests,
+        testerAssignments,
+        microTest.campaign.deadline,
+      );
+      const progress = {
+        campaignName: microTest.campaign.name,
+        completed: journey.completed,
+        total: journey.total,
+      };
+      return { kind: "completed", nextAt, testerStatus, progress };
     };
 
     const question = questions.find((q) => q.id === questionId);

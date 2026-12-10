@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { testerJourney, type JourneyAssignment } from "./journey";
+import { microTestStep, testerJourney, type JourneyAssignment } from "./journey";
 
 const at = (iso: string) => new Date(iso);
 
@@ -107,5 +107,28 @@ describe("testerJourney", () => {
       current: null,
       nextAt: null,
     });
+  });
+});
+
+describe("microTestStep", () => {
+  it("rang parmi les micro-tests actifs, dans l'ordre, et leur nombre", () => {
+    expect(microTestStep(microTests, "mt1")).toEqual({ number: 1, total: 3 });
+    expect(microTestStep(microTests, "mt3")).toEqual({ number: 3, total: 3 });
+  });
+
+  it("ne dépend pas de l'ordre reçu", () => {
+    expect(microTestStep([...microTests].reverse(), "mt2")).toEqual({ number: 2, total: 3 });
+  });
+
+  it("un micro-test archivé n'a pas de rang et ne compte pas", () => {
+    expect(microTestStep(microTests, "old")).toBeNull();
+  });
+
+  it("un micro-test inconnu n'a pas de rang", () => {
+    expect(microTestStep(microTests, "absent")).toBeNull();
+  });
+
+  it("même total que testerJourney", () => {
+    expect(microTestStep(microTests, "mt2")?.total).toBe(testerJourney(microTests, [], null).total);
   });
 });
