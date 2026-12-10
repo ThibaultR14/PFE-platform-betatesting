@@ -4,6 +4,7 @@ import type { AskResult } from "../../question/ask";
 import { askModal, askResultContent } from "../../question/message";
 import type { OngoingCampaign, TesterOverview } from "../../tester/overview";
 import {
+  canResume,
   infoContent,
   panelHeader,
   statusChangeContent,
@@ -91,8 +92,9 @@ function infoButton(
 }
 
 /**
- * ⏸ et ▶️ : changent le statut. Si le testeur est (désormais) en pause ou actif, le panneau du
- * message bascule sur le bon bouton, et une confirmation éphémère suit. Sinon : réponse éphémère.
+ * ⏸ et ▶️ : changent le statut. Si le testeur est (désormais) actif, ou peut reprendre (pause,
+ * inactif, injoignable), le panneau du message bascule sur le bon bouton, et une confirmation
+ * éphémère suit. Sinon : réponse éphémère.
  */
 function statusButton(prefix: string, action: "pause" | "resume", deps: TesterDeps): BotButton {
   return {
@@ -102,9 +104,7 @@ function statusButton(prefix: string, action: "pause" | "resume", deps: TesterDe
       const content = statusChangeContent(action, result);
       if (
         (result.status === "changed" || result.status === "unchanged") &&
-        (result.testerStatus === "ACTIVE" ||
-          result.testerStatus === "PAUSED" ||
-          result.testerStatus === "INACTIVE")
+        (result.testerStatus === "ACTIVE" || canResume(result.testerStatus))
       ) {
         await interaction.update({
           content: interaction.message.content,

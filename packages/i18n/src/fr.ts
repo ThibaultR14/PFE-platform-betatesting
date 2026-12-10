@@ -200,7 +200,7 @@ export const fr = {
         INACTIVE:
           "Tu n'as pas répondu à tes derniers micro-tests de **{campaignName}**, alors je ne t'envoie plus rien pour l'instant. Pour continuer, réponds à la question en cours ou reprends (bouton « Reprendre » ou `/reprendre`).",
         UNREACHABLE:
-          "Je n'arrivais plus à t'écrire en privé, alors j'ai arrêté les envois de **{campaignName}**.",
+          "Je n'arrivais plus à t'écrire en privé, alors j'ai arrêté les envois de **{campaignName}**. Vérifie que tes messages privés sont ouverts pour ce serveur (clic droit sur le serveur > Paramètres de confidentialité), puis reprends (bouton « Reprendre » ou `/reprendre`).",
       },
       paused:
         "⏸️ C'est noté : je ne t'envoie plus de micro-test pour **{campaignName}** jusqu'à ce que tu reprennes (bouton « Reprendre » ou `/reprendre`). Si un micro-test est en cours, tu peux quand même le finir.",
@@ -240,6 +240,25 @@ export const fr = {
         "⏰ Petit rappel : le micro-test « {title} » de **{campaignName}** attend encore tes réponses. On reprend où tu en étais :",
       second:
         "⏰ Dernier rappel : le micro-test « {title} » de **{campaignName}** attend toujours tes réponses. Sans nouvelle de toi d'ici {delay}, j'arrêterai les envois (tu pourras reprendre quand tu veux, bouton « Reprendre » ou `/reprendre`).",
+    },
+    // Email de secours (#30), quand Discord refuse les messages privés. Texte brut, lignes
+    // assemblées par le bot (paragraphes séparés par une ligne vide).
+    fallbackEmail: {
+      subject: "{campaignName} : je n'arrive plus à t'écrire sur Discord",
+      greeting: "Salut {testerName},",
+      intro:
+        "C'est {appName}, le bot qui t'envoie les micro-tests de {campaignName}, un projet de {ownerName}.",
+      problem:
+        "Je n'arrive plus à t'écrire en message privé sur Discord : tes messages privés sont peut-être fermés, ou tu n'es plus sur le serveur {appName}. J'ai donc arrêté tes envois.",
+      microTest:
+        "Ton micro-test « {title} » t'attend. Tu peux y répondre ici, sans Discord (lien valable 7 jours) :",
+      comeBack: "Pour recevoir la suite sur Discord :",
+      stepOpen:
+        "1. Vérifie que tu es toujours sur le serveur {appName} et que tes messages privés y sont ouverts (clic droit sur le serveur > Paramètres de confidentialité > Messages privés).",
+      stepResume: "2. Tape /reprendre sur le serveur.",
+      quit: "Tu ne veux plus participer ? Tape /stop sur le serveur, ou ignore ce message : sans nouvelle de toi, je ne t'enverrai rien d'autre.",
+      privacy: "Ce qu'on fait de tes réponses : {url}",
+      why: "Tu reçois cet email parce que tu participes à {campaignName} sur {appName}, et que ton adresse n'est utilisée qu'en secours.",
     },
     errors: {
       unknownCommand:

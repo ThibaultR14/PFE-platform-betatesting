@@ -1,5 +1,5 @@
 import type { OutboundKind, Prisma, PrismaClient } from "@microbeta/db";
-import { PermanentJobError } from "@microbeta/jobs";
+import { PermanentJobError, enqueue, type JobSender } from "@microbeta/jobs";
 import {
   DmRejectedError,
   DmUnavailableError,
@@ -31,6 +31,14 @@ export interface DeliverOptions {
   retry?: boolean;
 }
 
+/** Ce dont `deliverDm` a besoin : la BDD, l'envoi des messages privés, et la file pg-boss. */
+export interface DeliverDeps {
+  prisma: PrismaClient;
+  dm: DmSender;
+  /** Pour placer `fallback-email` quand le testeur devient injoignable (#30). */
+  jobs: JobSender;
+}
+
 /**
  * - `sent` : envoyé, ligne `SENT` écrite ;
  * - `unreachable` : messages privés fermés, ligne `FAILED`, testeur `ACTIVE` passé `UNREACHABLE` ;
@@ -45,14 +53,16 @@ export type DeliveryOutcome = "sent" | "unreachable" | "failed";
  * En cas d'échec :
  * - messages privés fermés (`DmUnavailableError`) : le testeur `ACTIVE` passe `UNREACHABLE`, sinon le
  *   scheduler réessaierait chaque minute. Sans effet sur un autre statut (`INVITED` pour l'accueil,
- *   `PAUSED` qui finit son micro-test) ;
+ *   `PAUSED` qui finit son micro-test). Seul l'appel qui a fait ce passage place `fallback-email`, et
+ *   seulement si on a l'email du testeur (#30). Si la tâche ne part pas, le testeur repasse `ACTIVE`
+ *   et l'erreur est relancée : la tâche d'envoi sera réessayée et refera le passage ;
  * - refus de Discord (`DmRejectedError`, 4xx) : `PermanentJobError`, un nouvel essai donnerait le
  *   même refus ;
  * - erreur passagère (429, 5xx, réseau) : relancée telle quelle, pg-boss réessaie avec un délai
  *   croissant.
  */
 export async function deliverDm(
-  { prisma, dm }: { prisma: PrismaClient; dm: DmSender },
+  { prisma, dm, jobs }: DeliverDeps,
   recipient: DmRecipient,
   kind: DmKind,
   message: DmMessage,
@@ -62,20 +72,12 @@ export async function deliverDm(
   try {
     await dm.send(discordUserId, message);
   } catch (error) {
-    const failed = prisma.outboundMessage.create({
-      data: { testerId, kind, status: "FAILED", error: errorText(error) },
-    });
+    const failed = { testerId, kind, status: "FAILED" as const, error: errorText(error) };
     if (error instanceof DmUnavailableError) {
-      await prisma.$transaction([
-        failed,
-        prisma.tester.updateMany({
-          where: { id: testerId, status: "ACTIVE" },
-          data: { status: "UNREACHABLE" },
-        }),
-      ]);
+      await markUnreachable({ prisma, jobs }, testerId, failed);
       return "unreachable";
     }
-    await failed;
+    await prisma.outboundMessage.create({ data: failed });
     if (!retry) return "failed";
     if (error instanceof DmRejectedError) {
       throw new PermanentJobError(error.message, { cause: error });
@@ -88,4 +90,39 @@ export async function deliverDm(
     prisma.outboundMessage.create({ data: { testerId, kind, status: "SENT" } }),
   ]);
   return "sent";
+}
+
+/**
+ * Journalise le refus et passe le testeur `ACTIVE` → `UNREACHABLE`, dans une transaction. Si c'est
+ * cet appel qui a fait le passage et qu'on a l'email du testeur, place `fallback-email`. Deux refus
+ * simultanés ne placent donc qu'une tâche, et un testeur déjà injoignable n'en reçoit pas d'autre.
+ */
+async function markUnreachable(
+  { prisma, jobs }: Pick<DeliverDeps, "prisma" | "jobs">,
+  testerId: string,
+  failed: Prisma.OutboundMessageUncheckedCreateInput,
+): Promise<void> {
+  const needsEmail = await prisma.$transaction(async (tx) => {
+    await tx.outboundMessage.create({ data: failed });
+    const { count } = await tx.tester.updateMany({
+      where: { id: testerId, status: "ACTIVE" },
+      data: { status: "UNREACHABLE" },
+    });
+    if (count === 0) return false;
+    const tester = await tx.tester.findUnique({ where: { id: testerId }, select: { email: true } });
+    return Boolean(tester?.email);
+  });
+  if (!needsEmail) return;
+
+  try {
+    await enqueue(jobs, "fallback-email", { testerId });
+  } catch (error) {
+    // Sans la tâche, le testeur ne serait jamais prévenu : on annule le passage, et la tâche d'envoi
+    // réessaiera (même schéma que `replyToQuestion` côté site).
+    await prisma.tester.updateMany({
+      where: { id: testerId, status: "UNREACHABLE" },
+      data: { status: "ACTIVE" },
+    });
+    throw error;
+  }
 }

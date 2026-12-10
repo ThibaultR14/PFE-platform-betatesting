@@ -101,7 +101,17 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
   - **Retour d'un inactif** :
     - une réponse (Discord ou web, `core.statusAfterAnswer`) le repasse `ACTIVE` ;
     - « Reprendre » aussi (`resume` est permis depuis `INACTIVE`), et toute reprise remet le `reminderCount` du micro-test en cours à 0 : le cycle repart.
-- **Discord refuse le message privé** (erreur 50007) : le testeur passe `UNREACHABLE` et une tâche `fallback-email` part si on a son email.
+- **Testeur injoignable et email de secours** (#30, `apps/bot/src/outbound.ts`, `apps/bot/src/email/`) :
+  - **Déclencheur** : Discord refuse un message privé (50007, plus de serveur en commun, compte supprimé). `deliverDm` passe le testeur `ACTIVE` → `UNREACHABLE` (mise à jour conditionnelle, dans la transaction de la ligne `FAILED`). Seul l'appel qui a fait ce passage place `fallback-email`, et seulement si le testeur a un email : plusieurs refus simultanés donnent une seule tâche. Si la tâche ne part pas, le testeur repasse `ACTIVE` et l'erreur est relancée, et la tâche d'envoi sera réessayée.
+  - **La tâche `fallback-email`** (`send-fallback-email.ts`) relit le testeur et n'envoie rien dans ces cas :
+    - il n'est plus `UNREACHABLE` (`core.mayContact(status, "FALLBACK_EMAIL")`) ;
+    - il n'a pas d'email ;
+    - la campagne est finie (`core.campaignOver`) ;
+    - un email est déjà parti pour cet incident, c'est-à-dire après le dernier message privé réussi (`core.fallbackEmailSent`).
+  - **Le lien** (`core.fallbackEmailAssignment`) mène au micro-test en cours ou, à défaut, à celui que le bot n'a pas pu envoyer (même règle que `core.isDue`, sauf le statut du testeur). Ce dernier passe `SENT` avec la ligne `OutboundMessage` `FALLBACK_EMAIL` : il a été remis par email, et la page web l'accepte. Sans micro-test à faire, ou sans lien configuré, l'email explique seulement comment revenir sur Discord.
+  - **Envoi** par Resend (`email/resend.ts`, `fetch`, texte brut), avec la clé d'idempotence `fallback-email/<jobId>` : un nouvel essai après un envoi réussi ne renvoie pas l'email. Refus de Resend (4xx sauf 429) : `FAILED` et `PermanentJobError`. Le reste : `FAILED`, puis pg-boss réessaie. Sans `RESEND_API_KEY`, la tâche échoue.
+  - **Retour** : le testeur rouvre ses messages privés puis clique « Reprendre » (`/reprendre` ou ▶️, `resume` est permis depuis `UNREACHABLE`). Une réponse ne le réactive pas, parce qu'elle ne prouve pas qu'on peut de nouveau lui écrire. Si Discord refuse encore, il repasse `UNREACHABLE` sans second email.
+  - **Collecte de l'email** : pas encore faite (#96). `Tester.email` n'est rempli que par `welcome:test --email=<adresse>`.
 
 ### 3 bis. Tableau de bord du porteur
 
@@ -157,7 +167,7 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
   - **Rythme** : une tâche à la fois par file (`localConcurrency: 1`). Les messages privés de toutes les tâches passent par un seul `DmSender` espacé (`apps/bot/src/discord/throttle.ts`) : un à la fois, au moins 1 s entre deux. Les messages qui suivent un clic du testeur (question suivante, message de fin) partent sans attendre.
   - **Journal** : chaque message privé passe par `deliverDm` (`apps/bot/src/outbound.ts`), qui écrit une ligne `OutboundMessage` (`SENT`, ou `FAILED` avec l'erreur), y compris pour la 1re question après les documents, la question suivante et le message de fin. La ligne `SENT` est écrite dans la même transaction que l'effet de l'envoi (assignment `SENT`, `reminderCount`, `replySentAt`).
   - **Échecs** (`toDmError`, `apps/bot/src/discord/dm.ts`) :
-    - messages privés fermés (50007, aucun serveur en commun, compte supprimé) : le testeur `ACTIVE` passe `UNREACHABLE`, sans nouvel essai ;
+    - messages privés fermés (50007, aucun serveur en commun, compte supprimé) : le testeur `ACTIVE` passe `UNREACHABLE`, sans nouvel essai, et `fallback-email` part si on a son email (#30) ;
     - autre refus 4xx de Discord (`DmRejectedError`) : `PermanentJobError` ;
     - 429, 5xx, délai dépassé, réseau : erreur relancée, donc nouvel essai par pg-boss.
   - **429** : discord.js attend lui-même une limite de 10 s au plus, et lève `RateLimitError` au-delà (`rest.rejectOnRateLimit`, `discord/client.ts`). Le worker n'est donc pas bloqué.

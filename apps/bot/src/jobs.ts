@@ -1,5 +1,7 @@
 import type { PrismaClient } from "@microbeta/db";
-import type { JobHandlers, JobName, JobSender } from "@microbeta/jobs";
+import type { JobHandlers, JobSender } from "@microbeta/jobs";
+import { sendFallbackEmail } from "./email/send-fallback-email";
+import type { EmailSender } from "./email/sender";
 import type { DmSender } from "./messaging";
 import { schedulerTick } from "./microtest/scheduler-tick";
 import { sendMicroTest } from "./microtest/send-microtest";
@@ -8,21 +10,17 @@ import { reminderTick } from "./reminder/reminder-tick";
 import { sendReminder } from "./reminder/send-reminder";
 import { sendWelcome } from "./welcome/send-welcome";
 
-// Les handlers pas encore écrits loguent la tâche reçue. Chacun sera remplacé par la vraie
-// logique dans son issue (fallback-email #30).
-
-const log =
-  (name: JobName) =>
-  async (payload: unknown, { jobId }: { jobId: string }): Promise<void> => {
-    console.log(`[jobs] ${name} reçue (id ${jobId}) :`, JSON.stringify(payload));
-  };
-
 export interface JobDeps {
   prisma: PrismaClient;
   /** `null` quand Discord n'est pas configuré : les tâches qui écrivent aux testeurs échouent. */
   dm: DmSender | null;
-  /** Pour placer des tâches depuis une tâche (le scheduler place les `send-microtest`). */
+  /**
+   * Pour placer des tâches depuis une tâche (le scheduler place les `send-microtest`, un message
+   * privé refusé place `fallback-email`).
+   */
   jobs: JobSender;
+  /** `null` quand Resend n'est pas configuré : la tâche `fallback-email` échoue. */
+  email: EmailSender | null;
   webUrl: string | null;
   testerLinkSecret: string | null;
 }
@@ -31,24 +29,28 @@ export function createJobHandlers({
   prisma,
   dm,
   jobs,
+  email,
   webUrl,
   testerLinkSecret,
 }: JobDeps): JobHandlers {
   return {
     "send-welcome": async ({ testerId }, { jobId }) => {
-      const outcome = await sendWelcome({ prisma, dm: requireDm(dm, "accueil"), webUrl }, testerId);
+      const outcome = await sendWelcome(
+        { prisma, dm: requireDm(dm, "accueil"), jobs, webUrl },
+        testerId,
+      );
       console.log(`[jobs] send-welcome ${jobId} (testeur ${testerId}) : ${outcome}`);
     },
     "send-microtest": async ({ assignmentId }, { jobId }) => {
       const outcome = await sendMicroTest(
-        { prisma, dm: requireDm(dm, "micro-test"), webUrl, testerLinkSecret },
+        { prisma, dm: requireDm(dm, "micro-test"), jobs, webUrl, testerLinkSecret },
         assignmentId,
       );
       console.log(`[jobs] send-microtest ${jobId} (assignment ${assignmentId}) : ${outcome}`);
     },
     reminder: async ({ assignmentId, reminderNumber }, { jobId }) => {
       const outcome = await sendReminder(
-        { prisma, dm: requireDm(dm, "relance"), webUrl, testerLinkSecret },
+        { prisma, dm: requireDm(dm, "relance"), jobs, webUrl, testerLinkSecret },
         { assignmentId, reminderNumber },
       );
       console.log(
@@ -57,12 +59,24 @@ export function createJobHandlers({
     },
     reply: async ({ testerQuestionId }, { jobId }) => {
       const outcome = await sendReply(
-        { prisma, dm: requireDm(dm, "réponse du porteur") },
+        { prisma, dm: requireDm(dm, "réponse du porteur"), jobs },
         testerQuestionId,
       );
       console.log(`[jobs] reply ${jobId} (question ${testerQuestionId}) : ${outcome}`);
     },
-    "fallback-email": log("fallback-email"),
+    "fallback-email": async ({ testerId }, { jobId }) => {
+      if (!email) {
+        throw new Error(
+          "Resend n'est pas configuré (RESEND_API_KEY, EMAIL_FROM) : email de secours non envoyé.",
+        );
+      }
+      const outcome = await sendFallbackEmail(
+        { prisma, email, webUrl, testerLinkSecret },
+        testerId,
+        { jobId },
+      );
+      console.log(`[jobs] fallback-email ${jobId} (testeur ${testerId}) : ${outcome}`);
+    },
     "scheduler-tick": async () => {
       // Sans Discord, les envois ne peuvent pas aboutir : inutile de remplir la file.
       if (!dm) return;

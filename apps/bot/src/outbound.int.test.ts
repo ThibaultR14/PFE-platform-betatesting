@@ -1,7 +1,8 @@
 import { createPrismaClient, type TesterStatus } from "@microbeta/db";
-import { PermanentJobError } from "@microbeta/jobs";
+import { PermanentJobError, type JobSender } from "@microbeta/jobs";
 import { HTTPError, RateLimitError } from "discord.js";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { fakeJobs } from "./fake-jobs";
 import { DmRejectedError, DmUnavailableError, type DmMessage, type DmSender } from "./messaging";
 import { deliverDm } from "./outbound";
 
@@ -11,8 +12,8 @@ const message: DmMessage = { content: "Bonjour", components: [] };
 
 const randomDigits = () => `${Date.now()}${Math.random()}`.replace(/\D/g, "").slice(0, 18);
 
-/** Une campagne lancée et un testeur. */
-async function fixture(status: TesterStatus = "ACTIVE") {
+/** Une campagne lancée et un testeur, avec ou sans email. */
+async function fixture(status: TesterStatus = "ACTIVE", email: string | null = null) {
   const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const owner = await prisma.user.create({ data: { discordId: `owner-${suffix}`, name: "Léa" } });
   ownerIds.push(owner.id);
@@ -32,10 +33,19 @@ async function fixture(status: TesterStatus = "ACTIVE") {
       displayName: "Alice",
       source: "INVITE_LINK",
       status,
+      email,
       consentAt: status === "INVITED" ? null : new Date(),
     },
   });
   return { tester, recipient: { testerId: tester.id, discordUserId: tester.discordUserId } };
+}
+
+const deps = (dm: DmSender, jobs: JobSender = fakeJobs().jobs) => ({ prisma, dm, jobs });
+
+/** Faux pg-boss qui compte chaque envoi, sans dédoublonner : vérifie que `deliverDm` n'en fait qu'un. */
+function countingJobs() {
+  const send = vi.fn<JobSender["send"]>(async () => "job");
+  return { jobs: { send } satisfies JobSender, send };
 }
 
 function failingDm(error: unknown): DmSender {
@@ -83,7 +93,7 @@ describe("deliverDm", () => {
     const { tester, recipient } = await fixture();
     const send = vi.fn(async () => {});
 
-    const outcome = await deliverDm({ prisma, dm: { send } }, recipient, "REMINDER", message, {
+    const outcome = await deliverDm(deps({ send }), recipient, "REMINDER", message, {
       onSent: () => [
         prisma.tester.update({ where: { id: tester.id }, data: { displayName: "Alice B." } }),
       ],
@@ -103,7 +113,7 @@ describe("deliverDm", () => {
     const error = rateLimitError();
     const onSent = vi.fn(() => []);
 
-    const delivery = deliverDm({ prisma, dm: failingDm(error) }, recipient, "MICROTEST", message, {
+    const delivery = deliverDm(deps(failingDm(error)), recipient, "MICROTEST", message, {
       onSent,
     });
 
@@ -121,9 +131,9 @@ describe("deliverDm", () => {
     const { tester, recipient } = await fixture();
     const error = new HTTPError(503, "Service Unavailable", "POST", "/channels/1/messages", {});
 
-    await expect(
-      deliverDm({ prisma, dm: failingDm(error) }, recipient, "REPLY", message),
-    ).rejects.toBe(error);
+    await expect(deliverDm(deps(failingDm(error)), recipient, "REPLY", message)).rejects.toBe(
+      error,
+    );
     expect(await journal(tester.id)).toMatchObject([{ kind: "REPLY", status: "FAILED" }]);
   });
 
@@ -131,7 +141,7 @@ describe("deliverDm", () => {
     const { tester, recipient } = await fixture();
     const error = new DmRejectedError(tester.discordUserId, "50035 Invalid Form Body");
 
-    const delivery = deliverDm({ prisma, dm: failingDm(error) }, recipient, "WELCOME", message);
+    const delivery = deliverDm(deps(failingDm(error)), recipient, "WELCOME", message);
 
     await expect(delivery).rejects.toBeInstanceOf(PermanentJobError);
     await expect(delivery).rejects.toMatchObject({ cause: error });
@@ -145,12 +155,7 @@ describe("deliverDm", () => {
     const { tester, recipient } = await fixture();
     const error = new DmUnavailableError(tester.discordUserId, "50007 Cannot send messages");
 
-    const outcome = await deliverDm(
-      { prisma, dm: failingDm(error) },
-      recipient,
-      "REMINDER",
-      message,
-    );
+    const outcome = await deliverDm(deps(failingDm(error)), recipient, "REMINDER", message);
 
     expect(outcome).toBe("unreachable");
     expect(await journal(tester.id)).toMatchObject([
@@ -165,7 +170,7 @@ describe("deliverDm", () => {
       const { tester, recipient } = await fixture(status);
       const error = new DmUnavailableError(tester.discordUserId, "50007");
 
-      await deliverDm({ prisma, dm: failingDm(error) }, recipient, "MICROTEST", message);
+      await deliverDm(deps(failingDm(error)), recipient, "MICROTEST", message);
 
       expect(await statusOf(tester.id)).toBe(status);
     },
@@ -175,7 +180,7 @@ describe("deliverDm", () => {
     const { tester, recipient } = await fixture();
 
     const outcome = await deliverDm(
-      { prisma, dm: failingDm(rateLimitError()) },
+      deps(failingDm(rateLimitError())),
       recipient,
       "MICROTEST",
       message,
@@ -183,6 +188,89 @@ describe("deliverDm", () => {
     );
 
     expect(outcome).toBe("failed");
+    expect(await journal(tester.id)).toMatchObject([{ kind: "MICROTEST", status: "FAILED" }]);
+  });
+});
+
+describe("deliverDm : testeur injoignable et email de secours (#30)", () => {
+  const closed = (discordUserId: string) => new DmUnavailableError(discordUserId, "50007");
+
+  it("50007 : UNREACHABLE et une seule tâche fallback-email, même avec plusieurs refus", async () => {
+    const { tester, recipient } = await fixture("ACTIVE", "alice@example.com");
+    const { jobs, send } = countingJobs();
+    const dm = failingDm(closed(tester.discordUserId));
+
+    // Deux envois refusés en même temps (micro-test et réponse du porteur), puis un troisième.
+    const outcomes = await Promise.all([
+      deliverDm(deps(dm, jobs), recipient, "MICROTEST", message),
+      deliverDm(deps(dm, jobs), recipient, "REPLY", message),
+    ]);
+    outcomes.push(await deliverDm(deps(dm, jobs), recipient, "REPLY", message));
+
+    expect(outcomes).toEqual(["unreachable", "unreachable", "unreachable"]);
+    expect(await statusOf(tester.id)).toBe("UNREACHABLE");
+    expect(send).toHaveBeenCalledExactlyOnceWith(
+      "fallback-email",
+      { testerId: tester.id },
+      { singletonKey: `fallback-email:${tester.id}` },
+    );
+    expect(await journal(tester.id)).toHaveLength(3);
+  });
+
+  it("sans email : seulement le statut, aucune tâche", async () => {
+    const { tester, recipient } = await fixture("ACTIVE", null);
+    const { jobs, send } = countingJobs();
+
+    const outcome = await deliverDm(
+      deps(failingDm(closed(tester.discordUserId)), jobs),
+      recipient,
+      "MICROTEST",
+      message,
+    );
+
+    expect(outcome).toBe("unreachable");
+    expect(await statusOf(tester.id)).toBe("UNREACHABLE");
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it.each<TesterStatus>(["INVITED", "PAUSED", "UNREACHABLE"])(
+    "testeur %s : pas de passage, donc pas d'email",
+    async (status) => {
+      const { tester, recipient } = await fixture(status, "alice@example.com");
+      const { jobs, send } = countingJobs();
+
+      await deliverDm(
+        deps(failingDm(closed(tester.discordUserId)), jobs),
+        recipient,
+        "REPLY",
+        message,
+      );
+
+      expect(await statusOf(tester.id)).toBe(status);
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
+
+  it("la tâche ne part pas : le testeur repasse ACTIVE et l'erreur remonte", async () => {
+    const { tester, recipient } = await fixture("ACTIVE", "alice@example.com");
+    const boom = new Error("pg-boss indisponible");
+    const jobs: JobSender = {
+      send: async () => {
+        throw boom;
+      },
+    };
+
+    await expect(
+      deliverDm(
+        deps(failingDm(closed(tester.discordUserId)), jobs),
+        recipient,
+        "MICROTEST",
+        message,
+      ),
+    ).rejects.toBe(boom);
+
+    // La tâche d'envoi sera réessayée par pg-boss et refera le passage.
+    expect(await statusOf(tester.id)).toBe("ACTIVE");
     expect(await journal(tester.id)).toMatchObject([{ kind: "MICROTEST", status: "FAILED" }]);
   });
 });

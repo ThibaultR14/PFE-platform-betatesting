@@ -6,6 +6,7 @@ import type { TesterState } from "./progress";
  *
  *   ACTIVE ──pause──▶ PAUSED ──resume──▶ ACTIVE
  *   INACTIVE ──resume──▶ ACTIVE (après deux relances sans réponse, #26)
+ *   UNREACHABLE ──resume──▶ ACTIVE (messages privés rouverts, #30)
  *   tout statut sauf OPTED_OUT ──stop──▶ OPTED_OUT (définitif)
  */
 
@@ -20,11 +21,12 @@ export interface TesterTransition {
 
 /**
  * Un testeur INACTIVE (silencieux après deux relances, #26) peut reprendre lui-même. Un testeur
- * UNREACHABLE non : le bot ne peut pas lui écrire, c'est l'affaire de l'email de secours (#30).
+ * UNREACHABLE aussi (#30) : l'email de secours lui dit de rouvrir ses messages privés puis de
+ * reprendre. Si Discord refuse encore, le prochain envoi le repasse UNREACHABLE.
  */
 const TRANSITIONS: Record<TesterAction, TesterTransition> = {
   pause: { from: ["ACTIVE"], to: "PAUSED" },
-  resume: { from: ["PAUSED", "INACTIVE"], to: "ACTIVE" },
+  resume: { from: ["PAUSED", "INACTIVE", "UNREACHABLE"], to: "ACTIVE" },
   stop: { from: ["INVITED", "ACTIVE", "PAUSED", "INACTIVE", "UNREACHABLE"], to: "OPTED_OUT" },
 };
 

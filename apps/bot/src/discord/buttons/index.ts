@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@microbeta/db";
+import type { JobSender } from "@microbeta/jobs";
 import type { DmSender } from "../../messaging";
 import { recordAnswer } from "../../microtest/answer";
 import { testerWebLink, type WebLinkConfig } from "../../microtest/web-link";
@@ -44,19 +45,26 @@ export interface BotComponents {
 
 /**
  * Les composants ont besoin de la BDD, du lien web, d'un `DmSender` (pour envoyer la question
- * suivante en message privé) et des dépendances des boutons de base (`tester`).
+ * suivante en message privé), de la file pg-boss (`fallback-email` si ce message est refusé, #30)
+ * et des dépendances des boutons de base (`tester`).
  */
 export function createComponents({
   prisma,
   dm,
+  jobs,
   tester,
   ...webLink
-}: { prisma: PrismaClient; dm: DmSender; tester: TesterDeps } & WebLinkConfig): BotComponents {
+}: {
+  prisma: PrismaClient;
+  dm: DmSender;
+  jobs: JobSender;
+  tester: TesterDeps;
+} & WebLinkConfig): BotComponents {
   const base = testerComponents(tester);
   const answers: AnswerDeps = {
     record: (request) => recordAnswer(prisma, request),
     webLink: (testerId, assignmentId) => testerWebLink(webLink, testerId, assignmentId),
-    send: (to, message) => deliverDm({ prisma, dm }, to, "MICROTEST", message),
+    send: (to, message) => deliverDm({ prisma, dm, jobs }, to, "MICROTEST", message),
   };
   return {
     buttons: [

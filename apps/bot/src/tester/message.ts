@@ -1,4 +1,9 @@
-import { durationSummary, testerJourney, type TesterAction } from "@microbeta/core";
+import {
+  durationSummary,
+  testerActionOutcome,
+  testerJourney,
+  type TesterAction,
+} from "@microbeta/core";
 import type { TesterStatus } from "@microbeta/db";
 import { t, type MessageKey } from "@microbeta/i18n";
 import {
@@ -45,17 +50,23 @@ export function discordTimestamp(date: Date, style: "D" | "R"): string {
 
 /**
  * Boutons de base d'une campagne, en deux rangées : ℹ️ ⏰ 📊, puis ⏸ (▶️ si le testeur est en
- * pause ou inactif), ❓ (question au porteur) et 🛑.
+ * pause, inactif ou injoignable), ❓ (question au porteur) et 🛑.
  */
+/**
+ * Vrai si le testeur peut reprendre lui-même (pause, inactif #26, injoignable #30) : le panneau
+ * montre alors ▶️ au lieu de ⏸.
+ */
+export function canResume(status: TesterStatus): boolean {
+  return testerActionOutcome(status, "resume").kind === "change";
+}
+
 export function testerPanel(testerId: string, status: TesterStatus): ActionRow[] {
   const button = (id: string, label: MessageKey, style: ButtonStyle) =>
     new ButtonBuilder().setCustomId(id).setLabel(t(label)).setStyle(style);
 
-  // Un testeur inactif (#26) peut reprendre lui-même, comme après une pause.
-  const pause =
-    status === "PAUSED" || status === "INACTIVE"
-      ? button(resumeButtonId(testerId), "bot.tester.button.resume", ButtonStyle.Success)
-      : button(pauseButtonId(testerId), "bot.tester.button.pause", ButtonStyle.Secondary);
+  const pause = canResume(status)
+    ? button(resumeButtonId(testerId), "bot.tester.button.resume", ButtonStyle.Success)
+    : button(pauseButtonId(testerId), "bot.tester.button.pause", ButtonStyle.Secondary);
 
   return [
     new ActionRowBuilder<ButtonBuilder>()

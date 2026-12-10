@@ -1,12 +1,8 @@
 import { durationSummary, mayContact } from "@microbeta/core";
-import type { PrismaClient } from "@microbeta/db";
-import type { DmSender } from "../messaging";
-import { deliverDm } from "../outbound";
+import { deliverDm, type DeliverDeps } from "../outbound";
 import { buildWelcomeMessage } from "./message";
 
-export interface SendWelcomeDeps {
-  prisma: PrismaClient;
-  dm: DmSender;
+export interface SendWelcomeDeps extends DeliverDeps {
   webUrl: string | null;
 }
 
@@ -27,7 +23,7 @@ export type SendWelcomeOutcome =
  * pg-boss réessaie ; un refus de Discord (4xx) est un échec définitif (`deliverDm`).
  */
 export async function sendWelcome(
-  { prisma, dm, webUrl }: SendWelcomeDeps,
+  { prisma, dm, jobs, webUrl }: SendWelcomeDeps,
   testerId: string,
 ): Promise<SendWelcomeOutcome> {
   const tester = await prisma.tester.findUnique({
@@ -61,7 +57,7 @@ export async function sendWelcome(
 
   // Messages privés fermés : pas de changement de statut, le testeur `INVITED` reste en attente.
   const outcome = await deliverDm(
-    { prisma, dm },
+    { prisma, dm, jobs },
     { testerId, discordUserId: tester.discordUserId },
     "WELCOME",
     message,

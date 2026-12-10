@@ -1,13 +1,8 @@
 import { mayContact } from "@microbeta/core";
-import type { PrismaClient } from "@microbeta/db";
-import type { DmSender } from "../messaging";
-import { deliverDm } from "../outbound";
+import { deliverDm, type DeliverDeps } from "../outbound";
 import { buildReplyMessage } from "./message";
 
-export interface SendReplyDeps {
-  prisma: PrismaClient;
-  dm: DmSender;
-}
+export type SendReplyDeps = DeliverDeps;
 
 /**
  * Ce qu'a fait la tâche :
@@ -28,7 +23,7 @@ export type SendReplyOutcome =
  * pg-boss réessaie ; un refus de Discord (4xx) est un échec définitif (`deliverDm`).
  */
 export async function sendReply(
-  { prisma, dm }: SendReplyDeps,
+  { prisma, dm, jobs }: SendReplyDeps,
   testerQuestionId: string,
   now: Date = new Date(),
 ): Promise<SendReplyOutcome> {
@@ -67,7 +62,7 @@ export async function sendReply(
   });
 
   const outcome = await deliverDm(
-    { prisma, dm },
+    { prisma, dm, jobs },
     { testerId: tester.id, discordUserId: tester.discordUserId },
     "REPLY",
     message,

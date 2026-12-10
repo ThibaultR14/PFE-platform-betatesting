@@ -217,6 +217,14 @@ export {
 } from "./tester-status";
 export { testerJourney, type JourneyAssignment, type TesterJourney } from "./journey";
 export {
+  campaignOver,
+  fallbackEmailAssignment,
+  fallbackEmailSent,
+  type FallbackAssignment,
+  type FallbackCandidate,
+  type FallbackEmailHistory,
+} from "./fallback-email";
+export {
   MAX_REMINDERS,
   OPEN_ASSIGNMENT_STATUSES,
   REMINDABLE_TESTER_STATUS,

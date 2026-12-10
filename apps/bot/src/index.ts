@@ -1,5 +1,11 @@
 import { createPrismaClient, type PrismaClient } from "@microbeta/db";
-import { createBoss, registerWorkers, scheduleTick, startBoss } from "@microbeta/jobs";
+import {
+  createBoss,
+  registerWorkers,
+  scheduleTick,
+  startBoss,
+  type JobSender,
+} from "@microbeta/jobs";
 import type { Client } from "discord.js";
 import { loadConfig, type DiscordConfig } from "./config";
 import { createComponents } from "./discord/buttons";
@@ -8,6 +14,7 @@ import { createCommands } from "./discord/commands";
 import { discordDmSender } from "./discord/dm";
 import { throttleDms } from "./discord/throttle";
 import { createTesterDeps } from "./discord/tester";
+import { resendEmailSender } from "./email/resend";
 import { createJobHandlers } from "./jobs";
 import { createShutdown, type ShutdownStep } from "./shutdown";
 
@@ -24,13 +31,20 @@ if (!config.testerLinkSecret) {
   );
 }
 
+if (!config.email) {
+  console.warn(
+    "[bot] RESEND_API_KEY et EMAIL_FROM absentes : l'email de secours des testeurs injoignables ne partira pas.",
+  );
+}
+
 const prisma = createPrismaClient(config.databaseUrl);
-
-// Discord d'abord : un token refusé arrête le bot avant qu'il ne prenne des tâches.
-const discord = config.discord ? await connectDiscord(config.discord, prisma) : null;
-
+// Créée avant Discord (les réponses dans la conversation peuvent placer `fallback-email`), démarrée
+// après.
 const boss = createBoss(config.databaseUrl);
 boss.on("error", (error) => console.error("[pg-boss]", error));
+
+// Discord d'abord : un token refusé arrête le bot avant qu'il ne prenne des tâches.
+const discord = config.discord ? await connectDiscord(config.discord, prisma, boss) : null;
 
 await startBoss(boss);
 const handlers = createJobHandlers({
@@ -39,6 +53,7 @@ const handlers = createJobHandlers({
   // réponses). Les messages qui suivent un clic du testeur partent sans attendre (`createComponents`).
   dm: discord ? throttleDms(discordDmSender(discord)) : null,
   jobs: boss,
+  email: config.email ? resendEmailSender(config.email) : null,
   webUrl: config.webUrl,
   testerLinkSecret: config.testerLinkSecret,
 });
@@ -63,13 +78,18 @@ const shutdown = createShutdown(steps, { timeoutMs: 15_000, exit: (code) => proc
 process.on("SIGINT", () => void shutdown("SIGINT"));
 process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
-async function connectDiscord(discordConfig: DiscordConfig, db: PrismaClient): Promise<Client> {
+async function connectDiscord(
+  discordConfig: DiscordConfig,
+  db: PrismaClient,
+  jobs: JobSender,
+): Promise<Client> {
   try {
     const tester = createTesterDeps(db, config.webUrl);
     return await startDiscord(discordConfig, createCommands(tester), (client) =>
       createComponents({
         prisma: db,
         dm: discordDmSender(client),
+        jobs,
         tester,
         webUrl: config.webUrl,
         testerLinkSecret: config.testerLinkSecret,

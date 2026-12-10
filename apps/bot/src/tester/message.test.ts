@@ -51,7 +51,7 @@ describe("testerPanel", () => {
     ]);
   });
 
-  it.each(["PAUSED", "INACTIVE"] as const)(
+  it.each(["PAUSED", "INACTIVE", "UNREACHABLE"] as const)(
     "testeur %s : ▶️ Reprendre à la place de ⏸ Pause",
     (status) => {
       const ids = buttons(testerPanel(CUID, status)).map((b) => b?.id);
