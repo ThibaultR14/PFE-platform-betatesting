@@ -153,6 +153,7 @@ function fakeJobs() {
 const deps = (dm: DmSender): SendReminderDeps => ({
   prisma,
   dm,
+  jobs: fakeJobs().jobs,
   webUrl: WEB_URL,
   testerLinkSecret: SECRET,
 });

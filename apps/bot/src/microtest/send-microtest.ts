@@ -1,15 +1,12 @@
 import { isDue } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
-import type { DmFile, DmMessage, DmSender } from "../messaging";
-import { deliverDm } from "../outbound";
+import type { DmFile, DmMessage } from "../messaging";
+import { deliverDm, type DeliverDeps } from "../outbound";
 import { planDocuments, type DocumentPlan } from "./documents";
 import { buildMicroTestIntroMessage, buildMicroTestMessage, buildQuestionMessage } from "./message";
 import { testerWebLink, type WebLinkConfig } from "./web-link";
 
-export interface SendMicroTestDeps extends WebLinkConfig {
-  prisma: PrismaClient;
-  dm: DmSender;
-}
+export interface SendMicroTestDeps extends WebLinkConfig, DeliverDeps {}
 
 /**
  * Ce qu'a fait la tâche :
@@ -44,7 +41,7 @@ export type SendMicroTestOutcome =
  * (`deliverDm`). Messages privés fermés : le testeur passe UNREACHABLE.
  */
 export async function sendMicroTest(
-  { prisma, dm, webUrl, testerLinkSecret }: SendMicroTestDeps,
+  { prisma, dm, jobs, webUrl, testerLinkSecret }: SendMicroTestDeps,
   assignmentId: string,
   now: Date = new Date(),
 ): Promise<SendMicroTestOutcome> {
@@ -109,7 +106,7 @@ export async function sendMicroTest(
   }
 
   const recipient = { testerId: tester.id, discordUserId: tester.discordUserId };
-  const sent = await deliverDm({ prisma, dm }, recipient, "MICROTEST", firstMessage, {
+  const sent = await deliverDm({ prisma, dm, jobs }, recipient, "MICROTEST", firstMessage, {
     onSent: () => [
       prisma.assignment.updateMany({
         where: { id: assignmentId, status: "SCHEDULED" },
@@ -129,7 +126,7 @@ export async function sendMicroTest(
     webLink,
     webHint: true,
   });
-  const outcome = await deliverDm({ prisma, dm }, recipient, "MICROTEST", question, {
+  const outcome = await deliverDm({ prisma, dm, jobs }, recipient, "MICROTEST", question, {
     retry: false,
   });
   return outcome === "failed" ? "questionFailed" : outcome;

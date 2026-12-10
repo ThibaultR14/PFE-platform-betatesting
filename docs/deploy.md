@@ -52,6 +52,8 @@ Une application **distincte** des bots de test de chacun (`docs/dev-setup.md`).
    | `DISCORD_HUB_GUILD_ID`   | étape 2                                                      |
    | `PUBLIC_WEB_URL`         | `<SITE>`                                                     |
    | `TESTER_LINK_SECRET`     | étape 0 (le même que le site)                                |
+   | `RESEND_API_KEY`         | resend.com → API Keys (facultative : email de secours, #30)  |
+   | `EMAIL_FROM`             | `Pipette <bot@<domaine vérifié chez Resend>>`                |
 
 4. **Deploy**. Dans les journaux : la phase _pre-deploy_ affiche les migrations appliquées, puis `[bot] Bot connecté en tant que Pipette#…` et `[bot] workers pg-boss démarrés`. Le bot apparaît en ligne dans le serveur commun.
 

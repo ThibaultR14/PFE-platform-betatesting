@@ -2,6 +2,22 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-10 - Testeur injoignable : un email par incident, retour par « Reprendre »
+
+- Contexte : #30. Un testeur à qui Discord refuse les messages privés passait `UNREACHABLE` depuis #24, sans jamais pouvoir revenir, et la tâche `fallback-email` ne faisait que loguer. `Tester.email` n'est rempli par aucune page.
+- Décision (tranchée avec l'utilisateur) :
+  - **un injoignable revient par « Reprendre »** (`/reprendre` ou ▶️), comme un inactif. L'email lui dit de rouvrir ses messages privés puis de reprendre. Une réponse (Discord ou web) ne le réactive pas : elle ne prouve pas qu'on peut de nouveau lui écrire ;
+  - **un email par incident**. Seul le passage `ACTIVE` → `UNREACHABLE` place la tâche (`deliverDm`, mise à jour conditionnelle), et la tâche n'envoie rien si un email est déjà parti après le dernier message privé réussi. Un testeur qui reprend avec ses messages privés toujours fermés n'en reçoit donc pas un second ;
+  - **le micro-test que le bot n'a pas pu envoyer passe `SENT` avec l'email** : il a été remis, et la page web refuse un micro-test `SCHEDULED`. Le lien mène sinon au micro-test en cours, ou il n'y a pas de lien ;
+  - **tâche placée mais refusée par pg-boss** : le testeur repasse `ACTIVE` et la tâche d'envoi est réessayée (même schéma que `replyToQuestion`) ;
+  - **Resend par `fetch`**, sans SDK, avec `Idempotency-Key` = `fallback-email/<jobId>` ; Resend n'est configuré que si `RESEND_API_KEY` est renseignée, pour que le `EMAIL_FROM` d'exemple de `.env.example` ne bloque pas le démarrage ;
+  - **la collecte de l'email est une issue à part** (#96, champ facultatif sur la page d'accord, côté site). B9 ne touche que le bot.
+- Alternatives écartées :
+  - `UNREACHABLE` définitif : un testeur qui a rouvert ses messages privés resterait perdu, et l'email ne pourrait rien lui proposer ;
+  - réactivation par une réponse web : chaque micro-test suivant échouerait sur Discord, et l'email deviendrait un canal principal (hors scope de la SPEC) ;
+  - un balayage du scheduler pour envoyer les emails manquants : robuste, mais il faut une notion d'« incident » en SQL, et des testeurs déjà injoignables recevraient un email au déploiement ;
+  - un email sans lien quand le micro-test n'est pas parti : il ne servirait qu'à expliquer, alors que le micro-test est prêt.
+
 ## 2026-12-10 - Envois : messages privés espacés d'1 s, refus de Discord définitifs, tout journalisé
 
 - Contexte : #31. Les 4 files d'envoi travaillaient en parallèle sans limite de débit. Toute erreur était réessayée 3 fois, même un refus que Discord renverra à chaque fois. discord.js attendait seul la fin d'un 429, aussi longtemps qu'il le fallait, en bloquant le worker. Enfin, certains messages privés n'étaient pas journalisés : la 1re question après les documents, la question suivante et le message de fin.

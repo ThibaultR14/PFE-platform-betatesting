@@ -16,6 +16,7 @@ describe("loadConfig", () => {
       discord: { token: "token", applicationId: "app", hubGuildId: "guild" },
       webUrl: null,
       testerLinkSecret: null,
+      email: null,
     });
   });
 
@@ -25,6 +26,7 @@ describe("loadConfig", () => {
       discord: null,
       webUrl: null,
       testerLinkSecret: null,
+      email: null,
     });
   });
 
@@ -59,5 +61,21 @@ describe("loadConfig", () => {
 
   it("refuse un TESTER_LINK_SECRET trop court", () => {
     expect(() => loadConfig({ ...DB, TESTER_LINK_SECRET: "court" })).toThrow("TESTER_LINK_SECRET");
+  });
+
+  it("lit la config Resend : RESEND_API_KEY et EMAIL_FROM", () => {
+    const from = "Pipette <bot@pipette.app>";
+    expect(loadConfig({ ...DB, RESEND_API_KEY: "re_123", EMAIL_FROM: from }).email).toEqual({
+      apiKey: "re_123",
+      from,
+    });
+  });
+
+  it("sans RESEND_API_KEY, pas d'email, même avec EMAIL_FROM (valeur d'exemple)", () => {
+    expect(loadConfig({ ...DB, EMAIL_FROM: "Pipette <bot@example.com>" }).email).toBeNull();
+  });
+
+  it("exige EMAIL_FROM avec RESEND_API_KEY", () => {
+    expect(() => loadConfig({ ...DB, RESEND_API_KEY: "re_123" })).toThrow("EMAIL_FROM");
   });
 });

@@ -4,8 +4,11 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { DmUnavailableError, type DmMessage, type DmSender } from "../messaging";
 import { askOwner } from "./ask";
 import { sendReply } from "./send-reply";
+import { fakeJobs } from "../fake-jobs";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
+// Ces tâches ne placent `fallback-email` que pour un testeur avec email (aucun ici).
+const { jobs } = fakeJobs();
 const now = new Date("2026-12-09T10:00:00Z");
 const ownerIds: string[] = [];
 
@@ -135,7 +138,7 @@ describe("sendReply", () => {
     await ownerReplies(question.id);
 
     const { dm, send } = fakeDm();
-    expect(await sendReply({ prisma, dm }, question.id, now)).toBe("sent");
+    expect(await sendReply({ prisma, dm, jobs }, question.id, now)).toBe("sent");
     expect(send).toHaveBeenCalledOnce();
     const [to, message] = send.mock.calls[0] ?? [];
     expect(to).toBe(tester.discordUserId);
@@ -150,7 +153,7 @@ describe("sendReply", () => {
     expect(await replyLog(tester.id)).toMatchObject([{ status: "SENT" }]);
 
     // Tâche rejouée (nouvel essai pg-boss, redémarrage du bot) : pas de second message.
-    expect(await sendReply({ prisma, dm }, question.id, now)).toBe("alreadySent");
+    expect(await sendReply({ prisma, dm, jobs }, question.id, now)).toBe("alreadySent");
     expect(send).toHaveBeenCalledOnce();
     expect(await replyLog(tester.id)).toHaveLength(1);
   });
@@ -161,8 +164,8 @@ describe("sendReply", () => {
     const second = await answeredQuestion(tester.id);
     const { dm, send } = fakeDm();
 
-    expect(await sendReply({ prisma, dm }, first.id, now)).toBe("sent");
-    expect(await sendReply({ prisma, dm }, second.id, now)).toBe("sent");
+    expect(await sendReply({ prisma, dm, jobs }, first.id, now)).toBe("sent");
+    expect(await sendReply({ prisma, dm, jobs }, second.id, now)).toBe("sent");
     expect(send).toHaveBeenCalledTimes(2);
   });
 
@@ -170,7 +173,7 @@ describe("sendReply", () => {
     const { tester } = await fixture({ testerStatus: "PAUSED" });
     const question = await answeredQuestion(tester.id);
     const { dm, send } = fakeDm();
-    expect(await sendReply({ prisma, dm }, question.id, now)).toBe("sent");
+    expect(await sendReply({ prisma, dm, jobs }, question.id, now)).toBe("sent");
     expect(send).toHaveBeenCalledOnce();
   });
 
@@ -180,7 +183,7 @@ describe("sendReply", () => {
     await prisma.tester.update({ where: { id: tester.id }, data: { status: "OPTED_OUT" } });
     const { dm, send } = fakeDm();
 
-    expect(await sendReply({ prisma, dm }, question.id, now)).toBe("notContactable");
+    expect(await sendReply({ prisma, dm, jobs }, question.id, now)).toBe("notContactable");
     expect(send).not.toHaveBeenCalled();
     expect(await replyLog(tester.id)).toHaveLength(0);
   });
@@ -191,7 +194,7 @@ describe("sendReply", () => {
       data: { testerId: tester.id, body: "Faut-il un vrai permis ?" },
     });
     const { dm, send } = fakeDm();
-    expect(await sendReply({ prisma, dm }, question.id, now)).toBe("notAnswered");
+    expect(await sendReply({ prisma, dm, jobs }, question.id, now)).toBe("notAnswered");
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -200,7 +203,7 @@ describe("sendReply", () => {
     const question = await answeredQuestion(tester.id);
     await prisma.tester.delete({ where: { id: tester.id } });
     const { dm, send } = fakeDm();
-    expect(await sendReply({ prisma, dm }, question.id, now)).toBe("unknownQuestion");
+    expect(await sendReply({ prisma, dm, jobs }, question.id, now)).toBe("unknownQuestion");
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -211,7 +214,7 @@ describe("sendReply", () => {
       throw new DmUnavailableError(id, "50007 Cannot send messages to this user");
     });
 
-    expect(await sendReply({ prisma, dm }, question.id, now)).toBe("unreachable");
+    expect(await sendReply({ prisma, dm, jobs }, question.id, now)).toBe("unreachable");
     expect(await replyLog(tester.id)).toMatchObject([
       { status: "FAILED", error: expect.stringContaining("50007") },
     ]);
@@ -229,7 +232,7 @@ describe("sendReply", () => {
       throw new Error("ECONNRESET");
     });
 
-    await expect(sendReply({ prisma, dm }, question.id, now)).rejects.toThrow("ECONNRESET");
+    await expect(sendReply({ prisma, dm, jobs }, question.id, now)).rejects.toThrow("ECONNRESET");
     expect(await replyLog(tester.id)).toMatchObject([{ status: "FAILED", error: "ECONNRESET" }]);
     const after = await prisma.testerQuestion.findUniqueOrThrow({ where: { id: question.id } });
     expect(after.replySentAt).toBeNull();
@@ -238,7 +241,7 @@ describe("sendReply", () => {
     );
 
     const retry = fakeDm();
-    expect(await sendReply({ prisma, dm: retry.dm }, question.id, now)).toBe("sent");
+    expect(await sendReply({ prisma, dm: retry.dm, jobs }, question.id, now)).toBe("sent");
     expect(retry.send).toHaveBeenCalledOnce();
   });
 });

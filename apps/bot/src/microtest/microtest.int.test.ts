@@ -108,6 +108,7 @@ function fakeJobs() {
 const deps = (dm: DmSender): SendMicroTestDeps => ({
   prisma,
   dm,
+  jobs: fakeJobs().jobs,
   webUrl: WEB_URL,
   testerLinkSecret: SECRET,
 });
@@ -235,7 +236,7 @@ describe("send-microtest", () => {
     const { dm, send } = fakeDm();
 
     const outcome = await sendMicroTest(
-      { prisma, dm, webUrl: WEB_URL, testerLinkSecret: null },
+      { prisma, dm, jobs: fakeJobs().jobs, webUrl: WEB_URL, testerLinkSecret: null },
       assignment.id,
       now,
     );

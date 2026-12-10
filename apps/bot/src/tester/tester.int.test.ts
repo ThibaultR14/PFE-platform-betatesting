@@ -188,12 +188,12 @@ describe("changeTesterStatus", () => {
     expect(await statusOf(tester.id)).toBe("ACTIVE");
   });
 
-  it("testeur UNREACHABLE : pas de reprise (email de secours, #30)", async () => {
+  it("testeur UNREACHABLE : la reprise le réactive, messages privés rouverts (#30)", async () => {
     const { tester } = await fixture({ testerStatus: "UNREACHABLE" });
     expect(
       await changeTesterStatus(prisma, tester.id, tester.discordUserId, "resume"),
-    ).toMatchObject({ status: "notAllowed", testerStatus: "UNREACHABLE" });
-    expect(await statusOf(tester.id)).toBe("UNREACHABLE");
+    ).toMatchObject({ status: "changed", testerStatus: "ACTIVE" });
+    expect(await statusOf(tester.id)).toBe("ACTIVE");
   });
 
   it("stop : désinscrit, définitif", async () => {
@@ -227,7 +227,7 @@ describe("envois après pause et stop", () => {
     // Une tâche placée avant le stop ne part pas non plus.
     const send = vi.fn<DmSender["send"]>(async () => {});
     const outcome = await sendMicroTest(
-      { prisma, dm: { send }, webUrl: null, testerLinkSecret: null },
+      { prisma, dm: { send }, jobs, webUrl: null, testerLinkSecret: null },
       pending.id,
       now,
     );

@@ -25,6 +25,7 @@ describe("testerActionOutcome", () => {
     ["ACTIVE", "pause", "PAUSED"],
     ["PAUSED", "resume", "ACTIVE"],
     ["INACTIVE", "resume", "ACTIVE"],
+    ["UNREACHABLE", "resume", "ACTIVE"],
     ["INVITED", "stop", "OPTED_OUT"],
     ["ACTIVE", "stop", "OPTED_OUT"],
     ["PAUSED", "stop", "OPTED_OUT"],
@@ -45,8 +46,8 @@ describe("testerActionOutcome", () => {
     expect(testerActionOutcome(from, action)).toEqual({ kind: "unchanged" });
   });
 
-  // Toutes les autres combinaisons sont refusées : pause ou reprise d'un testeur sans accord,
-  // inactif, injoignable ou désinscrit.
+  // Toutes les autres combinaisons sont refusées : pause d'un testeur sans accord, inactif,
+  // injoignable ou désinscrit, reprise d'un testeur sans accord ou désinscrit.
   const notAllowed = STATUSES.flatMap((from) =>
     TESTER_ACTIONS.filter(
       (action) =>
@@ -59,9 +60,9 @@ describe("testerActionOutcome", () => {
     expect(testerActionOutcome(from, action)).toEqual({ kind: "notAllowed" });
   });
 
-  it("réactive un testeur inactif (#26), pas un injoignable (#30)", () => {
+  it("réactive un testeur inactif (#26) ou injoignable (#30)", () => {
     expect(testerActionOutcome("INACTIVE", "resume")).toEqual({ kind: "change", to: "ACTIVE" });
-    expect(testerActionOutcome("UNREACHABLE", "resume").kind).toBe("notAllowed");
+    expect(testerActionOutcome("UNREACHABLE", "resume")).toEqual({ kind: "change", to: "ACTIVE" });
   });
 
   it("donne les statuts de départ de la mise à jour conditionnelle", () => {

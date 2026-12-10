@@ -82,7 +82,7 @@ Pour s'y retrouver, on nomme les trois de la même façon :
 | `AI_PROVIDER`, `AI_GENERATE_MODEL`                                    | —                                                                                  | facultatives : `groq` (défaut), `gemini`, `anthropic` ou `fake` ; modèle du fournisseur (défaut `openai/gpt-oss-120b` pour Groq)              |
 | `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`                                 | aistudio.google.com, console Anthropic                                             | facultatives : seulement avec `AI_PROVIDER="gemini"` ou `"anthropic"`                                                                         |
 | `TESTER_LINK_SECRET`                                                  | `openssl rand -base64 32` (32 caractères au moins), la même pour le site et le bot | facultative pour le bot : sans elle, les micro-tests n'ont pas de bouton « Répondre sur le web ». **Obligatoire pour la page `/t/…` du site** |
-| `RESEND_API_KEY`, `EMAIL_FROM`                                        | dashboard Resend                                                                   | avec l'email de secours (#30)                                                                                                                 |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                        | resend.com → **API Keys** ; expéditeur d'essai : `onboarding@resend.dev`           | facultatives : sans clé, pas d'email de secours (#30). `onboarding@resend.dev` n'écrit qu'à l'adresse du compte Resend                        |
 
 Les variables vides sont ignorées tant que la fonctionnalité qui en a besoin n'existe pas.
 

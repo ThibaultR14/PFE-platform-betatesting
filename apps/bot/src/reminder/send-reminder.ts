@@ -7,16 +7,12 @@ import {
   type ReminderNumber,
 } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
-import type { DmSender } from "../messaging";
 import { planNextAssignment } from "../microtest/next-assignment";
 import { testerWebLink, type WebLinkConfig } from "../microtest/web-link";
-import { deliverDm } from "../outbound";
+import { deliverDm, type DeliverDeps } from "../outbound";
 import { buildReminderMessage } from "./message";
 
-export interface SendReminderDeps extends WebLinkConfig {
-  prisma: PrismaClient;
-  dm: DmSender;
-}
+export interface SendReminderDeps extends WebLinkConfig, DeliverDeps {}
 
 /**
  * Ce qu'a fait la tâche :
@@ -58,7 +54,7 @@ export type SendReminderOutcome =
  * (`deliverDm`).
  */
 export async function sendReminder(
-  { prisma, dm, webUrl, testerLinkSecret }: SendReminderDeps,
+  { prisma, dm, jobs, webUrl, testerLinkSecret }: SendReminderDeps,
   { assignmentId, reminderNumber }: { assignmentId: string; reminderNumber: ReminderNumber },
   now: Date = new Date(),
 ): Promise<SendReminderOutcome> {
@@ -134,7 +130,7 @@ export async function sendReminder(
   });
 
   const outcome = await deliverDm(
-    { prisma, dm },
+    { prisma, dm, jobs },
     { testerId: tester.id, discordUserId: tester.discordUserId },
     "REMINDER",
     message,

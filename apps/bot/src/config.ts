@@ -1,4 +1,5 @@
 import { assertTesterLinkSecret } from "@microbeta/core";
+import type { ResendConfig } from "./email/resend";
 
 export interface DiscordConfig {
   token: string;
@@ -20,6 +21,11 @@ export interface BotConfig {
    * (`TESTER_LINK_SECRET`). `null` s'il n'est pas renseigné : le lien « Répondre sur le web » est omis.
    */
   testerLinkSecret: string | null;
+  /**
+   * Resend, pour l'email de secours des testeurs injoignables (#30) : `RESEND_API_KEY` et
+   * `EMAIL_FROM`. `null` sans `RESEND_API_KEY` : la tâche `fallback-email` échoue.
+   */
+  email: ResendConfig | null;
 }
 
 const DISCORD_VARS = {
@@ -41,10 +47,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 
   const webUrl = parseWebUrl(env.PUBLIC_WEB_URL);
   const testerLinkSecret = parseTesterLinkSecret(env.TESTER_LINK_SECRET);
+  const email = parseEmail(env);
 
   const missing = Object.values(DISCORD_VARS).filter((name) => !env[name]);
   if (missing.length === Object.keys(DISCORD_VARS).length) {
-    return { databaseUrl, discord: null, webUrl, testerLinkSecret };
+    return { databaseUrl, discord: null, webUrl, testerLinkSecret, email };
   }
   if (missing.length > 0) {
     throw new Error(`Variables d'environnement manquantes : ${missing.join(", ")}`);
@@ -59,7 +66,24 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     },
     webUrl,
     testerLinkSecret,
+    email,
   };
+}
+
+/**
+ * Resend est configuré dès que `RESEND_API_KEY` est renseignée, et `EMAIL_FROM` est alors
+ * obligatoire. `EMAIL_FROM` seule (valeur d'exemple de `.env.example`) ne compte pas.
+ */
+function parseEmail(env: Record<string, string | undefined>): ResendConfig | null {
+  const apiKey = env.RESEND_API_KEY ?? "";
+  if (!apiKey) return null;
+  const from = env.EMAIL_FROM ?? "";
+  if (!from) {
+    throw new Error(
+      "Variables d'environnement manquantes : EMAIL_FROM (obligatoire avec RESEND_API_KEY)",
+    );
+  }
+  return { apiKey, from };
 }
 
 /** Valide `PUBLIC_WEB_URL` (http ou https) et retire le `/` final. Une valeur vide vaut `null`. */
