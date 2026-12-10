@@ -6,6 +6,7 @@
 //             pour le serveur, puis attends le micro-test suivant (ou « Relancer maintenant »).
 //             `--email=` (vide) retire l'email.
 // Prérequis : `pnpm db:seed` (campagne DEMO-COVOIT) et un serveur en commun avec le bot.
+import { parseTesterEmail } from "@microbeta/core";
 import { createPrismaClient } from "@microbeta/db";
 import { createBoss, enqueue, startBoss } from "@microbeta/jobs";
 
@@ -14,10 +15,13 @@ const DEMO_INVITE_CODE = "DEMO-COVOIT";
 const args = process.argv.slice(2);
 const reset = args.includes("--reset");
 const emailArg = args.find((arg) => arg.startsWith("--email="));
+// Même règle que la page d'accord du site (#96).
+const parsedEmail =
+  emailArg === undefined ? undefined : parseTesterEmail(emailArg.slice("--email=".length));
 // `undefined` : email inchangé ; `null` : email retiré.
-const email = emailArg === undefined ? undefined : emailArg.slice("--email=".length) || null;
+const email = parsedEmail?.ok ? parsedEmail.value : undefined;
 const discordUserId = args.find((arg) => !arg.startsWith("--")) ?? "";
-if (!/^\d{17,20}$/.test(discordUserId) || (email && !email.includes("@"))) {
+if (!/^\d{17,20}$/.test(discordUserId) || parsedEmail?.ok === false) {
   console.error(
     "Usage : pnpm --filter @microbeta/bot welcome:test <ton Discord ID> [--reset] [--email=<adresse>]\n" +
       "Ton Discord ID : Paramètres > Avancés > Mode développeur, puis clic droit sur ton profil > Copier l'identifiant.",

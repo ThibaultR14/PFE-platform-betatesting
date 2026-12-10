@@ -2,6 +2,20 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-10 - Email du testeur : facultatif, demandé sur la page d'accord, invisible du porteur
+
+- Contexte : #96. L'email de secours (#30) ne partait jamais en vrai : `Tester.email` n'était rempli par aucune page. La SPEC prévoit un « email facultatif par testeur, utilisé seulement en secours ».
+- Décision :
+  - **un champ facultatif sur la page d'accord** du lien d'invitation, avant « J'accepte ». Vide : inscription comme avant. La règle est `core.parseTesterEmail` (espaces retirés, forme `local@domaine.tld`, 254 caractères au plus, aucun caractère de contrôle), revérifiée dans `acceptInvitation` avant tout le reste : invalide, ni ajout au serveur commun, ni testeur, ni tâche ;
+  - **un email invalide ne consomme pas la session d'invitation** : l'action la lit sans l'effacer et renvoie l'erreur avec la valeur tapée (`useActionState`). Le testeur corrige sans repasser par Discord. Toute autre issue efface la session comme avant ;
+  - **l'adresse n'est enregistrée qu'à la création du testeur** : un testeur déjà inscrit qui revient sur le lien garde la sienne ;
+  - **le porteur ne voit pas l'email** (ni tableau de bord ni export CSV, déjà le cas) : la page d'accord et `/confidentialite` le disent, avec son seul usage ;
+  - **la voie « bot sur le serveur du porteur » (#29) ne demande pas d'email** : le testeur ne passe pas par le site.
+- Alternatives écartées :
+  - le scope OAuth `email` de Discord : il récupère l'adresse sans la demander, alors que le champ doit rester facultatif, et Discord l'affiche comme une autorisation de plus ;
+  - une vérification de l'adresse par un lien envoyé : un envoi Resend de plus à chaque inscription, pour un email qui ne sert qu'en secours ;
+  - valider l'email dans l'action seulement : la règle doit valoir pour tout appelant d'`acceptInvitation`.
+
 ## 2026-12-10 - Serveur du porteur : le bot enregistre le serveur à l'annonce, réservée au porteur qui gère le serveur
 
 - Contexte : #29. Deuxième voie de recrutement de la SPEC : Pipette sur le serveur du porteur, une annonce avec un bouton « Participer ». Le schéma avait déjà `discordGuildId`, `announceChannelId` et `TesterSource.GUILD`. L'issue demande un bouton d'ajout du bot sur le site, `discordGuildId` enregistré, `/annonce-campagne` réservée aux admins du serveur, et qu'un membre qui ne clique pas ne reçoive rien.
@@ -27,7 +41,7 @@ Les entrées les plus récentes sont en haut.
   - **le micro-test que le bot n'a pas pu envoyer passe `SENT` avec l'email** : il a été remis, et la page web refuse un micro-test `SCHEDULED`. Le lien mène sinon au micro-test en cours, ou il n'y a pas de lien ;
   - **tâche placée mais refusée par pg-boss** : le testeur repasse `ACTIVE` et la tâche d'envoi est réessayée (même schéma que `replyToQuestion`) ;
   - **Resend par `fetch`**, sans SDK, avec `Idempotency-Key` = `fallback-email/<jobId>` ; Resend n'est configuré que si `RESEND_API_KEY` est renseignée, pour que le `EMAIL_FROM` d'exemple de `.env.example` ne bloque pas le démarrage ;
-  - **la collecte de l'email est une issue à part** (#96, champ facultatif sur la page d'accord, côté site). B9 ne touche que le bot.
+  - **la collecte de l'email est une issue à part** (#96, champ facultatif sur la page d'accord, côté site, voir plus haut). B9 ne touche que le bot.
 - Alternatives écartées :
   - `UNREACHABLE` définitif : un testeur qui a rouvert ses messages privés resterait perdu, et l'email ne pourrait rien lui proposer ;
   - réactivation par une réponse web : chaque micro-test suivant échouerait sur Discord, et l'email deviendrait un canal principal (hors scope de la SPEC) ;

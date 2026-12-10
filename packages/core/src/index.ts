@@ -189,6 +189,12 @@ export {
   type ParsedTesterQuestion,
   type TesterQuestionError,
 } from "./tester-question";
+export {
+  TESTER_EMAIL_MAX,
+  parseTesterEmail,
+  type ParsedTesterEmail,
+  type TesterEmailError,
+} from "./tester-email";
 export { readWebAnswer } from "./web-answer";
 export { PLAN_LIMITS, planFromSubscriptionStatus, syncedPlan, type Plan } from "./billing";
 export {

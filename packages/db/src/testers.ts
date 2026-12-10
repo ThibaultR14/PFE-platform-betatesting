@@ -29,11 +29,14 @@ export async function registerTester(
     discordUserId,
     displayName,
     source,
+    email = null,
   }: {
     campaignId: string;
     discordUserId: string;
     displayName: string;
     source: TesterSource;
+    /** Email facultatif, déjà validé (`core.parseTesterEmail`) : seul le lien d'invitation en a un. */
+    email?: string | null;
   },
 ): Promise<RegisterTesterResult> {
   try {
@@ -48,7 +51,7 @@ export async function registerTester(
       });
       if (!canAdd(owner.plan, "testersPerCampaign", counted)) return null;
       const tester = await tx.tester.create({
-        data: { campaignId, discordUserId, displayName, source, status: "INVITED" },
+        data: { campaignId, discordUserId, displayName, source, email, status: "INVITED" },
         select: { id: true },
       });
       return tester.id;

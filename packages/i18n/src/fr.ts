@@ -1329,7 +1329,15 @@ export const fr = {
       connectedAs: "Connecté avec Discord en tant que {name}.",
       consent: {
         title: "Avant de participer",
-        data: "Nous enregistrons votre identifiant et votre pseudo Discord, puis vos réponses aux micro-tests. Ils servent uniquement à cette campagne, et le porteur du projet les voit.",
+        data: "Nous enregistrons votre identifiant et votre pseudo Discord, puis vos réponses aux micro-tests. Ils servent uniquement à cette campagne, et le porteur du projet les voit. Votre email, si vous le donnez, sert seulement à vous prévenir quand le bot ne peut plus vous écrire sur Discord.",
+        email: {
+          label: "Email (facultatif)",
+          hint: "Si le bot ne peut plus vous écrire sur Discord (messages privés fermés, serveur quitté), nous vous envoyons le lien du micro-test par email. Le porteur du projet ne voit pas votre adresse.",
+          errors: {
+            invalid: "Cette adresse email n'est pas valide. Corrigez-la, ou laissez le champ vide.",
+            tooLong: "Cette adresse email est trop longue ({max} caractères au plus).",
+          },
+        },
         privacy: "Lire la page de confidentialité",
         accept: "J'accepte et je participe",
         refuse: "Je refuse",
@@ -1363,7 +1371,7 @@ export const fr = {
     // Page de confidentialité (testeurs). À relire avant la mise en production (#33).
     privacy: {
       title: "Confidentialité",
-      updated: "Dernière mise à jour : 5 décembre 2026.",
+      updated: "Dernière mise à jour : 10 décembre 2026.",
       sections: {
         who: {
           title: "Qui traite vos données",
@@ -1371,11 +1379,11 @@ export const fr = {
         },
         data: {
           title: "Quelles données",
-          body: "Votre identifiant et votre pseudo Discord, la date de votre accord, vos réponses aux micro-tests, les questions que vous posez au porteur, et votre email seulement si vous le donnez (pour vous joindre si Discord ne fonctionne plus).",
+          body: "Votre identifiant et votre pseudo Discord, la date de votre accord, vos réponses aux micro-tests, les questions que vous posez au porteur, et votre email seulement si vous le donnez sur la page d'invitation.",
         },
         why: {
           title: "Pourquoi",
-          body: "Pour vous envoyer les micro-tests de la campagne à laquelle vous avez choisi de participer, vous relancer si besoin, et transmettre vos réponses au porteur. Rien n'est vendu ni utilisé pour de la publicité.",
+          body: "Pour vous envoyer les micro-tests de la campagne à laquelle vous avez choisi de participer, vous relancer si besoin, et transmettre vos réponses au porteur. Votre email sert à une seule chose : vous prévenir, avec le lien du micro-test, quand le bot ne peut plus vous écrire sur Discord (messages privés fermés, serveur quitté). Rien n'est vendu ni utilisé pour de la publicité.",
         },
         consent: {
           title: "Votre accord",
@@ -1387,7 +1395,7 @@ export const fr = {
         },
         access: {
           title: "Qui les voit",
-          body: "Le porteur de la campagne voit vos réponses et votre pseudo Discord. L'équipe de la plateforme y accède seulement pour la faire fonctionner. Les données sont hébergées dans l'Union européenne quand c'est possible.",
+          body: "Le porteur de la campagne voit vos réponses et votre pseudo Discord, mais pas votre email. L'équipe de la plateforme y accède seulement pour la faire fonctionner. Les données sont hébergées dans l'Union européenne quand c'est possible.",
         },
       },
     },
