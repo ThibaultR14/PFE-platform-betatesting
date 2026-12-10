@@ -1,13 +1,13 @@
-import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
+import { DiscordAPIError, HTTPError, RateLimitError, RESTJSONErrorCodes } from "discord.js";
 import { describe, expect, it } from "vitest";
-import { DmUnavailableError } from "../messaging";
+import { DmRejectedError, DmUnavailableError } from "../messaging";
 import { toDmError, toMessageOptions } from "./dm";
 
-function apiError(code: number): DiscordAPIError {
+function apiError(code: number, status = 403): DiscordAPIError {
   return new DiscordAPIError(
     { code, message: "refusé" },
     code,
-    403,
+    status,
     "POST",
     "/channels/1/messages",
     {},
@@ -25,11 +25,36 @@ describe("toDmError", () => {
     expect((error as DmUnavailableError).discordUserId).toBe("42");
   });
 
-  it("laisse passer les autres erreurs, pour qu'elles soient réessayées", () => {
-    const other = apiError(RESTJSONErrorCodes.MissingAccess);
-    expect(toDmError("42", other)).toBe(other);
+  it.each([
+    [RESTJSONErrorCodes.MissingAccess, 403],
+    [RESTJSONErrorCodes.InvalidFormBodyOrContentType, 400],
+  ])("traduit un autre refus de Discord (%i, HTTP %i) en DmRejectedError", (code, status) => {
+    const original = apiError(code, status);
+    const error = toDmError("42", original);
+    expect(error).toBeInstanceOf(DmRejectedError);
+    expect((error as DmRejectedError).cause).toBe(original);
+  });
+
+  it("laisse passer les erreurs passagères, pour qu'elles soient réessayées", () => {
+    const rateLimit = new RateLimitError({
+      global: false,
+      hash: "h",
+      limit: 5,
+      majorParameter: "1",
+      method: "POST",
+      retryAfter: 30_000,
+      route: "/channels/:id/messages",
+      scope: "user",
+      sublimitTimeout: 0,
+      timeToReset: 30_000,
+      url: "https://discord.com/api/v10/channels/1/messages",
+    });
+    const tooMany = apiError(0, 429);
+    const server = new HTTPError(503, "Service Unavailable", "POST", "/channels/1/messages", {});
     const network = new Error("ECONNRESET");
-    expect(toDmError("42", network)).toBe(network);
+    for (const error of [rateLimit, tooMany, server, network]) {
+      expect(toDmError("42", error)).toBe(error);
+    }
   });
 });
 

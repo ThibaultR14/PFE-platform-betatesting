@@ -14,6 +14,17 @@ import { registerCommands } from "./register";
 export const INTENTS = [GatewayIntentBits.Guilds] as const;
 
 /**
+ * Attente maximale d'une limite de débit Discord (429) dans discord.js. Au-delà, la requête lève
+ * `RateLimitError` au lieu de bloquer le worker : la tâche sera réessayée plus tard par pg-boss.
+ */
+export const RATE_LIMIT_WAIT_MAX_MS = 10_000;
+
+/** Lever `RateLimitError` plutôt qu'attendre (filtre `rest.rejectOnRateLimit` de discord.js). */
+export function rejectLongRateLimit({ retryAfter }: { retryAfter: number }): boolean {
+  return retryAfter > RATE_LIMIT_WAIT_MAX_MS;
+}
+
+/**
  * Enregistre les commandes, puis connecte le bot à Discord.
  * Lève une erreur si Discord refuse le token ou l'Application ID.
  */
@@ -27,7 +38,10 @@ export async function startDiscord(
   const rest = new REST().setToken(config.token);
   await registerCommands(rest, config.applicationId, commands);
 
-  const client = new Client({ intents: [...INTENTS] });
+  const client = new Client({
+    intents: [...INTENTS],
+    rest: { rejectOnRateLimit: rejectLongRateLimit },
+  });
   // Les composants ont besoin du client (pour écrire en privé) : créés une fois le client prêt.
   const components = createComponents(client);
   const buttons = componentMap(components.buttons);

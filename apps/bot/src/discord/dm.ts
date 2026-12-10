@@ -1,5 +1,5 @@
 import { DiscordAPIError, RESTJSONErrorCodes, type Client } from "discord.js";
-import { DmUnavailableError, type DmMessage, type DmSender } from "../messaging";
+import { DmRejectedError, DmUnavailableError, type DmMessage, type DmSender } from "../messaging";
 
 /** Codes Discord qui veulent dire « impossible d'écrire à cet utilisateur », définitivement. */
 const UNAVAILABLE_CODES: ReadonlySet<number | string> = new Set([
@@ -8,10 +8,19 @@ const UNAVAILABLE_CODES: ReadonlySet<number | string> = new Set([
   RESTJSONErrorCodes.UnknownUser,
 ]);
 
-/** Traduit une erreur discord.js : `DmUnavailableError` si l'envoi est impossible, sinon l'erreur d'origine. */
+/**
+ * Trie une erreur discord.js :
+ * - `DmUnavailableError` : impossible d'écrire à cet utilisateur (messages privés fermés…) ;
+ * - `DmRejectedError` : Discord refuse la requête (autre 4xx), un nouvel essai n'y changerait rien ;
+ * - sinon l'erreur d'origine, passagère : 429 (`RateLimitError`), 5xx (`HTTPError`), délai dépassé,
+ *   réseau. La tâche sera réessayée.
+ */
 export function toDmError(discordUserId: string, error: unknown): unknown {
-  if (error instanceof DiscordAPIError && UNAVAILABLE_CODES.has(error.code)) {
-    return new DmUnavailableError(discordUserId, `${error.code} ${error.message}`);
+  if (!(error instanceof DiscordAPIError)) return error;
+  const reason = `${error.code} ${error.message}`;
+  if (UNAVAILABLE_CODES.has(error.code)) return new DmUnavailableError(discordUserId, reason);
+  if (error.status >= 400 && error.status < 500 && error.status !== 429) {
+    return new DmRejectedError(discordUserId, reason, { cause: error });
   }
   return error;
 }

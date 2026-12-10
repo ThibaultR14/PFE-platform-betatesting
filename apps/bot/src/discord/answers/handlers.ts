@@ -7,7 +7,8 @@ import {
   TextInputStyle,
   type APIModalInteractionResponseCallbackData,
 } from "discord.js";
-import type { DmSender } from "../../messaging";
+import type { DmMessage } from "../../messaging";
+import type { DmRecipient } from "../../outbound";
 import { testerPanel } from "../../tester/message";
 import type { AfterAnswer, AnswerRequest, RecordAnswerResult } from "../../microtest/answer";
 import {
@@ -35,12 +36,14 @@ import {
 export type RecordAnswer = (request: AnswerRequest) => Promise<RecordAnswerResult>;
 /** Lien signé « Répondre sur le web » pour cet assignment, `null` s'il n'est pas configuré. */
 export type WebLink = (testerId: string, assignmentId: string) => Promise<string | null>;
+/** Envoie un message privé au testeur et le journalise (`deliverDm`, type `MICROTEST`). */
+export type SendDm = (to: DmRecipient, message: DmMessage) => Promise<unknown>;
 
 export interface AnswerDeps {
   record: RecordAnswer;
   webLink: WebLink;
   /** Envoie la question suivante et le message de fin, en message privé normal. */
-  dm: DmSender;
+  send: SendDm;
   now?: () => Date;
 }
 
@@ -181,6 +184,7 @@ async function respond(
  * de la campagne, le bon moment pour faire une pause). Il passe par le
  * `DmSender`, comme l'intro du micro-test : envoyé en suite de l'interaction (`followUp`), Discord
  * l'afficherait comme une réponse, avec un aperçu de la question précédente au-dessus.
+ * Il est journalisé (`OutboundMessage`), sans limite de débit : il répond à un clic du testeur.
  * S'il échoue, la réponse reste enregistrée : les relances (#26) reposeront la question en cours.
  */
 async function sendNext(
@@ -190,10 +194,10 @@ async function sendNext(
   testerId: string,
   then: AfterAnswer,
 ): Promise<void> {
-  const to = interaction.user.id;
+  const to = { testerId, discordUserId: interaction.user.id };
   if (then.kind === "completed") {
     const now = deps.now?.() ?? new Date();
-    await deps.dm.send(to, {
+    await deps.send(to, {
       content: completionContent(then.nextAt, now, then.testerStatus === "PAUSED"),
       components: testerPanel(testerId, then.testerStatus),
     });
@@ -201,5 +205,5 @@ async function sendNext(
   }
   const { question, number, count } = then.step;
   const webLink = await deps.webLink(testerId, assignmentId);
-  await deps.dm.send(to, buildQuestionMessage({ assignmentId, question, number, count, webLink }));
+  await deps.send(to, buildQuestionMessage({ assignmentId, question, number, count, webLink }));
 }

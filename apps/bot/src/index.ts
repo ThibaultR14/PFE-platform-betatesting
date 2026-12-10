@@ -6,6 +6,7 @@ import { createComponents } from "./discord/buttons";
 import { startDiscord } from "./discord/client";
 import { createCommands } from "./discord/commands";
 import { discordDmSender } from "./discord/dm";
+import { throttleDms } from "./discord/throttle";
 import { createTesterDeps } from "./discord/tester";
 import { createJobHandlers } from "./jobs";
 import { createShutdown, type ShutdownStep } from "./shutdown";
@@ -34,7 +35,9 @@ boss.on("error", (error) => console.error("[pg-boss]", error));
 await startBoss(boss);
 const handlers = createJobHandlers({
   prisma,
-  dm: discord ? discordDmSender(discord) : null,
+  // Une seule file espacée pour tous les messages privés des tâches (accueil, micro-tests, relances,
+  // réponses). Les messages qui suivent un clic du testeur partent sans attendre (`createComponents`).
+  dm: discord ? throttleDms(discordDmSender(discord)) : null,
   jobs: boss,
   webUrl: config.webUrl,
   testerLinkSecret: config.testerLinkSecret,

@@ -342,7 +342,8 @@ describe("send-microtest", () => {
 
       const after = await prisma.assignment.findUniqueOrThrow({ where: { id: assignment.id } });
       expect(after).toMatchObject({ status: "SENT", sentAt: now, currentQuestionIdx: 0 });
-      expect(await microTestLog(tester.id)).toMatchObject([{ status: "SENT" }]);
+      // Un message, une ligne (#31) : l'intro et la première question.
+      expect(await microTestLog(tester.id)).toMatchObject([{ status: "SENT" }, { status: "SENT" }]);
     });
 
     it("rejouée, n'envoie pas les documents deux fois", async () => {
@@ -352,7 +353,7 @@ describe("send-microtest", () => {
 
       expect(await sendMicroTest(deps(dm), assignment.id, now)).toBe("alreadySent");
       expect(send).toHaveBeenCalledTimes(2);
-      expect(await microTestLog(tester.id)).toHaveLength(1);
+      expect(await microTestLog(tester.id)).toHaveLength(2);
     });
 
     it("la première question échoue : assignment SENT, échec journalisé, documents pas renvoyés", async () => {

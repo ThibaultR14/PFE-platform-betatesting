@@ -2,6 +2,7 @@ import type { PrismaClient } from "@microbeta/db";
 import type { DmSender } from "../../messaging";
 import { recordAnswer } from "../../microtest/answer";
 import { testerWebLink, type WebLinkConfig } from "../../microtest/web-link";
+import { deliverDm } from "../../outbound";
 import { acceptConsent } from "../../welcome/consent";
 import {
   answerButton,
@@ -55,7 +56,7 @@ export function createComponents({
   const answers: AnswerDeps = {
     record: (request) => recordAnswer(prisma, request),
     webLink: (testerId, assignmentId) => testerWebLink(webLink, testerId, assignmentId),
-    dm,
+    send: (to, message) => deliverDm({ prisma, dm }, to, "MICROTEST", message),
   };
   return {
     buttons: [

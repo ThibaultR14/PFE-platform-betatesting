@@ -39,6 +39,21 @@ export class DmUnavailableError extends Error {
   }
 }
 
+/**
+ * Discord refuse la requête elle-même (réponse 4xx autre que 429 : message trop long, accès
+ * refusé…). Réessayer donnerait le même refus : la tâche part en échec définitif.
+ */
+export class DmRejectedError extends Error {
+  constructor(
+    readonly discordUserId: string,
+    readonly reason: string,
+    options?: ErrorOptions,
+  ) {
+    super(`Discord refuse le message privé à ${discordUserId} : ${reason}`, options);
+    this.name = "DmRejectedError";
+  }
+}
+
 /** Texte d'une erreur d'envoi, pour le journal `OutboundMessage.error`. */
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
