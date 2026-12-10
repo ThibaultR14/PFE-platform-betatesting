@@ -198,7 +198,7 @@ async function sendNext(
   if (then.kind === "completed") {
     const now = deps.now?.() ?? new Date();
     await deps.send(to, {
-      content: completionContent(then.nextAt, now, then.testerStatus === "PAUSED"),
+      content: completionContent(then.progress, then.nextAt, now, then.testerStatus === "PAUSED"),
       components: testerPanel(testerId, then.testerStatus),
     });
     return;

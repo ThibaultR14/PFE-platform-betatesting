@@ -69,3 +69,24 @@ export function testerJourney<M extends Ordered>(
 
   return { total: active.length, completed, remaining, current, nextAt };
 }
+
+/** Rang d'un micro-test (à partir de 1) parmi les micro-tests actifs, et leur nombre. */
+export interface JourneyStep {
+  number: number;
+  total: number;
+}
+
+/**
+ * Rang d'un micro-test parmi les micro-tests actifs de la campagne, dans l'ordre d'envoi, et leur
+ * nombre (le `total` de `testerJourney`) : « micro-test 2 sur 4 » dans les messages du bot (#100).
+ * `null` si le micro-test est archivé (envoyé puis archivé, il peut encore être fini) ou absent :
+ * il n'a pas de rang.
+ */
+export function microTestStep<M extends Ordered>(
+  microTests: readonly M[],
+  microTestId: string,
+): JourneyStep | null {
+  const active = activeInOrder(microTests);
+  const index = active.findIndex((mt) => mt.id === microTestId);
+  return index === -1 ? null : { number: index + 1, total: active.length };
+}

@@ -2,6 +2,15 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-10 - Messages du bot : la campagne et le rang du micro-test, comptés sur les micro-tests actifs
+
+- Contexte : #100. Le message d'un micro-test ne donnait que son titre : un testeur qui le reçoit deux jours après le précédent, ou qui participe à plusieurs campagnes, ne savait plus d'où il venait ni où il en était.
+- Décision :
+  - **intro d'un micro-test** : le nom de la campagne et « micro-test n sur N » sous le titre ; **relances** : « (n sur N) » après le titre ; **message de fin** : « 📊 campagne : k micro-tests terminés sur N » avant l'annonce du suivant ;
+  - **le rang est compté sur les micro-tests actifs**, dans l'ordre d'envoi (`core.microTestStep`), et la progression vient de `core.testerJourney` : les messages disent la même chose que 📊 « Où j'en suis ? ». Un micro-test ajouté en cours de campagne augmente N pour tous ;
+  - **un micro-test archivé après son envoi n'a pas de rang** : le message garde le nom de la campagne, sans « n sur N ».
+- Alternatives écartées : compter les micro-tests reçus par le testeur (le rang changerait de sens si le porteur réordonne le corpus, et ne dirait pas combien il en reste) ; un rang figé à l'envoi dans l'assignment (changement de schéma pour un affichage).
+
 ## 2026-12-10 - Email du testeur : facultatif, demandé sur la page d'accord, invisible du porteur
 
 - Contexte : #96. L'email de secours (#30) ne partait jamais en vrai : `Tester.email` n'était rempli par aucune page. La SPEC prévoit un « email facultatif par testeur, utilisé seulement en secours ».

@@ -136,7 +136,15 @@ describe("recordAnswer", () => {
       now,
     );
     const nextAt = new Date(now.getTime() + 48 * HOUR_MS);
-    expect(last).toMatchObject({ status: "recorded", then: { kind: "completed", nextAt } });
+    expect(last).toMatchObject({
+      status: "recorded",
+      then: {
+        kind: "completed",
+        nextAt,
+        // Comme « Où j'en suis ? » (#100) : le n°1 terminé, sur deux micro-tests actifs.
+        progress: { campaignName: "Appli de covoiturage", completed: 1, total: 2 },
+      },
+    });
 
     expect(await answersOf(assignment.id)).toMatchObject([
       {
@@ -158,7 +166,10 @@ describe("recordAnswer", () => {
     await recordAnswer(prisma, request(rating, { kind: "rating", rating: 5 }), now);
     const last = await recordAnswer(prisma, request(text, { kind: "skip" }), now);
 
-    expect(last).toMatchObject({ status: "recorded", then: { kind: "completed", nextAt: null } });
+    expect(last).toMatchObject({
+      status: "recorded",
+      then: { kind: "completed", nextAt: null, progress: { completed: 1, total: 1 } },
+    });
     expect(await assignmentsOf(tester.id)).toMatchObject([{ status: "COMPLETED" }]);
   });
 

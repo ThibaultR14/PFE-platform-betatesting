@@ -1,6 +1,7 @@
 import {
   OPEN_ASSIGNMENT_STATUSES,
   hoursBetween,
+  microTestStep,
   nextQuestion,
   nextReminder,
   nextReminderStep,
@@ -68,11 +69,14 @@ export async function sendReminder(
       tester: { select: { id: true, status: true, discordUserId: true } },
       microTest: {
         select: {
+          id: true,
           title: true,
           campaignId: true,
           campaign: {
             select: {
               name: true,
+              // Pour le rang du micro-test dans le rappel (#100).
+              microTests: { select: { id: true, position: true, archivedAt: true } },
               status: true,
               deadline: true,
               cadenceHours: true,
@@ -122,6 +126,7 @@ export async function sendReminder(
     assignmentId,
     title: microTest.title,
     campaignName: campaign.name,
+    step: microTestStep(campaign.microTests, microTest.id),
     question: step.question,
     number: step.number,
     count: step.count,

@@ -1,4 +1,4 @@
-import { hoursBetween, questionOptions, type AnswerValue } from "@microbeta/core";
+import { hoursBetween, questionOptions, type AnswerValue, type JourneyStep } from "@microbeta/core";
 import type { QuestionType } from "@microbeta/db";
 import { t } from "@microbeta/i18n";
 import {
@@ -68,6 +68,9 @@ export interface QuestionMessageData {
 export interface MicroTestMessageData {
   assignmentId: string;
   title: string;
+  campaignName: string;
+  /** Rang du micro-test dans la campagne (`core.microTestStep`), `null` s'il est archivé. */
+  step: JourneyStep | null;
   instructions: string | null;
   estimatedMinutes: number;
   /** Nombre de questions actives du micro-test. */
@@ -184,12 +187,19 @@ export function documentsContent({ files, buttons, unavailable }: MicroTestDocum
   return lines.join("\n");
 }
 
-/** Titre et durée, puis les consignes en citation. */
+/** Titre, campagne et rang, durée, puis les consignes en citation. */
 function introParagraphs(
-  data: Pick<MicroTestMessageData, "title" | "instructions" | "estimatedMinutes" | "questionCount">,
+  data: Pick<
+    MicroTestMessageData,
+    "title" | "campaignName" | "step" | "instructions" | "estimatedMinutes" | "questionCount"
+  >,
 ): (string | null)[] {
+  const campaignName = cut(data.campaignName.trim(), TITLE_MAX);
   const header = [
     t("bot.microtest.title", { title: cut(data.title.trim(), TITLE_MAX) }),
+    data.step
+      ? t("bot.microtest.campaignStep", { campaignName, ...data.step })
+      : t("bot.microtest.campaignOnly", { campaignName }),
     data.questionCount === 1
       ? t("bot.microtest.durationOne", { minutes: data.estimatedMinutes })
       : t("bot.microtest.durationMany", {
@@ -297,18 +307,44 @@ export function answerText(value: AnswerValue): string {
   return t("bot.answer.recorded", { value: cut(shown.replace(/\s+/g, " "), ANSWER_SHOWN_MAX) });
 }
 
+/** Progression du testeur dans la campagne, à la fin d'un micro-test (`core.testerJourney`). */
+export interface CompletionProgress {
+  campaignName: string;
+  completed: number;
+  total: number;
+}
+
 /**
- * Message de fin de micro-test : merci, puis quand arrive le suivant.
+ * Message de fin de micro-test : merci, la progression dans la campagne, puis quand arrive le
+ * suivant.
  * `nextAt` vaut `null` s'il n'y en a pas (dernier micro-test, ou suivant après la date limite).
  * Testeur en pause (`paused`) : le suivant attend qu'il reprenne.
  */
-export function completionContent(nextAt: Date | null, now: Date, paused = false): string {
-  if (!nextAt) return `${t("bot.answer.completed")}\n${t("bot.answer.last")}`;
-  if (paused) return `${t("bot.answer.completed")}\n${t("bot.answer.paused")}`;
-  const hours = hoursBetween(now, nextAt);
-  const next =
-    hours < 1 ? t("bot.answer.nextSoon") : t("bot.answer.nextIn", { delay: formatDelay(hours) });
-  return `${t("bot.answer.completed")}\n${next}`;
+export function completionContent(
+  progress: CompletionProgress,
+  nextAt: Date | null,
+  now: Date,
+  paused = false,
+): string {
+  const { completed, total } = progress;
+  const campaignName = cut(progress.campaignName.trim(), TITLE_MAX);
+  const lines = [
+    t("bot.answer.completed"),
+    t(completed < 2 ? "bot.answer.progressOne" : "bot.answer.progressMany", {
+      campaignName,
+      completed,
+      total,
+    }),
+  ];
+  if (!nextAt) lines.push(t("bot.answer.last"));
+  else if (paused) lines.push(t("bot.answer.paused"));
+  else {
+    const hours = hoursBetween(now, nextAt);
+    lines.push(
+      hours < 1 ? t("bot.answer.nextSoon") : t("bot.answer.nextIn", { delay: formatDelay(hours) }),
+    );
+  }
+  return lines.join("\n");
 }
 
 /** Délai arrondi, en heures sous un jour, en jours au-delà. */

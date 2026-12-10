@@ -189,7 +189,10 @@ describe("tâche reminder", () => {
     expect(send.mock.calls[0]?.[0]).toBe(tester.discordUserId);
     const message = sentMessage(send);
     expect(message.content).toContain(
-      t("bot.reminder.first", { title: "Publier un trajet", campaignName: "Appli de covoiturage" }),
+      t("bot.reminder.first", {
+        label: "« Publier un trajet » (1 sur 2)",
+        campaignName: "Appli de covoiturage",
+      }),
     );
     expect(message.content).toContain(t("bot.microtest.questionHeader", { number: 1, count: 2 }));
     expect(message.content).toContain("Est-ce facile ?");
@@ -241,7 +244,7 @@ describe("tâche reminder", () => {
 
     expect(sentMessage(send).content).toContain(
       t("bot.reminder.second", {
-        title: "Publier un trajet",
+        label: "« Publier un trajet » (1 sur 2)",
         campaignName: "Appli de covoiturage",
         delay: t("bot.answer.delay.days", { count: 2 }),
       }),

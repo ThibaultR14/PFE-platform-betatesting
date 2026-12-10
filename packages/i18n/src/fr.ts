@@ -76,6 +76,9 @@ export const fr = {
     // Message privé d'un micro-test : intro et première question (tâche send-microtest).
     microtest: {
       title: "📝 **Nouveau micro-test : {title}**",
+      // Sous le titre : la campagne et le rang du micro-test (#100). Sans rang : micro-test archivé.
+      campaignStep: "**{campaignName}** · micro-test {number} sur {total}",
+      campaignOnly: "**{campaignName}**",
       durationOne: "Environ {minutes} minutes · 1 question",
       durationMany: "Environ {minutes} minutes · {count} questions",
       // Le bot ne lit pas les messages écrits en privé (intent Guilds seul) : on le dit.
@@ -124,6 +127,9 @@ export const fr = {
       skipped: "⏭️ Question passée.",
       stale: "⚠️ Cette question a changé entre-temps : cette version n'est plus valable.",
       completed: "🎉 Micro-test terminé, merci !",
+      // Progression dans la campagne, après le merci (#100) : les chiffres de « Où j'en suis ? ».
+      progressOne: "📊 **{campaignName}** : {completed} micro-test terminé sur {total}.",
+      progressMany: "📊 **{campaignName}** : {completed} micro-tests terminés sur {total}.",
       nextIn: "Le prochain arrive dans environ {delay}.",
       nextSoon: "Le prochain arrive dans quelques instants.",
       last: "C'était le dernier micro-test de cette campagne. Merci beaucoup pour ton aide !",
@@ -243,10 +249,13 @@ export const fr = {
     },
     // Relances d'un micro-test resté sans réponse (#26), suivies de la question en cours.
     reminder: {
+      // {label} : le titre du micro-test, avec son rang s'il en a un (#100).
+      label: "« {title} »",
+      labelStep: "« {title} » ({number} sur {total})",
       first:
-        "⏰ Petit rappel : le micro-test « {title} » de **{campaignName}** attend encore tes réponses. On reprend où tu en étais :",
+        "⏰ Petit rappel : le micro-test {label} de **{campaignName}** attend encore tes réponses. On reprend où tu en étais :",
       second:
-        "⏰ Dernier rappel : le micro-test « {title} » de **{campaignName}** attend toujours tes réponses. Sans nouvelle de toi d'ici {delay}, j'arrêterai les envois (tu pourras reprendre quand tu veux, bouton « Reprendre » ou `/reprendre`).",
+        "⏰ Dernier rappel : le micro-test {label} de **{campaignName}** attend toujours tes réponses. Sans nouvelle de toi d'ici {delay}, j'arrêterai les envois (tu pourras reprendre quand tu veux, bouton « Reprendre » ou `/reprendre`).",
     },
     // Email de secours (#30), quand Discord refuse les messages privés. Texte brut, lignes
     // assemblées par le bot (paragraphes séparés par une ligne vide).

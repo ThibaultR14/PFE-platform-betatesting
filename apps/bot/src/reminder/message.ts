@@ -1,4 +1,4 @@
-import type { ReminderNumber } from "@microbeta/core";
+import type { JourneyStep, ReminderNumber } from "@microbeta/core";
 import { t } from "@microbeta/i18n";
 import type { DmMessage } from "../messaging";
 import {
@@ -17,6 +17,8 @@ export interface ReminderMessageData {
   assignmentId: string;
   title: string;
   campaignName: string;
+  /** Rang du micro-test dans la campagne (`core.microTestStep`), `null` s'il est archivé. */
+  step: JourneyStep | null;
   /** La question en cours (la première sans réponse), son numéro et le nombre de questions. */
   question: QuestionView;
   number: number;
@@ -32,8 +34,11 @@ export interface ReminderMessageData {
  * question en cours avec ses boutons de réponse et le lien web, comme une question suivante.
  */
 export function buildReminderMessage(data: ReminderMessageData): DmMessage {
+  const title = cut(data.title.trim(), NAME_MAX);
   const names = {
-    title: cut(data.title.trim(), NAME_MAX),
+    label: data.step
+      ? t("bot.reminder.labelStep", { title, ...data.step })
+      : t("bot.reminder.label", { title }),
     campaignName: cut(data.campaignName.trim(), NAME_MAX),
   };
   const header =

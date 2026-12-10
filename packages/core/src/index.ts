@@ -222,7 +222,13 @@ export {
   type TesterActionOutcome,
   type TesterTransition,
 } from "./tester-status";
-export { testerJourney, type JourneyAssignment, type TesterJourney } from "./journey";
+export {
+  microTestStep,
+  testerJourney,
+  type JourneyAssignment,
+  type JourneyStep,
+  type TesterJourney,
+} from "./journey";
 export {
   campaignOver,
   fallbackEmailAssignment,

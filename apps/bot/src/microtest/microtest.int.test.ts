@@ -181,6 +181,8 @@ describe("send-microtest", () => {
     expect(message?.content).toContain("Est-ce facile ?");
     expect(message?.content).not.toContain("Ancienne question");
     expect(message?.content).toContain("1/2");
+    // La campagne et le rang du micro-test (#100) : le seul micro-test actif de la campagne.
+    expect(message?.content).toContain("**Appli de covoiturage** · micro-test 1 sur 1");
 
     const after = await prisma.assignment.findUniqueOrThrow({ where: { id: assignment.id } });
     expect(after).toMatchObject({ status: "SENT", sentAt: now, currentQuestionIdx: 0 });
