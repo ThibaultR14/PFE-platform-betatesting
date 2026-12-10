@@ -4,18 +4,23 @@ import {
   ComponentType,
   InteractionContextType,
   MessageFlags,
+  PermissionFlagsBits,
 } from "discord.js";
 import { describe, expect, it } from "vitest";
+import { buildAnnouncement } from "../../announce/message";
 import { panelHeader, statusChangeContent, testerPanel } from "../../tester/message";
-import { fakeInteraction } from "../fake-interaction";
+import { fakeAnnounceDeps, fakeAnnouncement } from "../announce/fake-deps";
+import { fakeInteraction, type FakeGuild } from "../fake-interaction";
 import { fakeCampaign, fakeTesterDeps } from "../tester/fake-deps";
 import { askModal } from "../../question/message";
 import { aide } from "./aide";
+import { annonce } from "./annonce";
 import { commandMap, createCommands } from "./index";
 import { question } from "./question";
 import { testerCommand } from "./tester";
 
-const commands = createCommands(fakeTesterDeps().deps);
+const commands = createCommands(fakeTesterDeps().deps, fakeAnnounceDeps().deps);
+const testerCommands = commands.filter((c) => c.data.name !== "annonce-campagne");
 const help = t("bot.help.body", { appName: t("app.name") });
 const twoCampaigns = [
   fakeCampaign(),
@@ -33,25 +38,26 @@ describe("commandes", () => {
     }
   });
 
-  it("existent toutes : /aide, /question, /pause, /reprendre, /stop", () => {
+  it("existent toutes : /aide, /question, /pause, /reprendre, /stop, /annonce-campagne", () => {
     expect(commands.map((c) => c.data.name)).toEqual([
       "aide",
       "question",
       "pause",
       "reprendre",
       "stop",
+      "annonce-campagne",
     ]);
   });
 
   it("respectent les limites de Discord (nom de 32 caractères, description de 100)", () => {
     for (const command of commands) {
-      expect(command.data.name).toMatch(/^[a-z]{1,32}$/);
+      expect(command.data.name).toMatch(/^[a-z-]{1,32}$/);
       expect(command.data.description.length).toBeLessThanOrEqual(100);
     }
   });
 
-  it("sont utilisables sur un serveur et en message privé avec le bot", () => {
-    for (const command of commands) {
+  it("celles des testeurs sont utilisables sur un serveur et en message privé avec le bot", () => {
+    for (const command of testerCommands) {
       expect(command.data.contexts).toEqual([
         InteractionContextType.Guild,
         InteractionContextType.BotDM,
@@ -206,9 +212,132 @@ describe("/question", () => {
     expect(showModal).not.toHaveBeenCalled();
     const options = reply.mock.calls[0]?.[0];
     expect(options?.content).toBe(t("bot.tester.pick.question"));
-    expect(options?.flags).toBe(MessageFlags.Ephemeral);
+    expect(options).toMatchObject({ flags: MessageFlags.Ephemeral });
     expect(options?.components?.[0]?.components[0]).toMatchObject({
       custom_id: "campaign:question",
+    });
+  });
+});
+
+describe("/annonce-campagne", () => {
+  const admin: FakeGuild = {
+    guildId: "400000000000000001",
+    channelId: "500000000000000001",
+    permissions: [PermissionFlagsBits.ManageGuild],
+  };
+  const announceIn = (guild: FakeGuild, userId = "42") =>
+    fakeInteraction("annonce-campagne", { userId, guild });
+
+  it("n'existe que sur un serveur, réservée par défaut à ceux qui peuvent le gérer", () => {
+    const { data } = annonce(fakeAnnounceDeps().deps);
+    expect(data.contexts).toEqual([InteractionContextType.Guild]);
+    expect(data.integration_types).toEqual([ApplicationIntegrationType.GuildInstall]);
+    expect(data.default_member_permissions).toBe(PermissionFlagsBits.ManageGuild.toString());
+  });
+
+  it.each<[string, FakeGuild, string]>([
+    ["en message privé", {}, t("bot.announce.notInGuild")],
+    [
+      "par un membre qui ne peut pas gérer le serveur",
+      { ...admin, permissions: [PermissionFlagsBits.SendMessages] },
+      t("bot.announce.notAdmin"),
+    ],
+    ["sans aucun droit connu", { ...admin, permissions: null }, t("bot.announce.notAdmin")],
+    [
+      "quand le bot n'est pas membre du serveur",
+      { ...admin, botInGuild: false },
+      t("bot.announce.botNotInGuild"),
+    ],
+  ])("refusée %s, sans rien lire ni publier", async (_case, guild, content) => {
+    const { deps, campaigns, announce } = fakeAnnounceDeps({
+      campaigns: [{ id: "campaign-1", name: "Covoit" }],
+    });
+    const { interaction, reply } = announceIn(guild);
+    await annonce(deps).execute(interaction);
+    expect(reply).toHaveBeenCalledExactlyOnceWith({ content, flags: MessageFlags.Ephemeral });
+    expect(campaigns).not.toHaveBeenCalled();
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it("acceptée pour un administrateur (le droit Administrateur inclut les autres)", async () => {
+    const { deps, announce } = fakeAnnounceDeps({
+      campaigns: [{ id: "campaign-1", name: "Covoit" }],
+    });
+    // Le vrai `PermissionsBitField.has` répond vrai à tout pour un administrateur.
+    const { interaction } = fakeInteraction("annonce-campagne", { guild: admin });
+    const everything = { has: () => true };
+    await annonce(deps).execute({ ...interaction, memberPermissions: everything });
+    expect(announce).toHaveBeenCalledOnce();
+  });
+
+  it("sans campagne lancée à son nom : le dit, sans rien publier", async () => {
+    const { deps, campaigns, announce } = fakeAnnounceDeps();
+    const { interaction, reply } = announceIn(admin, "42");
+    await annonce(deps).execute(interaction);
+    expect(campaigns).toHaveBeenCalledExactlyOnceWith("42");
+    expect(announce).not.toHaveBeenCalled();
+    expect(reply).toHaveBeenCalledExactlyOnceWith({
+      content: t("bot.announce.noCampaign"),
+      flags: MessageFlags.Ephemeral,
+    });
+  });
+
+  it("une campagne : enregistre le serveur et le salon, puis publie l'annonce sans mention", async () => {
+    const announcement = fakeAnnouncement();
+    const { deps, announce } = fakeAnnounceDeps({
+      campaigns: [{ id: "campaign-1", name: "Covoit" }],
+      announcement,
+    });
+    const { interaction, reply } = announceIn(admin, "42");
+    await annonce(deps).execute(interaction);
+    expect(announce).toHaveBeenCalledExactlyOnceWith({
+      campaignId: "campaign-1",
+      discordUserId: "42",
+      guildId: "400000000000000001",
+      channelId: "500000000000000001",
+    });
+    const published = buildAnnouncement(announcement, "https://microbeta.example");
+    expect(reply).toHaveBeenCalledExactlyOnceWith({
+      ...published,
+      allowedMentions: { parse: [] },
+    });
+  });
+
+  it("campagne plus disponible au moment d'enregistrer : le dit, sans rien publier", async () => {
+    const { deps } = fakeAnnounceDeps({
+      campaigns: [{ id: "campaign-1", name: "Covoit" }],
+      announcement: null,
+    });
+    const { interaction, reply } = announceIn(admin);
+    await annonce(deps).execute(interaction);
+    expect(reply).toHaveBeenCalledExactlyOnceWith({
+      content: t("bot.announce.unavailable"),
+      flags: MessageFlags.Ephemeral,
+    });
+  });
+
+  it("plusieurs campagnes : un menu éphémère demande laquelle, sans rien enregistrer", async () => {
+    const { deps, announce } = fakeAnnounceDeps({
+      campaigns: [
+        { id: "campaign-1", name: "Covoit" },
+        { id: "campaign-2", name: "Jeu mobile" },
+      ],
+    });
+    const { interaction, reply } = announceIn(admin);
+    await annonce(deps).execute(interaction);
+    expect(announce).not.toHaveBeenCalled();
+    const options = reply.mock.calls[0]?.[0];
+    expect(options).toMatchObject({
+      content: t("bot.announce.pick"),
+      flags: MessageFlags.Ephemeral,
+    });
+    expect(options?.components?.[0]?.components[0]).toMatchObject({
+      type: ComponentType.StringSelect,
+      custom_id: "announce",
+      options: [
+        { label: "Covoit", value: "campaign-1" },
+        { label: "Jeu mobile", value: "campaign-2" },
+      ],
     });
   });
 });

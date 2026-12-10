@@ -191,6 +191,16 @@ Il faut, en plus de la connexion porteur : le redirect `http://localhost:3000/jo
 - Le compte rejoint ton serveur de test, et le bot lui écrit en privé. Dans `pnpm db:studio`, un `Tester` en `INVITED`, sans `consentAt` (il passe `ACTIVE` au clic sur « J'accepte de participer » dans Discord).
 - Sans Discord, `DISCORD_API="fake"` simule la connexion et l'ajout au serveur (comme les tests E2E).
 
+### Tester le serveur du porteur (`/annonce-campagne`)
+
+Il faut le bot lancé (`pnpm dev`) et une campagne lancée dont le porteur a **ton** compte Discord : connecte-toi au site avec Discord, ou mets ton id dans `DEMO_OWNER_DISCORD_ID` avant `pnpm db:seed` (la campagne de démo de « Léa » ne marche pas : son id Discord est inventé).
+
+- Onglet **Réglages** de la campagne → « Ajouter Pipette à mon serveur ». N'importe quel serveur où tu peux gérer le serveur convient, ton serveur de test compris (le bot y est déjà).
+- Dans un salon de ce serveur : `/annonce-campagne`. Le bot publie l'annonce avec le bouton « Participer ». Plusieurs campagnes lancées : un menu demande laquelle. Rechargé, l'onglet Réglages affiche « Annonce publiée » et le lien vers le salon (`discordGuildId`, `announceChannelId` dans `pnpm db:studio`).
+- Clic sur « Participer » (un autre compte, ou le tien) : réponse visible de toi seul, puis le message privé d'accueil. Dans `pnpm db:studio`, un `Tester` `GUILD` en `INVITED`. Un second clic ne crée rien de plus.
+- Avec un compte qui ne peut pas gérer le serveur, la commande n'apparaît pas. Si un admin l'ouvre à tous (Paramètres du serveur → Intégrations), le bot refuse quand même.
+- La commande n'apparaît pas du tout : relance le bot, qui enregistre la liste des commandes au démarrage.
+
 ### Tester le paiement Stripe (mode test)
 
 Sans compte Stripe, `STRIPE_API="fake"` simule Checkout et le portail (comme les tests E2E). Pour le vrai parcours, en **mode test** :

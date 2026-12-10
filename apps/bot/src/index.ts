@@ -8,6 +8,7 @@ import {
 } from "@microbeta/jobs";
 import type { Client } from "discord.js";
 import { loadConfig, type DiscordConfig } from "./config";
+import { createAnnounceDeps } from "./discord/announce";
 import { createComponents } from "./discord/buttons";
 import { startDiscord } from "./discord/client";
 import { createCommands } from "./discord/commands";
@@ -85,12 +86,14 @@ async function connectDiscord(
 ): Promise<Client> {
   try {
     const tester = createTesterDeps(db, config.webUrl);
-    return await startDiscord(discordConfig, createCommands(tester), (client) =>
+    const announce = createAnnounceDeps(db, jobs, config.webUrl);
+    return await startDiscord(discordConfig, createCommands(tester, announce), (client) =>
       createComponents({
         prisma: db,
         dm: discordDmSender(client),
         jobs,
         tester,
+        announce,
         webUrl: config.webUrl,
         testerLinkSecret: config.testerLinkSecret,
       }),

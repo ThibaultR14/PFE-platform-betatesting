@@ -1,5 +1,6 @@
 import { t } from "@microbeta/i18n";
 import { campaignWith } from "./support/data";
+import { E2E_DISCORD_APPLICATION_ID } from "./support/env";
 import { expect, test } from "./support/fixtures";
 
 // Discord est simulé (DISCORD_API=fake) : « Continuer avec Discord » revient directement sur le
@@ -74,6 +75,39 @@ test("le porteur trouve le lien d'invitation dans les réglages", async ({
   await page.goto(`/app/campaigns/${campaign.id}/settings`);
   await expect(page.getByLabel(t("web.settings.invite.label"), { exact: true })).toHaveValue(
     new RegExp(`/join/${campaign.inviteCode}$`),
+  );
+});
+
+test("le porteur trouve comment recruter sur son serveur Discord, puis le salon de l'annonce", async ({
+  page,
+  owner,
+  prisma,
+}) => {
+  const { campaign } = await campaignWith(prisma, owner.id, ["Inscription"]);
+  await prisma.campaign.update({ where: { id: campaign.id }, data: { status: "ACTIVE" } });
+  await page.goto(`/app/campaigns/${campaign.id}/settings`);
+
+  const section = page.getByRole("region", { name: t("web.settings.guild.title") });
+  const add = section.getByRole("link", {
+    name: t("web.settings.guild.add", { appName: t("app.name") }),
+  });
+  const href = new URL((await add.getAttribute("href")) ?? "");
+  expect(href.origin + href.pathname).toBe("https://discord.com/oauth2/authorize");
+  expect(href.searchParams.get("client_id")).toBe(E2E_DISCORD_APPLICATION_ID);
+  expect(href.searchParams.get("scope")).toBe("bot applications.commands");
+  await expect(section.getByText("/annonce-campagne")).toBeVisible();
+  await expect(section.getByText(t("web.settings.guild.none"))).toBeVisible();
+
+  // `/annonce-campagne` enregistre le serveur et le salon (bot, #29).
+  await prisma.campaign.update({
+    where: { id: campaign.id },
+    data: { discordGuildId: "400000000000000001", announceChannelId: "500000000000000001" },
+  });
+  await page.reload();
+  await expect(section.getByText(t("web.settings.guild.published"))).toBeVisible();
+  await expect(section.getByRole("link", { name: t("web.settings.guild.open") })).toHaveAttribute(
+    "href",
+    "https://discord.com/channels/400000000000000001/500000000000000001",
   );
 });
 

@@ -5,6 +5,7 @@ import { recordAnswer } from "../../microtest/answer";
 import { testerWebLink, type WebLinkConfig } from "../../microtest/web-link";
 import { deliverDm } from "../../outbound";
 import { acceptConsent } from "../../welcome/consent";
+import { announceComponents, type AnnounceDeps } from "../announce";
 import {
   answerButton,
   pickSelect,
@@ -45,22 +46,25 @@ export interface BotComponents {
 
 /**
  * Les composants ont besoin de la BDD, du lien web, d'un `DmSender` (pour envoyer la question
- * suivante en message privé), de la file pg-boss (`fallback-email` si ce message est refusé, #30)
- * et des dépendances des boutons de base (`tester`).
+ * suivante en message privé), de la file pg-boss (`fallback-email` si ce message est refusé, #30),
+ * des dépendances des boutons de base (`tester`) et de celles de l'annonce (`announce`, #29).
  */
 export function createComponents({
   prisma,
   dm,
   jobs,
   tester,
+  announce,
   ...webLink
 }: {
   prisma: PrismaClient;
   dm: DmSender;
   jobs: JobSender;
   tester: TesterDeps;
+  announce: AnnounceDeps;
 } & WebLinkConfig): BotComponents {
   const base = testerComponents(tester);
+  const announcement = announceComponents(announce);
   const answers: AnswerDeps = {
     record: (request) => recordAnswer(prisma, request),
     webLink: (testerId, assignmentId) => testerWebLink(webLink, testerId, assignmentId),
@@ -73,8 +77,9 @@ export function createComponents({
       skipButton(answers),
       writeButton(),
       ...base.buttons,
+      ...announcement.buttons,
     ],
-    selects: [pickSelect(answers), ...base.selects],
+    selects: [pickSelect(answers), ...base.selects, ...announcement.selects],
     modals: [textModal(answers)],
     forms: base.forms,
   };

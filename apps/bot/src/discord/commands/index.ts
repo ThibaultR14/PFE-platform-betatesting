@@ -1,22 +1,33 @@
+import type { AnnounceDeps } from "../announce/handlers";
 import type { TesterDeps } from "../tester/handlers";
 import { aide } from "./aide";
+import { annonce } from "./annonce";
 import { question } from "./question";
 import { testerCommand } from "./tester";
 import type { BotCommand } from "./types";
 
-export type { BotCommand, CommandInteraction, EphemeralReply } from "./types";
+export type {
+  BotCommand,
+  CommandInteraction,
+  EphemeralReply,
+  GuildContext,
+  InteractionReply,
+  InteractionUser,
+  PublicReply,
+} from "./types";
 
 /**
  * Toutes les slash commands du bot. Une commande retirée d'ici disparaît de Discord au démarrage
  * suivant.
  */
-export function createCommands(deps: TesterDeps): readonly BotCommand[] {
+export function createCommands(deps: TesterDeps, announce: AnnounceDeps): readonly BotCommand[] {
   return [
     aide(deps),
     question(deps),
     testerCommand("pause", "pause", deps),
     testerCommand("reprendre", "resume", deps),
     testerCommand("stop", "stop", deps),
+    annonce(announce),
   ];
 }
 

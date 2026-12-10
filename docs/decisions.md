@@ -2,6 +2,22 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-10 - Serveur du porteur : le bot enregistre le serveur à l'annonce, réservée au porteur qui gère le serveur
+
+- Contexte : #29. Deuxième voie de recrutement de la SPEC : Pipette sur le serveur du porteur, une annonce avec un bouton « Participer ». Le schéma avait déjà `discordGuildId`, `announceChannelId` et `TesterSource.GUILD`. L'issue demande un bouton d'ajout du bot sur le site, `discordGuildId` enregistré, `/annonce-campagne` réservée aux admins du serveur, et qu'un membre qui ne clique pas ne reçoive rien.
+- Décision :
+  - **le serveur et le salon sont enregistrés par `/annonce-campagne`**, à partir de l'interaction, que Discord signe. Le site n'affiche qu'un lien d'ajout du bot, sans redirect ;
+  - **la commande exige le porteur de la campagne et le droit « Gérer le serveur »**. Le droit est déclaré (`default_member_permissions`, contexte `Guild` seul) et revérifié à l'exécution, parce qu'un admin peut ouvrir la commande à tous dans les réglages d'intégration. Le porteur est reconnu à son compte Discord (`User.discordId`) : le code d'invitation circule chez les testeurs, et sans ce contrôle n'importe quel admin d'un serveur où se trouve Pipette pourrait annoncer la campagne d'un autre ;
+  - **le bot doit être membre du serveur** (scope `bot`), sinon il ne partagerait aucun serveur avec ceux qui cliquent et ne pourrait pas leur écrire. Refus sinon ;
+  - **l'annonce est la réponse publique à la commande**, sans aucune mention. Une réponse d'interaction passe sans droit du bot dans le salon : le lien d'ajout demande `permissions=0` ;
+  - **seules les campagnes `ACTIVE` s'annoncent**. Une nouvelle annonce remplace le serveur et le salon enregistrés, et les anciens boutons restent valables ;
+  - **« Participer » suit les règles du lien d'invitation**, et la création du testeur (campagne verrouillée, limite de l'offre) est partagée : `registerTester` dans `@microbeta/db`, utilisé aussi par `acceptInvitation`. Un testeur `INVITED` qui reclique fait replacer `send-welcome`, pour celui dont les messages privés étaient fermés.
+- Alternatives écartées :
+  - lire `guild_id` au retour de l'OAuth du bot : un redirect de plus à déclarer, un `state` lié à la campagne, l'échange du `code` (le `guild_id` de l'URL se falsifie), et il faudrait quand même une commande pour choisir le salon ;
+  - réserver la commande aux seuls admins du serveur, sans contrôler le porteur : rien ne lierait le serveur à la bonne campagne ;
+  - publier l'annonce avec `channel.send` : il faut les droits Voir le salon et Envoyer des messages dans chaque salon, et un refus de plus à gérer ;
+  - une option `code` (code d'invitation) sur la commande : à recopier à la main, alors que le compte Discord suffit à retrouver les campagnes du porteur.
+
 ## 2026-12-10 - Testeur injoignable : un email par incident, retour par « Reprendre »
 
 - Contexte : #30. Un testeur à qui Discord refuse les messages privés passait `UNREACHABLE` depuis #24, sans jamais pouvoir revenir, et la tâche `fallback-email` ne faisait que loguer. `Tester.email` n'est rempli par aucune page.

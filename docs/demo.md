@@ -64,3 +64,5 @@ Description à coller : _« Flashy est une appli mobile de fiches de révision p
 ## Ce qui n'est pas encore dans la démo
 
 Rien : depuis les relances (B5, #26), tout le parcours est en place. Les relances automatiques se voient dans le seed (Chloé : « Relancé 2 fois », inactive), et « Relancer maintenant » peut se montrer en direct sur le testeur du téléphone (voir 6:30).
+
+Le recrutement sur le serveur du porteur (#29) n'est pas dans le déroulé. Si le jury le demande : `/annonce-campagne` dans un salon du serveur commun, puis « Participer » depuis le téléphone. Il faut que la campagne appartienne au compte Discord du présentateur (`DEMO_OWNER_DISCORD_ID` renseignée avant `pnpm db:seed`) ; la campagne de « Léa » ne s'annonce pas.

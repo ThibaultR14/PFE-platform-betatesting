@@ -1,5 +1,5 @@
 import type { APIModalInteractionResponseCallbackData } from "discord.js";
-import type { ActionRow, EphemeralReply } from "../commands/types";
+import type { ActionRow, GuildContext, InteractionReply, InteractionUser } from "../commands/types";
 
 /**
  * Nouveau contenu d'un message modifié après un clic : ses composants sont remplacés (`[]` les
@@ -15,14 +15,14 @@ export interface MessageUpdate {
  * répondre. Un sous-ensemble des interactions discord.js, pour pouvoir passer une fausse
  * interaction dans les tests.
  */
-export interface BaseComponentInteraction {
+export interface BaseComponentInteraction extends GuildContext {
   readonly customId: string;
-  readonly user: { readonly id: string };
+  readonly user: InteractionUser;
   readonly replied: boolean;
   readonly deferred: boolean;
-  reply(options: EphemeralReply): Promise<unknown>;
-  /** Réponse éphémère en complément, quand l'interaction a déjà reçu une réponse. */
-  followUp(options: EphemeralReply): Promise<unknown>;
+  reply(options: InteractionReply): Promise<unknown>;
+  /** Message en complément (éphémère ou public), quand l'interaction a déjà reçu une réponse. */
+  followUp(options: InteractionReply): Promise<unknown>;
 }
 
 /**

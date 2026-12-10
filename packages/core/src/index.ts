@@ -49,6 +49,7 @@ export {
   type DiscordOwnerProfile,
   type OwnerFields,
 } from "./owner";
+export { discordBotInviteUrl, discordChannelUrl } from "./guild";
 export {
   CAMPAIGN_FIELDS,
   CAMPAIGN_LIMITS,

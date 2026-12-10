@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import {
   E2E_AUTH_SECRET,
+  E2E_DISCORD_APPLICATION_ID,
   E2E_STRIPE_WEBHOOK_SECRET,
   E2E_TESTER_LINK_SECRET,
   e2eDatabaseUrl,
@@ -49,6 +50,8 @@ export default defineConfig({
       AI_PROVIDER: "fake",
       // Discord simulé pour le lien d'invitation testeur (apps/web/src/server/discord-oauth.ts).
       DISCORD_API: "fake",
+      // Application Discord connue : le lien « Ajouter Pipette à mon serveur » des réglages la porte.
+      AUTH_DISCORD_ID: E2E_DISCORD_APPLICATION_ID,
       // Liens signés de la page web testeur (/t/<jeton>), signés aussi par les tests.
       TESTER_LINK_SECRET: E2E_TESTER_LINK_SECRET,
       // Stripe simulé (apps/web/src/server/billing.ts) ; le webhook vérifie de vraies signatures.
