@@ -25,6 +25,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   providers: [
     Discord({
+      // Discord renvoie désormais `iss=https://discord.com` au retour (RFC 9207). Sans émetteur
+      // déclaré, Auth.js attend « https://authjs.dev » et refuse la connexion (CallbackRouteError).
+      issuer: "https://discord.com",
       authorization: { params: { scope: "identify email" } },
       // Appelé une fois par connexion : crée ou met à jour le porteur, et renvoie notre id.
       async profile(profile) {
