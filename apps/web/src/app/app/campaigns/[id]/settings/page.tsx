@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getOwnerCampaign } from "@/server/campaigns";
 import { requireOwner } from "@/server/session";
+import { GuildSection } from "./guild-section";
 import { InviteLink } from "./invite-link";
 import { RhythmForm } from "./rhythm-form";
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   title: `${t("web.campaign.tabs.settings")} · ${t("app.name")}`,
 };
 
-/** Onglet Réglages : rythme des envois et relances. */
+/** Onglet Réglages : recrutement (lien d'invitation, serveur du porteur), rythme et relances. */
 export default async function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const owner = await requireOwner();
@@ -33,6 +34,13 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
           <p className="text-sm text-muted-foreground">{t("web.settings.invite.notActive")}</p>
         )}
       </section>
+      <GuildSection
+        // Le Client ID OAuth2 du site est l'Application ID du bot (docs/dev-setup.md, étape 3).
+        applicationId={process.env.AUTH_DISCORD_ID || null}
+        guildId={campaign.discordGuildId}
+        channelId={campaign.announceChannelId}
+        active={campaign.status === "ACTIVE"}
+      />
       <section className="flex flex-col gap-6" aria-labelledby="settings-title">
         <div className="flex flex-col gap-1">
           <h2 id="settings-title" className="text-xl font-semibold">

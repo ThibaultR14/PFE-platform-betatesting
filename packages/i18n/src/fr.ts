@@ -30,6 +30,12 @@ export const fr = {
         name: "question",
         description: "Poser une question au porteur du projet : je t'enverrai sa réponse ici",
       },
+      // Pour les porteurs (#29) : le seul nom de commande avec un tiret.
+      annonce: {
+        name: "annonce-campagne",
+        description:
+          "Porteurs : publier dans ce salon l'annonce de ta campagne, avec le bouton « Participer »",
+      },
     },
     help: {
       body:
@@ -40,7 +46,8 @@ export const fr = {
         "• `/aide` : afficher ce message, avec les boutons de ta campagne\n" +
         "• `/question` : poser une question au porteur du projet\n" +
         "• `/pause` et `/reprendre` : faire une pause, puis reprendre\n" +
-        "• `/stop` : quitter une campagne",
+        "• `/stop` : quitter une campagne\n" +
+        "• `/annonce-campagne` : pour les porteurs, publier l'annonce de ta campagne dans un salon de ton serveur",
     },
     // Message privé d'accueil, envoyé une seule fois par campagne (tâche send-welcome).
     welcome: {
@@ -259,6 +266,50 @@ export const fr = {
       quit: "Tu ne veux plus participer ? Tape /stop sur le serveur, ou ignore ce message : sans nouvelle de toi, je ne t'enverrai rien d'autre.",
       privacy: "Ce qu'on fait de tes réponses : {url}",
       why: "Tu reçois cet email parce que tu participes à {campaignName} sur {appName}, et que ton adresse n'est utilisée qu'en secours.",
+    },
+    // Bot sur le serveur du porteur (#29) : /annonce-campagne et le bouton « Participer ».
+    announce: {
+      // Annonce publique, suivie des liens de `bot.welcome` (produit, confidentialité).
+      title: "📣 **{ownerName}** cherche des testeurs pour **{campaignName}** !",
+      durationOne:
+        "Le test tient en **1 micro-test** d'environ {minutes} minutes, envoyé en message privé.",
+      durationMany:
+        "Le test se fait en **{count} micro-tests** d'environ {minutes} minutes chacun, envoyés un par un en message privé.",
+      deadline: "La campagne se termine le {date}.",
+      callToAction:
+        "Envie d'aider ? Clique sur **Participer** : je t'écris en message privé pour tout t'expliquer. Je n'envoie rien sans ton accord, et tu pourras arrêter quand tu veux.",
+      // Libellé d'un bouton Discord : 80 caractères max.
+      button: "🙋 Participer",
+      // Réponses éphémères au porteur qui tape /annonce-campagne.
+      notInGuild: "Cette commande se tape dans un salon de ton serveur Discord.",
+      botNotInGuild:
+        "Je ne suis pas membre de ce serveur : je ne pourrais écrire à personne. Ajoute-moi avec le lien de l'onglet Réglages de ta campagne, sur le site, puis réessaie.",
+      notAdmin: "Seuls les membres qui peuvent gérer ce serveur peuvent y publier une annonce.",
+      noCampaign:
+        "Aucune campagne lancée n'est rattachée à ton compte Discord. Connecte-toi au site avec ce compte, lance ta campagne, puis réessaie.",
+      pick: "Tu as plusieurs campagnes lancées. Laquelle veux-tu annoncer dans ce salon ?",
+      // Texte du menu : 150 caractères max.
+      pickPlaceholder: "Choisis la campagne",
+      published: "✅ Annonce publiée dans ce salon.",
+      unavailable:
+        "Cette campagne n'est plus lancée, ou elle n'est pas à toi : rien n'a été publié.",
+      // Réponses éphémères au clic sur « Participer ».
+      joined:
+        "✅ C'est noté ! Je viens de t'écrire en message privé : clique sur « J'accepte de participer » pour recevoir ton premier micro-test.",
+      alreadyInvited:
+        "Je t'ai déjà écrit en message privé : clique sur « J'accepte de participer » dans notre conversation pour commencer.",
+      noDm: "Rien reçu ? Autorise les messages privés des membres de ce serveur (clic droit sur le serveur > Paramètres de confidentialité), puis clique de nouveau sur Participer.",
+      alreadyJoined: "Tu participes déjà à **{campaignName}**. Tape `/aide` pour voir où tu en es.",
+      optedOut:
+        "Tu as quitté **{campaignName}** : je ne t'y réinscris pas. Si c'est une erreur, contacte {ownerName}.",
+      closed: {
+        DRAFT:
+          "**{campaignName}** n'a pas encore commencé. Réessaie quand {ownerName} l'aura lancée.",
+        PAUSED: "**{campaignName}** est en pause : les inscriptions reprendront à sa reprise.",
+        DONE: "**{campaignName}** est terminée : il n'est plus possible d'y participer. Merci de ton intérêt !",
+      },
+      full: "**{campaignName}** est complète : elle n'accepte plus de nouveaux testeurs. Merci de ton intérêt !",
+      unknownCampaign: "Cette campagne n'existe plus.",
     },
     errors: {
       unknownCommand:
@@ -1379,6 +1430,20 @@ export const fr = {
         copy: "Copier le lien",
         copied: "Lien copié.",
         label: "Lien d'invitation",
+      },
+      // Bot sur le serveur du porteur (#29).
+      guild: {
+        title: "Recruter sur votre serveur Discord",
+        hint: "Vous avez votre propre serveur ? {appName} peut y publier une annonce avec un bouton « Participer ». Le bot n'écrit qu'aux membres qui cliquent.",
+        step1: "Ajoutez {appName} à votre serveur.",
+        add: "Ajouter {appName} à mon serveur",
+        // Suivi du nom de la commande, en code.
+        step2: "Dans le salon de votre choix, tapez la commande :",
+        step2Hint:
+          "Il faut pouvoir gérer le serveur, et utiliser le compte Discord avec lequel vous vous connectez ici.",
+        published: "Annonce publiée sur votre serveur.",
+        open: "Ouvrir le salon dans Discord",
+        none: "Aucune annonce publiée pour l'instant.",
       },
     },
     // Onglet « Corpus » : éditeur des micro-tests.

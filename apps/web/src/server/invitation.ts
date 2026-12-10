@@ -1,12 +1,6 @@
 import "server-only";
-import {
-  canAdd,
-  durationSummary,
-  type CampaignStatus,
-  type JoinSession,
-  type Plan,
-} from "@microbeta/core";
-import { getPrisma, Prisma } from "@microbeta/db";
+import { canAdd, durationSummary, type CampaignStatus, type JoinSession } from "@microbeta/core";
+import { getPrisma, registerTester } from "@microbeta/db";
 import { enqueue, type JobSender } from "@microbeta/jobs";
 import { DiscordApiError, type DiscordApi } from "./discord-oauth";
 import { testerCount } from "./quota";
@@ -107,8 +101,9 @@ export async function acceptInvitation({
     }
     return { status: "alreadyJoined" };
   }
-  const hasRoom = (plan: Plan, count: number) => canAdd(plan, "testersPerCampaign", count);
-  if (!hasRoom(campaign.owner.plan, await testerCount(campaign.id))) return { status: "full" };
+  if (!canAdd(campaign.owner.plan, "testersPerCampaign", await testerCount(campaign.id))) {
+    return { status: "full" };
+  }
 
   try {
     await discord.addToHub(session.discordUserId, session.accessToken);
@@ -120,35 +115,17 @@ export async function acceptInvitation({
     throw error;
   }
 
-  let tester: { id: string } | null;
-  try {
-    tester = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "Campaign" WHERE id = ${campaign.id} FOR UPDATE`;
-      const { owner } = await tx.campaign.findUniqueOrThrow({
-        where: { id: campaign.id },
-        select: { owner: { select: { plan: true } } },
-      });
-      if (!hasRoom(owner.plan, await testerCount(campaign.id, tx))) return null;
-      return tx.tester.create({
-        data: {
-          campaignId: campaign.id,
-          discordUserId: session.discordUserId,
-          displayName: session.displayName,
-          source: "INVITE_LINK",
-          status: "INVITED",
-        },
-        select: { id: true },
-      });
-    });
-  } catch (error) {
-    // Double clic : l'autre requête a créé le testeur entre-temps (contrainte unique).
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      return { status: "alreadyJoined" };
-    }
-    throw error;
-  }
-  if (!tester) return { status: "full" };
+  // Limite revérifiée campagne verrouillée (même règle que le bouton « Participer » du bot).
+  const registered = await registerTester(prisma, {
+    campaignId: campaign.id,
+    discordUserId: session.discordUserId,
+    displayName: session.displayName,
+    source: "INVITE_LINK",
+  });
+  // `exists` : double clic, l'autre requête a créé le testeur entre-temps (contrainte unique).
+  if (registered.status === "exists") return { status: "alreadyJoined" };
+  if (registered.status === "full") return { status: "full" };
 
-  await enqueue(jobs, "send-welcome", { testerId: tester.id });
+  await enqueue(jobs, "send-welcome", { testerId: registered.testerId });
   return { status: "joined" };
 }

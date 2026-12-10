@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { fakeAnnounceDeps } from "./announce/fake-deps";
 import { createCommands } from "./commands";
 import { registerCommands, type CommandsRest } from "./register";
 import { fakeTesterDeps } from "./tester/fake-deps";
 
-const commands = createCommands(fakeTesterDeps().deps);
+const commands = createCommands(fakeTesterDeps().deps, fakeAnnounceDeps().deps);
 
 describe("registerCommands", () => {
   it("remplace toutes les commandes globales en un seul PUT", async () => {
