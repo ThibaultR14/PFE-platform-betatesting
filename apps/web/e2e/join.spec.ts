@@ -30,7 +30,13 @@ test("un testeur rejoint la campagne : créé en INVITED, accueil envoyé par le
 
   await expect(page.getByTestId("join-outcome")).toHaveText(t("web.join.outcome.joined"));
   const tester = await prisma.tester.findFirstOrThrow({ where: { campaignId: campaign.id } });
-  expect(tester).toMatchObject({ status: "INVITED", consentAt: null, source: "INVITE_LINK" });
+  // Sans email : inscription comme avant #96.
+  expect(tester).toMatchObject({
+    status: "INVITED",
+    consentAt: null,
+    source: "INVITE_LINK",
+    email: null,
+  });
   const jobs = await prisma.$queryRaw<{ count: bigint }[]>`
     SELECT count(*) FROM pgboss.job WHERE name = 'send-welcome' AND data->>'testerId' = ${tester.id}`;
   expect(Number(jobs[0]?.count)).toBe(1);
@@ -38,6 +44,36 @@ test("un testeur rejoint la campagne : créé en INVITED, accueil envoyé par le
   // La session ne sert qu'une fois : revenir sur la page redemande la connexion.
   await page.goto(`/join/${campaign.inviteCode}`);
   await expect(page.getByRole("link", { name: t("web.join.connect") })).toBeVisible();
+});
+
+test("email facultatif : invalide, erreur et rien de créé ; corrigé, enregistré sans se reconnecter", async ({
+  page,
+  owner,
+  prisma,
+}) => {
+  const { campaign } = await campaignWith(prisma, owner.id, ["Inscription"]);
+  await prisma.campaign.update({ where: { id: campaign.id }, data: { status: "ACTIVE" } });
+  await page.context().clearCookies();
+  await page.goto(`/join/${campaign.inviteCode}`);
+  await page.getByRole("link", { name: t("web.join.connect") }).click();
+
+  const email = page.getByLabel(t("web.join.consent.email.label"));
+  await expect(email).toHaveAccessibleDescription(t("web.join.consent.email.hint"));
+  await email.fill("alice@exemple");
+  await page.getByRole("button", { name: t("web.join.consent.accept") }).click();
+
+  // Pas getByRole("alert") : l'annonceur de routes de Next.js en est un aussi.
+  await expect(page.getByText(t("web.join.consent.email.errors.invalid"))).toBeVisible();
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  await expect(email).toHaveValue("alice@exemple");
+  expect(await prisma.tester.count({ where: { campaignId: campaign.id } })).toBe(0);
+
+  await email.fill(" alice@exemple.fr ");
+  await page.getByRole("button", { name: t("web.join.consent.accept") }).click();
+
+  await expect(page.getByTestId("join-outcome")).toHaveText(t("web.join.outcome.joined"));
+  const tester = await prisma.tester.findFirstOrThrow({ where: { campaignId: campaign.id } });
+  expect(tester).toMatchObject({ email: "alice@exemple.fr", status: "INVITED" });
 });
 
 test("refuser l'accord ne crée rien", async ({ page, owner, prisma }) => {
@@ -116,5 +152,9 @@ test("la page de confidentialité s'affiche", async ({ page }) => {
   await expect(page.getByRole("heading", { name: t("web.privacy.title"), level: 1 })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: t("web.privacy.sections.consent.title") }),
+  ).toBeVisible();
+  // À quoi sert l'email (#96).
+  await expect(
+    page.getByText(t("web.privacy.sections.why.body", { app: t("app.name") })),
   ).toBeVisible();
 });

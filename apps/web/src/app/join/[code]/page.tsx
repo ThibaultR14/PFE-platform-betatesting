@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
 import { joinSecret } from "@/server/discord-oauth";
 import { existingTester, getInvitation, type Invitation } from "@/server/invitation";
-import { acceptInvitationAction, refuseInvitationAction } from "./actions";
+import { ConsentForm } from "./consent-form";
 import { CornerThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -154,16 +154,7 @@ export default async function JoinPage({
           >
             {t("web.join.consent.privacy")}
           </Link>
-          <div className="flex flex-wrap gap-2">
-            <form action={acceptInvitationAction.bind(null, code)}>
-              <Button type="submit">{t("web.join.consent.accept")}</Button>
-            </form>
-            <form action={refuseInvitationAction.bind(null, code)}>
-              <Button type="submit" variant="outline">
-                {t("web.join.consent.refuse")}
-              </Button>
-            </form>
-          </div>
+          <ConsentForm inviteCode={code} />
         </section>
       ) : (
         <section className="flex flex-col gap-4">

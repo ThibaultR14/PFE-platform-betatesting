@@ -103,6 +103,72 @@ describe("acceptInvitation", () => {
     expect(await prisma.assignment.count({ where: { testerId: tester!.id } })).toBe(0);
   });
 
+  it("enregistre l'email facultatif, sans les espaces ; sans email, il reste vide", async () => {
+    const { campaign } = await setup();
+    const { jobs } = recordingJobs();
+    const { discord } = countingDiscord();
+    const withEmail = session(campaign.inviteCode);
+    const withoutEmail = session(campaign.inviteCode);
+
+    expect(
+      await acceptInvitation({
+        inviteCode: campaign.inviteCode,
+        session: withEmail,
+        discord,
+        jobs,
+        email: "  alice@exemple.fr ",
+      }),
+    ).toEqual({ status: "joined" });
+    expect(
+      await acceptInvitation({
+        inviteCode: campaign.inviteCode,
+        session: withoutEmail,
+        discord,
+        jobs,
+        email: "",
+      }),
+    ).toEqual({ status: "joined" });
+
+    const byDiscord = new Map((await testers(campaign.id)).map((x) => [x.discordUserId, x.email]));
+    expect(byDiscord.get(withEmail.discordUserId)).toBe("alice@exemple.fr");
+    expect(byDiscord.get(withoutEmail.discordUserId)).toBeNull();
+  });
+
+  it("email invalide : rien n'est fait (ni serveur commun, ni testeur, ni accueil)", async () => {
+    const { campaign } = await setup();
+    const { jobs, sent } = recordingJobs();
+    const { discord, added } = countingDiscord();
+    const s = session(campaign.inviteCode);
+    const accept = (email: string) =>
+      acceptInvitation({ inviteCode: campaign.inviteCode, session: s, discord, jobs, email });
+
+    expect(await accept("alice@exemple")).toEqual({ status: "invalidEmail", error: "invalid" });
+    expect(await accept(`${"a".repeat(250)}@exemple.fr`)).toEqual({
+      status: "invalidEmail",
+      error: "tooLong",
+    });
+    expect(await testers(campaign.id)).toHaveLength(0);
+    expect(added).toEqual([]);
+    expect(sent).toEqual([]);
+
+    // La même session sert encore : le testeur corrige et s'inscrit.
+    expect(await accept("alice@exemple.fr")).toEqual({ status: "joined" });
+    expect((await testers(campaign.id))[0]?.email).toBe("alice@exemple.fr");
+  });
+
+  it("un testeur déjà inscrit garde son email", async () => {
+    const { campaign } = await setup();
+    const { jobs } = recordingJobs();
+    const { discord } = countingDiscord();
+    const s = session(campaign.inviteCode);
+    const accept = (email: string) =>
+      acceptInvitation({ inviteCode: campaign.inviteCode, session: s, discord, jobs, email });
+
+    await accept("alice@exemple.fr");
+    expect(await accept("autre@exemple.fr")).toEqual({ status: "alreadyJoined" });
+    expect((await testers(campaign.id))[0]?.email).toBe("alice@exemple.fr");
+  });
+
   it("un même compte Discord ne crée pas deux testeurs, même en double clic", async () => {
     const { campaign } = await setup();
     const { jobs } = recordingJobs();

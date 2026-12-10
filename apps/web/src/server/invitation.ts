@@ -1,5 +1,12 @@
 import "server-only";
-import { canAdd, durationSummary, type CampaignStatus, type JoinSession } from "@microbeta/core";
+import {
+  canAdd,
+  durationSummary,
+  parseTesterEmail,
+  type CampaignStatus,
+  type JoinSession,
+  type TesterEmailError,
+} from "@microbeta/core";
 import { getPrisma, registerTester } from "@microbeta/db";
 import { enqueue, type JobSender } from "@microbeta/jobs";
 import { DiscordApiError, type DiscordApi } from "./discord-oauth";
@@ -59,6 +66,7 @@ export type AcceptOutcome =
   | { status: "full" }
   | { status: "notFound" }
   | { status: "sessionMismatch" }
+  | { status: "invalidEmail"; error: TesterEmailError }
   | { status: "hubFailed" };
 
 /**
@@ -71,20 +79,27 @@ export type AcceptOutcome =
  * - campagne complète (limite de testeurs de l'offre du porteur, désinscrits non comptés) : rien
  *   n'est créé. Vérifié avant l'ajout au serveur, puis revérifié à la création, campagne
  *   verrouillée : deux inscriptions simultanées ne dépassent pas la limite ;
- * - ajout au serveur impossible : rien n'est créé, le bot ne pourrait pas lui écrire.
+ * - ajout au serveur impossible : rien n'est créé, le bot ne pourrait pas lui écrire ;
+ * - email facultatif (#96, pour l'email de secours) : validé avant tout le reste. Invalide : rien
+ *   n'est fait. Il n'est enregistré qu'à la création : un testeur déjà inscrit garde le sien.
  */
 export async function acceptInvitation({
   inviteCode,
   session,
   discord,
   jobs,
+  email: rawEmail,
 }: {
   inviteCode: string;
   session: JoinSession;
   discord: DiscordApi;
   jobs: JobSender;
+  /** Le champ du formulaire, tel quel. */
+  email?: unknown;
 }): Promise<AcceptOutcome> {
   if (session.inviteCode !== inviteCode) return { status: "sessionMismatch" };
+  const email = parseTesterEmail(rawEmail);
+  if (!email.ok) return { status: "invalidEmail", error: email.error };
   const prisma = getPrisma();
   const campaign = await prisma.campaign.findUnique({
     where: { inviteCode },
@@ -121,6 +136,7 @@ export async function acceptInvitation({
     discordUserId: session.discordUserId,
     displayName: session.displayName,
     source: "INVITE_LINK",
+    email: email.value,
   });
   // `exists` : double clic, l'autre requête a créé le testeur entre-temps (contrainte unique).
   if (registered.status === "exists") return { status: "alreadyJoined" };
