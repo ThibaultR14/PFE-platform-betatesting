@@ -3,6 +3,7 @@ import { t } from "@microbeta/i18n";
 import { ComponentType, MessageFlags } from "discord.js";
 import { describe, expect, it, vi } from "vitest";
 import type { DmMessage } from "../../messaging";
+import type { DmRecipient } from "../../outbound";
 import type { AnswerRequest, RecordAnswerResult } from "../../microtest/answer";
 import { answerText, completionContent } from "../../microtest/message";
 import { testerPanel } from "../../tester/message";
@@ -51,8 +52,8 @@ const recordedThenQuestion: RecordAnswerResult = {
 function deps(result: RecordAnswerResult) {
   const record = vi.fn(async (_request: AnswerRequest) => result);
   const webLink = vi.fn(async () => "https://microbeta.app/t/jeton");
-  const send = vi.fn(async (_discordUserId: string, _message: DmMessage) => {});
-  const answerDeps: AnswerDeps = { record, webLink, dm: { send }, now: () => now };
+  const send = vi.fn(async (_to: DmRecipient, _message: DmMessage) => {});
+  const answerDeps: AnswerDeps = { record, webLink, send, now: () => now };
   return { answerDeps, record, webLink, send };
 }
 
@@ -81,7 +82,7 @@ describe("bouton de réponse", () => {
     expect(followUp).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalledOnce();
     const [to, next] = send.mock.calls[0] ?? [];
-    expect(to).toBe(TESTER);
+    expect(to).toEqual({ testerId: "tester-1", discordUserId: TESTER });
     expect(next?.content).toContain(t("bot.microtest.questionHeader", { number: 2, count: 3 }));
     expect(next?.content).toContain("As-tu trouvé le bouton ?");
     expect(JSON.stringify(next)).toContain("ans:a1:q2:1:yes");
@@ -99,10 +100,13 @@ describe("bouton de réponse", () => {
 
     await answerButton(answerDeps).execute(interaction, "a1:q1:1:yes");
 
-    expect(send).toHaveBeenCalledExactlyOnceWith(TESTER, {
-      content: completionContent(nextAt, now),
-      components: testerPanel("tester-1", "ACTIVE"),
-    });
+    expect(send).toHaveBeenCalledExactlyOnceWith(
+      { testerId: "tester-1", discordUserId: TESTER },
+      {
+        content: completionContent(nextAt, now),
+        components: testerPanel("tester-1", "ACTIVE"),
+      },
+    );
   });
 
   it("dernière question d'un testeur en pause : le suivant attend, le panneau propose Reprendre", async () => {

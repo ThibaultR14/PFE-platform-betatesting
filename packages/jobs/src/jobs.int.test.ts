@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createBoss, ensureQueues, startBoss, type PgBoss } from "./boss";
 import type { JobName } from "./definitions";
 import { enqueue } from "./enqueue";
-import { registerWorkers, type JobHandlers } from "./workers";
+import { PermanentJobError, registerWorkers, type JobHandlers } from "./workers";
 
 const boss: PgBoss = createBoss(process.env.DATABASE_URL ?? "");
 const received: { name: JobName; payload: unknown }[] = [];
@@ -19,7 +19,12 @@ const handlers: JobHandlers = {
   "send-microtest": record("send-microtest"),
   reminder: record("reminder"),
   reply: record("reply"),
-  "fallback-email": record("fallback-email"),
+  // Échecs simulés selon le testeur : passager (nouvel essai) ou définitif.
+  "fallback-email": async (payload) => {
+    await record("fallback-email")(payload);
+    if (payload.testerId === "t-transient") throw new Error("Discord : 503");
+    if (payload.testerId === "t-permanent") throw new PermanentJobError("Discord : 400");
+  },
   "scheduler-tick": record("scheduler-tick"),
 };
 
@@ -92,6 +97,28 @@ describe("pg-boss : contrat des tâches", () => {
     });
     expect(invalidJobIds).toContain(id);
     expect(received.filter((r) => r.name === "send-microtest")).toHaveLength(0);
+  });
+
+  it("garde pour un nouvel essai une tâche dont le handler échoue", async () => {
+    await startWorkers();
+    const id = await enqueue(boss, "fallback-email", { testerId: "t-transient" });
+    await waitFor(async () => {
+      const [job] = await boss.findJobs("fallback-email", { id: id ?? "" });
+      return job?.state === "retry";
+    });
+    // Pas tout de suite : après le délai de la file (30 s au départ, puis croissant).
+    const [job] = await boss.findJobs("fallback-email", { id: id ?? "" });
+    expect(job?.startAfter.getTime()).toBeGreaterThan(Date.now() + 20_000);
+  });
+
+  it("met en échec définitif, sans nouvel essai, une tâche qui lève PermanentJobError", async () => {
+    await startWorkers();
+    const id = await enqueue(boss, "fallback-email", { testerId: "t-permanent" });
+    await waitFor(async () => {
+      const [job] = await boss.findJobs("fallback-email", { id: id ?? "" });
+      return job?.state === "failed";
+    });
+    expect(receivedFor("fallback-email", "testerId", "t-permanent")).toHaveLength(1);
   });
 });
 

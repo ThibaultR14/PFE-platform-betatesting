@@ -1,6 +1,7 @@
 import { durationSummary, mayContact } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
-import { DmUnavailableError, errorText, type DmSender } from "../messaging";
+import type { DmSender } from "../messaging";
+import { deliverDm } from "../outbound";
 import { buildWelcomeMessage } from "./message";
 
 export interface SendWelcomeDeps {
@@ -22,7 +23,8 @@ export type SendWelcomeOutcome =
  * Tâche `send-welcome` : envoie au testeur le message d'accueil avec le bouton d'accord.
  * Elle peut être rejouée sans doublon : elle relit l'état en BDD et ne renvoie rien si l'accueil
  * est déjà parti ou si le testeur n'est plus en attente d'accord.
- * Une erreur passagère (réseau, Discord indisponible) est relancée, pour que pg-boss réessaie.
+ * Une erreur passagère (réseau, Discord indisponible, limite de débit) est relancée, pour que
+ * pg-boss réessaie ; un refus de Discord (4xx) est un échec définitif (`deliverDm`).
  */
 export async function sendWelcome(
   { prisma, dm, webUrl }: SendWelcomeDeps,
@@ -57,16 +59,12 @@ export async function sendWelcome(
     webUrl,
   });
 
-  try {
-    await dm.send(tester.discordUserId, message);
-  } catch (error) {
-    await prisma.outboundMessage.create({
-      data: { testerId, kind: "WELCOME", status: "FAILED", error: errorText(error) },
-    });
-    if (error instanceof DmUnavailableError) return "unreachable";
-    throw error;
-  }
-
-  await prisma.outboundMessage.create({ data: { testerId, kind: "WELCOME", status: "SENT" } });
-  return "sent";
+  // Messages privés fermés : pas de changement de statut, le testeur `INVITED` reste en attente.
+  const outcome = await deliverDm(
+    { prisma, dm },
+    { testerId, discordUserId: tester.discordUserId },
+    "WELCOME",
+    message,
+  );
+  return outcome === "unreachable" ? "unreachable" : "sent";
 }

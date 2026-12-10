@@ -2,6 +2,24 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-10 - Envois : messages privés espacés d'1 s, refus de Discord définitifs, tout journalisé
+
+- Contexte : #31. Les 4 files d'envoi travaillaient en parallèle sans limite de débit. Toute erreur était réessayée 3 fois, même un refus que Discord renverra à chaque fois. discord.js attendait seul la fin d'un 429, aussi longtemps qu'il le fallait, en bloquant le worker. Enfin, certains messages privés n'étaient pas journalisés : la 1re question après les documents, la question suivante et le message de fin.
+- Décision :
+  - **toutes les tâches partagent un seul `DmSender` espacé** (`throttleDms`) : un message à la fois, au moins 1 s entre deux. 100 testeurs qui reçoivent leur micro-test au même tick sont servis en 2 à 4 minutes ;
+  - **les messages qui suivent un clic du testeur** (question suivante, message de fin) **ne passent pas par cette file** : ils répondent à une action du testeur, ne peuvent pas partir en masse et doivent arriver tout de suite ;
+  - **trois sortes d'échec** (`discord/dm.ts`) :
+    - messages privés fermés : le testeur passe `UNREACHABLE`, sans nouvel essai ;
+    - autre refus 4xx de Discord : échec définitif de la tâche (`PermanentJobError` → `deadletter`), parce qu'un nouvel essai donnerait le même refus ;
+    - tout le reste (429, 5xx, délai dépassé, réseau) : nouvel essai par pg-boss avec un délai croissant ;
+  - **429** : discord.js attend lui-même une limite de 10 s au plus, et lève `RateLimitError` au-delà (`rest.rejectOnRateLimit`) ;
+  - **chaque message privé, réussi ou non, laisse une ligne `OutboundMessage`**, écrite par une seule fonction (`deliverDm`). C'est aussi là que B9 (#30) branchera l'email de secours.
+- Alternatives écartées :
+  - limiter seulement avec pg-boss (une tâche à la fois par file) : 4 files resteraient en parallèle, sans espacement ;
+  - une seule file pg-boss pour tous les envois : contrat des tâches à refaire pour le même résultat ;
+  - un intervalle réglable par variable d'environnement : pas de besoin pour le PFE, une constante suffit (`DM_INTERVAL_MS`) ;
+  - laisser discord.js attendre tous les 429 : un worker bloqué plusieurs minutes, sans trace dans le journal.
+
 ## 2026-12-09 - Relances : inactif après un dernier délai, relance manuelle = relance suivante
 
 - Contexte : #26. La SPEC dit « relance 1 à J+24 h, relance 2 à J+72 h, puis le testeur passe inactif », sans préciser quand. Il faut aussi définir le bouton « Relancer maintenant » et le retour d'un testeur inactif (laissé ouvert par #27).

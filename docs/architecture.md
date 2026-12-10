@@ -150,10 +150,17 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 - Chaque tâche relit l'état en BDD avant d'agir et ne fait rien si c'est déjà fait. Elle peut donc tourner deux fois sans doublon.
 - Les files pg-boss sont en politique `exclusive` : au plus une tâche en attente ou en cours par `singletonKey`. Chaque tâche a une clé par défaut tirée de son payload (`reminder:<assignmentId>:<n>`, `send-microtest:<assignmentId>`…). Un second envoi avec la même clé renvoie `null`.
 - Le payload est validé par Zod à l'envoi (`enqueue` lève une erreur) et à la réception (la tâche part en échec définitif, sans appeler le handler).
-- Relances pg-boss : 3 nouvelles tentatives après le premier essai (4 au total), avec un délai exponentiel (30 s au départ), sauf pour `scheduler-tick` (cron chaque minute, en UTC, sans relance).
+- Relances pg-boss : 3 nouvelles tentatives après le premier essai (4 au total), avec un délai exponentiel (30 s au départ), sauf pour `scheduler-tick` (cron chaque minute, en UTC, sans relance). Un handler qui lève `PermanentJobError` (`@microbeta/jobs`) part en échec définitif (`deadletter`), sans nouvel essai.
 - pg-boss range ses tables dans le schéma Postgres `pgboss`, à côté du schéma `public` géré par Prisma.
 - Toutes les dates sont stockées en UTC. L'affichage utilise le fuseau `Europe/Paris` (MVP).
-- Rythme d'envoi des messages privés limité côté bot (file avec concurrence réduite) pour rester sous les limites de Discord.
+- **Envois aux testeurs** (#31) :
+  - **Rythme** : une tâche à la fois par file (`localConcurrency: 1`). Les messages privés de toutes les tâches passent par un seul `DmSender` espacé (`apps/bot/src/discord/throttle.ts`) : un à la fois, au moins 1 s entre deux. Les messages qui suivent un clic du testeur (question suivante, message de fin) partent sans attendre.
+  - **Journal** : chaque message privé passe par `deliverDm` (`apps/bot/src/outbound.ts`), qui écrit une ligne `OutboundMessage` (`SENT`, ou `FAILED` avec l'erreur), y compris pour la 1re question après les documents, la question suivante et le message de fin. La ligne `SENT` est écrite dans la même transaction que l'effet de l'envoi (assignment `SENT`, `reminderCount`, `replySentAt`).
+  - **Échecs** (`toDmError`, `apps/bot/src/discord/dm.ts`) :
+    - messages privés fermés (50007, aucun serveur en commun, compte supprimé) : le testeur `ACTIVE` passe `UNREACHABLE`, sans nouvel essai ;
+    - autre refus 4xx de Discord (`DmRejectedError`) : `PermanentJobError` ;
+    - 429, 5xx, délai dépassé, réseau : erreur relancée, donc nouvel essai par pg-boss.
+  - **429** : discord.js attend lui-même une limite de 10 s au plus, et lève `RateLimitError` au-delà (`rest.rejectOnRateLimit`, `discord/client.ts`). Le worker n'est donc pas bloqué.
 
 ## Schéma de BDD
 

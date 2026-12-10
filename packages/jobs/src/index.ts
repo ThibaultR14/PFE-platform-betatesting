@@ -10,6 +10,7 @@ export {
 export { PgBoss, createBoss, createSenderBoss, ensureQueues, startBoss } from "./boss";
 export { enqueue, type EnqueueOptions, type JobSender } from "./enqueue";
 export {
+  PermanentJobError,
   registerWorkers,
   scheduleTick,
   type JobContext,

@@ -1,6 +1,7 @@
 import { mayContact } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
-import { DmUnavailableError, errorText, type DmSender } from "../messaging";
+import type { DmSender } from "../messaging";
+import { deliverDm } from "../outbound";
 import { buildReplyMessage } from "./message";
 
 export interface SendReplyDeps {
@@ -23,7 +24,8 @@ export type SendReplyOutcome =
  * Elle peut être rejouée sans doublon : elle relit la question et n'envoie rien si la réponse est
  * déjà partie (`replySentAt`). `replySentAt` est posé après l'envoi : si le bot tombe entre les
  * deux, mieux vaut un doublon qu'une réponse perdue.
- * Une erreur passagère (réseau, Discord indisponible) est relancée, pour que pg-boss réessaie.
+ * Une erreur passagère (réseau, Discord indisponible, limite de débit) est relancée, pour que
+ * pg-boss réessaie ; un refus de Discord (4xx) est un échec définitif (`deliverDm`).
  */
 export async function sendReply(
   { prisma, dm }: SendReplyDeps,
@@ -64,33 +66,19 @@ export async function sendReply(
     reply: question.reply,
   });
 
-  try {
-    await dm.send(tester.discordUserId, message);
-  } catch (error) {
-    const failed = prisma.outboundMessage.create({
-      data: { testerId: tester.id, kind: "REPLY", status: "FAILED", error: errorText(error) },
-    });
-    if (error instanceof DmUnavailableError) {
-      // Même règle que `send-microtest` : Discord refuse ses messages privés, il est injoignable.
-      await prisma.$transaction([
-        failed,
-        prisma.tester.updateMany({
-          where: { id: tester.id, status: "ACTIVE" },
-          data: { status: "UNREACHABLE" },
+  const outcome = await deliverDm(
+    { prisma, dm },
+    { testerId: tester.id, discordUserId: tester.discordUserId },
+    "REPLY",
+    message,
+    {
+      onSent: () => [
+        prisma.testerQuestion.updateMany({
+          where: { id: testerQuestionId, replySentAt: null },
+          data: { replySentAt: now },
         }),
-      ]);
-      return "unreachable";
-    }
-    await failed;
-    throw error;
-  }
-
-  await prisma.$transaction([
-    prisma.testerQuestion.updateMany({
-      where: { id: testerQuestionId, replySentAt: null },
-      data: { replySentAt: now },
-    }),
-    prisma.outboundMessage.create({ data: { testerId: tester.id, kind: "REPLY", status: "SENT" } }),
-  ]);
-  return "sent";
+      ],
+    },
+  );
+  return outcome === "unreachable" ? "unreachable" : "sent";
 }

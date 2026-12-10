@@ -7,9 +7,10 @@ import {
   type ReminderNumber,
 } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
-import { DmUnavailableError, errorText, type DmSender } from "../messaging";
+import type { DmSender } from "../messaging";
 import { planNextAssignment } from "../microtest/next-assignment";
 import { testerWebLink, type WebLinkConfig } from "../microtest/web-link";
+import { deliverDm } from "../outbound";
 import { buildReminderMessage } from "./message";
 
 export interface SendReminderDeps extends WebLinkConfig {
@@ -52,8 +53,9 @@ export type SendReminderOutcome =
  * les n − 1 précédentes sont parties et pas celle-ci (`core.nextReminder`), puis la marque envoyée
  * par une mise à jour conditionnelle. Elle ne vérifie pas les délais : le scheduler l'a fait, et
  * « Relancer maintenant » (porteur) les ignore exprès.
- * Une erreur passagère (réseau, Discord indisponible) est journalisée puis relancée, pour que
- * pg-boss réessaie.
+ * Une erreur passagère (réseau, Discord indisponible, limite de débit) est journalisée puis
+ * relancée, pour que pg-boss réessaie ; un refus de Discord (4xx) est un échec définitif
+ * (`deliverDm`).
  */
 export async function sendReminder(
   { prisma, dm, webUrl, testerLinkSecret }: SendReminderDeps,
@@ -131,41 +133,25 @@ export async function sendReminder(
     hoursBeforeInactive: inactiveStep ? hoursBetween(now, inactiveStep.dueAt) : 0,
   });
 
-  try {
-    await dm.send(tester.discordUserId, message);
-  } catch (error) {
-    const failed = prisma.outboundMessage.create({
-      data: { testerId: tester.id, kind: "REMINDER", status: "FAILED", error: errorText(error) },
-    });
-    if (error instanceof DmUnavailableError) {
-      // Même règle que `send-microtest` : Discord refuse ses messages privés, il est injoignable.
-      await prisma.$transaction([
-        failed,
-        prisma.tester.updateMany({
-          where: { id: tester.id, status: "ACTIVE" },
-          data: { status: "UNREACHABLE" },
+  const outcome = await deliverDm(
+    { prisma, dm },
+    { testerId: tester.id, discordUserId: tester.discordUserId },
+    "REMINDER",
+    message,
+    {
+      onSent: () => [
+        prisma.assignment.updateMany({
+          where: {
+            id: assignmentId,
+            reminderCount: reminderNumber - 1,
+            status: { in: [...OPEN_ASSIGNMENT_STATUSES] },
+          },
+          data: { reminderCount: reminderNumber, lastReminderAt: now },
         }),
-      ]);
-      return "unreachable";
-    }
-    await failed;
-    throw error;
-  }
-
-  await prisma.$transaction([
-    prisma.assignment.updateMany({
-      where: {
-        id: assignmentId,
-        reminderCount: reminderNumber - 1,
-        status: { in: [...OPEN_ASSIGNMENT_STATUSES] },
-      },
-      data: { reminderCount: reminderNumber, lastReminderAt: now },
-    }),
-    prisma.outboundMessage.create({
-      data: { testerId: tester.id, kind: "REMINDER", status: "SENT" },
-    }),
-  ]);
-  return "sent";
+      ],
+    },
+  );
+  return outcome === "unreachable" ? "unreachable" : "sent";
 }
 
 /**
