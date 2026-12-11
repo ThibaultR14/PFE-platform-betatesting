@@ -2,10 +2,12 @@ import type { TesterAction } from "@microbeta/core";
 import { t } from "@microbeta/i18n";
 import type { AskResult } from "../../question/ask";
 import { askModal, askResultContent } from "../../question/message";
+import type { NextNowResult } from "../../tester/next-now";
 import type { OngoingCampaign, TesterOverview } from "../../tester/overview";
 import {
   canResume,
   infoContent,
+  nextNowContent,
   panelHeader,
   statusChangeContent,
   stopConfirmation,
@@ -21,6 +23,7 @@ import {
   ASK_PREFIX,
   CAMPAIGN_PICK_PREFIX,
   INFO_PREFIX,
+  NEXT_PREFIX,
   parsePickAction,
   PAUSE_PREFIX,
   QUESTION_INPUT_ID,
@@ -45,6 +48,8 @@ export interface TesterDeps {
   ongoing(discordUserId: string): Promise<OngoingCampaign[]>;
   /** Enregistre une question au porteur (texte pas encore validé). */
   ask(testerId: string, discordUserId: string, body: string): Promise<AskResult>;
+  /** `/suivant` (#105) : envoie tout de suite le micro-test suivant, si c'est possible. */
+  nextNow(testerId: string, discordUserId: string): Promise<NextNowResult>;
   webUrl: string | null;
   now?: () => Date;
 }
@@ -148,6 +153,30 @@ function stopConfirmButton(deps: TesterDeps): BotButton {
 }
 
 /**
+ * ⏭️ « Micro-test suivant » (message de fin d'un micro-test, #105) : comme `/suivant`. Envoyé, le
+ * bouton disparaît du message (le panneau reste) et une confirmation éphémère suit. Refusé (micro-test
+ * en cours, pause…) : réponse éphémère, le bouton reste pour plus tard.
+ */
+function nextButton(deps: TesterDeps): BotButton {
+  return {
+    prefix: NEXT_PREFIX,
+    async execute(interaction, testerId) {
+      const result = await deps.nextNow(testerId, interaction.user.id);
+      const content = nextNowContent(result);
+      if (result.status === "decided" && result.outcome.kind === "sent") {
+        await interaction.update({
+          content: interaction.message.content,
+          components: testerPanel(testerId, result.testerStatus),
+        });
+        await interaction.followUp(ephemeral(content));
+        return;
+      }
+      await interaction.reply(ephemeral(content));
+    },
+  };
+}
+
+/**
  * ❓ : ouvre la fenêtre de saisie. Rien n'est lu en BDD, car la fenêtre doit être la toute première
  * réponse à l'interaction : tout est vérifié à l'envoi (testeur supprimé, autre compte, désinscrit).
  */
@@ -181,7 +210,8 @@ function askForm(deps: TesterDeps): BotForm {
 
 /**
  * Menu de choix de la campagne (commandes, quand le compte participe à plusieurs campagnes) :
- * affiche le panneau de la campagne choisie, ouvre la fenêtre de question, ou applique l'action.
+ * affiche le panneau de la campagne choisie, ouvre la fenêtre de question, envoie le micro-test
+ * suivant (`/suivant`), ou applique l'action.
  * Sauf pour la question, le message éphémère du menu est remplacé par le résultat.
  */
 function campaignSelect(deps: TesterDeps): BotSelect {
@@ -208,6 +238,11 @@ function campaignSelect(deps: TesterDeps): BotSelect {
         });
         return;
       }
+      if (action === "next") {
+        const result = await deps.nextNow(testerId, interaction.user.id);
+        await interaction.update({ content: nextNowContent(result), components: [] });
+        return;
+      }
       const result = await deps.changeStatus(testerId, interaction.user.id, action);
       await interaction.update({ content: statusChangeContent(action, result), components: [] });
     },
@@ -231,6 +266,7 @@ export function testerComponents(deps: TesterDeps): {
       stopButton(deps),
       stopConfirmButton(deps),
       askButton(),
+      nextButton(deps),
     ],
     selects: [campaignSelect(deps)],
     forms: [askForm(deps)],

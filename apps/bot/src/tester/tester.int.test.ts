@@ -4,6 +4,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import type { DmSender } from "../messaging";
 import { schedulerTick } from "../microtest/scheduler-tick";
 import { sendMicroTest } from "../microtest/send-microtest";
+import { sendNextNow } from "./next-now";
 import { loadTesterOverview, ongoingCampaigns } from "./overview";
 import { changeTesterStatus } from "./status";
 
@@ -314,5 +315,94 @@ describe("loadTesterOverview", () => {
 
   it("testeur supprimé : null", async () => {
     expect(await loadTesterOverview(prisma, "inconnu")).toBeNull();
+  });
+});
+
+describe("sendNextNow (/suivant)", () => {
+  /** Le micro-test n°2 planifié dans 47 h : le délai entre deux micro-tests n'est pas passé. */
+  async function waiting(options: Parameters<typeof fixture>[0] = {}) {
+    const data = await fixture(options);
+    await prisma.assignment.update({
+      where: { id: data.pending.id },
+      data: { scheduledAt: new Date(now.getTime() + 47 * HOUR_MS) },
+    });
+    return data;
+  }
+  const scheduledAt = async (id: string) =>
+    (await prisma.assignment.findUniqueOrThrow({ where: { id } })).scheduledAt;
+
+  it("avance le micro-test suivant à maintenant et place send-microtest, une seule fois", async () => {
+    const { tester, pending } = await waiting();
+    const { jobs, placed } = fakeJobs();
+    const deps = { prisma, jobs };
+
+    expect(await sendNextNow(deps, tester.id, tester.discordUserId, now)).toEqual({
+      status: "decided",
+      outcome: { kind: "sent" },
+      testerStatus: "ACTIVE",
+      campaignName: "Appli de covoiturage",
+      ownerName: "Léa",
+    });
+    expect(await scheduledAt(pending.id)).toEqual(now);
+    expect(placed).toEqual([pending.id]);
+
+    // Le scheduler le prend aussi : la même clé, donc une seule tâche avec le vrai pg-boss.
+    expect(await schedulerTick({ prisma, jobs }, now)).toMatchObject({ due: 1 });
+
+    // Rejouer plus tard ne recule pas la date.
+    const later = new Date(now.getTime() + 60_000);
+    await sendNextNow(deps, tester.id, tester.discordUserId, later);
+    expect(await scheduledAt(pending.id)).toEqual(now);
+  });
+
+  it("le micro-test part ensuite avec send-microtest (qui revérifie isDue)", async () => {
+    const { tester, pending } = await waiting();
+    const { jobs } = fakeJobs();
+    await sendNextNow({ prisma, jobs }, tester.id, tester.discordUserId, now);
+    const send = vi.fn<DmSender["send"]>(async () => {});
+    await sendMicroTest(
+      { prisma, dm: { send }, jobs, webUrl: null, testerLinkSecret: null },
+      pending.id,
+      now,
+    );
+    expect(send).toHaveBeenCalledOnce();
+    const sent = await prisma.assignment.findUniqueOrThrow({ where: { id: pending.id } });
+    expect(sent.status).toBe("SENT");
+  });
+
+  it("micro-test en cours : rien n'est avancé ni placé", async () => {
+    const { tester, pending } = await waiting();
+    await prisma.assignment.update({
+      where: { id: pending.id },
+      data: { status: "IN_PROGRESS", sentAt: now, scheduledAt: now, currentQuestionIdx: 1 },
+    });
+    const { jobs, placed } = fakeJobs();
+    const result = await sendNextNow({ prisma, jobs }, tester.id, tester.discordUserId, now);
+    expect(result).toMatchObject({
+      status: "decided",
+      outcome: { kind: "inProgress", questionIndex: 1, microTest: { title: "Micro-test 2" } },
+    });
+    expect(placed).toEqual([]);
+  });
+
+  it("testeur en pause : rien n'est avancé ni placé", async () => {
+    const { tester, pending } = await waiting({ testerStatus: "PAUSED" });
+    const { jobs, placed } = fakeJobs();
+    const result = await sendNextNow({ prisma, jobs }, tester.id, tester.discordUserId, now);
+    expect(result).toMatchObject({ outcome: { kind: "testerState" }, testerStatus: "PAUSED" });
+    expect(await scheduledAt(pending.id)).toEqual(new Date(now.getTime() + 47 * HOUR_MS));
+    expect(placed).toEqual([]);
+  });
+
+  it("autre compte Discord, ou testeur supprimé : refusé", async () => {
+    const { tester } = await waiting();
+    const { jobs, placed } = fakeJobs();
+    expect(await sendNextNow({ prisma, jobs }, tester.id, "autre", now)).toEqual({
+      status: "notYou",
+    });
+    expect(await sendNextNow({ prisma, jobs }, "inconnu", "autre", now)).toEqual({
+      status: "unknownTester",
+    });
+    expect(placed).toEqual([]);
   });
 });

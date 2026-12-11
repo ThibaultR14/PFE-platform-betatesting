@@ -2,6 +2,7 @@ import type { AnnounceDeps } from "../announce/handlers";
 import type { TesterDeps } from "../tester/handlers";
 import { aide } from "./aide";
 import { annonce } from "./annonce";
+import { suivant } from "./next";
 import { question } from "./question";
 import { testerCommand } from "./tester";
 import type { BotCommand } from "./types";
@@ -24,6 +25,7 @@ export function createCommands(deps: TesterDeps, announce: AnnounceDeps): readon
   return [
     aide(deps),
     question(deps),
+    suivant(deps),
     testerCommand("pause", "pause", deps),
     testerCommand("reprendre", "resume", deps),
     testerCommand("stop", "stop", deps),

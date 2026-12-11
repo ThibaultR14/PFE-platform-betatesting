@@ -6,7 +6,7 @@ import type { DmMessage } from "../../messaging";
 import type { DmRecipient } from "../../outbound";
 import type { AnswerRequest, RecordAnswerResult } from "../../microtest/answer";
 import { answerText, completionContent } from "../../microtest/message";
-import { testerPanel } from "../../tester/message";
+import { completionComponents, testerPanel } from "../../tester/message";
 import {
   fakeButtonInteraction,
   fakeModalInteraction,
@@ -90,7 +90,7 @@ describe("bouton de réponse", () => {
 
   const progress = { campaignName: "Covoit", completed: 2, total: 4 };
 
-  it("dernière question : message de fin avec la progression et la date du suivant", async () => {
+  it("dernière question : message de fin avec la progression, la date du suivant et ⏭️", async () => {
     const nextAt = new Date("2026-11-29T12:00:00Z");
     const { answerDeps, send } = deps({
       status: "recorded",
@@ -106,7 +106,7 @@ describe("bouton de réponse", () => {
       { testerId: "tester-1", discordUserId: TESTER },
       {
         content: completionContent(progress, nextAt, now),
-        components: testerPanel("tester-1", "ACTIVE"),
+        components: completionComponents("tester-1", "ACTIVE", true),
       },
     );
   });

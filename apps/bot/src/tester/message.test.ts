@@ -5,15 +5,19 @@ import { fakeCampaign, fakeOverview } from "../discord/tester/fake-deps";
 import { DISCORD_MESSAGE_MAX } from "../microtest/message";
 import {
   campaignPicker,
+  completionComponents,
   DESCRIPTION_MAX,
   discordTimestamp,
   infoContent,
+  nextNowContent,
   statusChangeContent,
   stopConfirmation,
   testerPanel,
   untilContent,
   whereContent,
 } from "./message";
+import type { TesterStatus } from "@microbeta/db";
+import type { NextNowOutcome } from "./next-now";
 import type { TesterOverview } from "./overview";
 
 const now = new Date("2026-12-07T10:00:00Z");
@@ -65,6 +69,21 @@ describe("testerPanel", () => {
       expect(button?.id.length).toBeLessThanOrEqual(100);
       expect(button?.label?.length).toBeLessThanOrEqual(80);
     }
+  });
+});
+
+describe("completionComponents", () => {
+  it("avec le suivant à demander : ⏭️ seul sur une rangée, au-dessus du panneau", () => {
+    const rows = completionComponents(CUID, "ACTIVE", true);
+    expect(rows).toHaveLength(3);
+    expect(buttons([rows[0]!])).toEqual([
+      { id: `next:${CUID}`, label: t("bot.tester.button.next"), style: ButtonStyle.Primary },
+    ]);
+    expect(rows.slice(1)).toEqual(testerPanel(CUID, "ACTIVE"));
+  });
+
+  it("sinon : le panneau seul", () => {
+    expect(completionComponents(CUID, "PAUSED", false)).toEqual(testerPanel(CUID, "PAUSED"));
   });
 });
 
@@ -305,5 +324,54 @@ describe("statusChangeContent", () => {
   it("testeur inconnu ou autre compte", () => {
     expect(statusChangeContent("pause", { status: "unknownTester" })).toBe(t("bot.tester.unknown"));
     expect(statusChangeContent("pause", { status: "notYou" })).toBe(t("bot.tester.notYou"));
+  });
+});
+
+describe("nextNowContent", () => {
+  const names = { campaignName: "Appli de covoiturage", ownerName: "Léa" };
+  const { campaignName } = names;
+  const decided = (outcome: NextNowOutcome, testerStatus: TesterStatus = "ACTIVE") =>
+    nextNowContent({ status: "decided", outcome, testerStatus, ...names });
+
+  it("envoyé : le micro-test arrive en message privé", () => {
+    expect(decided({ kind: "sent" })).toBe(t("bot.tester.next.sent", { campaignName }));
+  });
+
+  it("micro-test en cours : son titre et la question en cours", () => {
+    const microTest = {
+      id: "mt2",
+      position: 2,
+      archivedAt: null,
+      title: "  Inscription  ",
+      questionCount: 4,
+    };
+    expect(decided({ kind: "inProgress", microTest, questionIndex: 1 })).toBe(
+      t("bot.tester.next.inProgress", { title: "Inscription", number: 2, count: 4 }),
+    );
+    expect(decided({ kind: "inProgress", microTest: null, questionIndex: 0 })).toBe(
+      t("bot.tester.next.inProgressUntitled"),
+    );
+  });
+
+  it.each([
+    ["PAUSED", t("bot.tester.state.PAUSED", { campaignName })],
+    ["INACTIVE", t("bot.tester.state.INACTIVE", { campaignName })],
+    ["UNREACHABLE", t("bot.tester.state.UNREACHABLE", { campaignName })],
+  ] as const)("testeur %s : explique pourquoi rien ne part", (testerStatus, expected) => {
+    expect(decided({ kind: "testerState" }, testerStatus)).toBe(expected);
+  });
+
+  it("campagne en pause, terminée, tout fini, rien de prêt", () => {
+    expect(decided({ kind: "campaignPaused" })).toBe(
+      t("bot.tester.where.campaignPaused", { ownerName: "Léa" }),
+    );
+    expect(decided({ kind: "campaignOver" })).toBe(t("bot.tester.where.campaignDone"));
+    expect(decided({ kind: "allDone" })).toBe(t("bot.tester.where.allDone"));
+    expect(decided({ kind: "notReady" })).toBe(t("bot.tester.next.notReady", { campaignName }));
+  });
+
+  it("testeur inconnu ou autre compte", () => {
+    expect(nextNowContent({ status: "unknownTester" })).toBe(t("bot.tester.unknown"));
+    expect(nextNowContent({ status: "notYou" })).toBe(t("bot.tester.notYou"));
   });
 });

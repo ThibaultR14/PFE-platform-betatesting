@@ -18,6 +18,7 @@ import {
   askButtonId,
   campaignPickId,
   infoButtonId,
+  nextButtonId,
   pauseButtonId,
   resumeButtonId,
   stopButtonId,
@@ -28,6 +29,7 @@ import {
 } from "../discord/tester/custom-id";
 import { cut, DISCORD_MESSAGE_MAX, formatDelay, quote } from "../microtest/message";
 import { noEmbed, PRIVACY_PATH } from "../welcome/message";
+import type { NextNowResult } from "./next-now";
 import type { OngoingCampaign, TesterOverview } from "./overview";
 import type { ChangeStatusResult } from "./status";
 
@@ -84,6 +86,24 @@ export function testerPanel(testerId: string, status: TesterStatus): ActionRow[]
       )
       .toJSON(),
   ];
+}
+
+/**
+ * Boutons du message de fin d'un micro-test : ⏭️ « Micro-test suivant » au-dessus du panneau quand
+ * le suivant peut être demandé tout de suite (`offersNextNow`), sinon le panneau seul.
+ */
+export function completionComponents(
+  testerId: string,
+  status: TesterStatus,
+  offerNext: boolean,
+): ActionRow[] {
+  const panel = testerPanel(testerId, status);
+  if (!offerNext) return panel;
+  const next = new ButtonBuilder()
+    .setCustomId(nextButtonId(testerId))
+    .setLabel(t("bot.tester.button.next"))
+    .setStyle(ButtonStyle.Primary);
+  return [new ActionRowBuilder<ButtonBuilder>().addComponents(next).toJSON(), ...panel];
 }
 
 /** Titre d'un panneau affiché seul (`/aide`, choix dans le menu). */
@@ -260,6 +280,38 @@ export function statusChangeContent(action: TesterAction, result: ChangeStatusRe
   }
   // Déjà dans le statut visé, ou action impossible dans ce statut : on décrit le statut actuel.
   return stateLine(testerStatus, campaignName);
+}
+
+/** Réponse à `/suivant` (#105), selon ce que la règle a décidé. */
+export function nextNowContent(result: NextNowResult): string {
+  if (result.status === "unknownTester") return t("bot.tester.unknown");
+  if (result.status === "notYou") return t("bot.tester.notYou");
+
+  const { outcome, campaignName, ownerName, testerStatus } = result;
+  switch (outcome.kind) {
+    case "sent":
+      return t("bot.tester.next.sent", { campaignName });
+    case "testerState":
+      return stateLine(testerStatus, campaignName);
+    case "campaignOver":
+      return t("bot.tester.where.campaignDone");
+    case "campaignPaused":
+      return t("bot.tester.where.campaignPaused", { ownerName });
+    case "inProgress": {
+      const { microTest, questionIndex } = outcome;
+      if (!microTest) return t("bot.tester.next.inProgressUntitled");
+      const count = microTest.questionCount;
+      return t("bot.tester.next.inProgress", {
+        title: cut(microTest.title.trim(), TITLE_MAX),
+        number: Math.min(questionIndex + 1, Math.max(count, 1)),
+        count,
+      });
+    }
+    case "allDone":
+      return t("bot.tester.where.allDone");
+    case "notReady":
+      return t("bot.tester.next.notReady", { campaignName });
+  }
 }
 
 /** Paragraphes non vides, séparés par une ligne vide, dans la limite d'un message Discord. */

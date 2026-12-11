@@ -9,12 +9,13 @@ import {
 } from "discord.js";
 import type { DmMessage } from "../../messaging";
 import type { DmRecipient } from "../../outbound";
-import { testerPanel } from "../../tester/message";
+import { completionComponents } from "../../tester/message";
 import type { AfterAnswer, AnswerRequest, RecordAnswerResult } from "../../microtest/answer";
 import {
   answeredContent,
   buildQuestionMessage,
   completionContent,
+  offersNextNow,
   staleContent,
 } from "../../microtest/message";
 import type { BotButton, BotModal, BotSelect, ComponentInteraction } from "../buttons/types";
@@ -197,9 +198,14 @@ async function sendNext(
   const to = { testerId, discordUserId: interaction.user.id };
   if (then.kind === "completed") {
     const now = deps.now?.() ?? new Date();
+    const paused = then.testerStatus === "PAUSED";
     await deps.send(to, {
-      content: completionContent(then.progress, then.nextAt, now, then.testerStatus === "PAUSED"),
-      components: testerPanel(testerId, then.testerStatus),
+      content: completionContent(then.progress, then.nextAt, now, paused),
+      components: completionComponents(
+        testerId,
+        then.testerStatus,
+        offersNextNow(then.nextAt, now, paused),
+      ),
     });
     return;
   }

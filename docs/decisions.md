@@ -2,6 +2,16 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-11 - Bouton ⏭️ et `/suivant` : le testeur peut lever le délai entre deux micro-tests
+
+- Contexte : #105. Le délai entre deux micro-tests (`cadenceHours`, 48 h par défaut) est réglé par le porteur. Un testeur motivé qui voulait enchaîner devait attendre.
+- Décision :
+  - **bouton ⏭️ « Micro-test suivant » sous le message de fin d'un micro-test**, et la commande `/suivant` (chaque bouton du testeur a sa commande), toujours permis : le délai est un plafond de sollicitation pour ne pas lasser le testeur, pas une contrainte du porteur. Seul ce délai est levé ; les autres conditions d'envoi de `core.isDue` restent (testeur actif, campagne lancée avant sa date limite) ;
+  - **un micro-test à la fois** : avec un micro-test en cours, `/suivant` demande de le finir. Le suivant n'est d'ailleurs planifié qu'à la fin du précédent ;
+  - **pas de nouvelle tâche** : l'assignment planifié est avancé à maintenant, puis `send-microtest` est placée avec la clé du scheduler. Rejouer ne crée pas de doublon, et si la file refuse, le scheduler l'envoie au tick suivant ;
+  - le bouton n'apparaît que si le suivant est à une heure ou plus et le testeur pas en pause ; une fois le micro-test envoyé, il disparaît du message.
+- Alternatives écartées : le bouton dans le panneau lui-même (le panneau suit aussi l'accueil, `/aide` et les réponses du porteur, où il n'a pas toujours de sens) ; la commande seule (peu visible : le testeur ne la découvre qu'en lisant l'aide) ; un réglage du porteur pour autoriser ou non l'enchaînement (changement de schéma, à ajouter si un porteur veut tester la mémorisation dans la durée).
+
 ## 2026-12-10 - Messages du bot : la campagne et le rang du micro-test, comptés sur les micro-tests actifs
 
 - Contexte : #100. Le message d'un micro-test ne donnait que son titre : un testeur qui le reçoit deux jours après le précédent, ou qui participe à plusieurs campagnes, ne savait plus d'où il venait ni où il en était.

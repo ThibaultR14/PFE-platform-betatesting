@@ -14,6 +14,7 @@ import {
   buildMicroTestMessage,
   buildQuestionMessage,
   completionContent,
+  offersNextNow,
   displayOptions,
   DISCORD_MESSAGE_MAX,
   formatDelay,
@@ -425,12 +426,13 @@ describe("fin du micro-test", () => {
 
   const progress = { campaignName: "Covoit", completed: 2, total: 4 };
 
-  it("merci, la progression dans la campagne, puis le suivant ou la fin", () => {
+  it("merci, la progression dans la campagne, puis le suivant (et /suivant) ou la fin", () => {
     expect(completionContent(progress, inHours(48), now)).toBe(
       [
         t("bot.answer.completed"),
         "📊 **Covoit** : 2 micro-tests terminés sur 4.",
         t("bot.answer.nextIn", { delay: "2 jours" }),
+        t("bot.answer.skipWait"),
       ].join("\n"),
     );
     expect(completionContent({ ...progress, completed: 4 }, null, now)).toBe(
@@ -440,7 +442,17 @@ describe("fin du micro-test", () => {
         t("bot.answer.last"),
       ].join("\n"),
     );
-    expect(completionContent(progress, now, now)).toContain(t("bot.answer.nextSoon"));
+    const soon = completionContent(progress, now, now);
+    expect(soon).toContain(t("bot.answer.nextSoon"));
+    expect(soon).not.toContain("/suivant");
+  });
+
+  it("propose le suivant tout de suite s'il arrive dans une heure ou plus, hors pause", () => {
+    expect(offersNextNow(inHours(48), now, false)).toBe(true);
+    expect(offersNextNow(inHours(1), now, false)).toBe(true);
+    expect(offersNextNow(inHours(0.5), now, false)).toBe(false);
+    expect(offersNextNow(inHours(48), now, true)).toBe(false);
+    expect(offersNextNow(null, now, false)).toBe(false);
   });
 
   it("singulier pour 0 et 1 micro-test terminé", () => {
