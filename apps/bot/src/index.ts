@@ -85,7 +85,7 @@ async function connectDiscord(
   jobs: JobSender,
 ): Promise<Client> {
   try {
-    const tester = createTesterDeps(db, config.webUrl);
+    const tester = createTesterDeps(db, jobs, config.webUrl);
     const announce = createAnnounceDeps(db, jobs, config.webUrl);
     return await startDiscord(discordConfig, createCommands(tester, announce), (client) =>
       createComponents({

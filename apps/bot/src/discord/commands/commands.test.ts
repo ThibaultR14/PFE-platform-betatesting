@@ -8,7 +8,12 @@ import {
 } from "discord.js";
 import { describe, expect, it } from "vitest";
 import { buildAnnouncement } from "../../announce/message";
-import { panelHeader, statusChangeContent, testerPanel } from "../../tester/message";
+import {
+  nextNowContent,
+  panelHeader,
+  statusChangeContent,
+  testerPanel,
+} from "../../tester/message";
 import { fakeAnnounceDeps, fakeAnnouncement } from "../announce/fake-deps";
 import { fakeInteraction, type FakeGuild } from "../fake-interaction";
 import { fakeCampaign, fakeTesterDeps } from "../tester/fake-deps";
@@ -16,6 +21,7 @@ import { askModal } from "../../question/message";
 import { aide } from "./aide";
 import { annonce } from "./annonce";
 import { commandMap, createCommands } from "./index";
+import { suivant } from "./next";
 import { question } from "./question";
 import { testerCommand } from "./tester";
 
@@ -38,10 +44,11 @@ describe("commandes", () => {
     }
   });
 
-  it("existent toutes : /aide, /question, /pause, /reprendre, /stop, /annonce-campagne", () => {
+  it("existent toutes : /aide, /question, /suivant, /pause, /reprendre, /stop, /annonce-campagne", () => {
     expect(commands.map((c) => c.data.name)).toEqual([
       "aide",
       "question",
+      "suivant",
       "pause",
       "reprendre",
       "stop",
@@ -215,6 +222,65 @@ describe("/question", () => {
     expect(options).toMatchObject({ flags: MessageFlags.Ephemeral });
     expect(options?.components?.[0]?.components[0]).toMatchObject({
       custom_id: "campaign:question",
+    });
+  });
+});
+
+describe("/suivant", () => {
+  it("sans campagne en cours : le dit, sans rien envoyer", async () => {
+    const { deps, nextNow } = fakeTesterDeps();
+    const { interaction, reply } = fakeInteraction("suivant");
+    await suivant(deps).execute(interaction);
+    expect(nextNow).not.toHaveBeenCalled();
+    expect(reply).toHaveBeenCalledExactlyOnceWith({
+      content: t("bot.tester.noCampaign"),
+      flags: MessageFlags.Ephemeral,
+    });
+  });
+
+  it("une seule campagne : envoie tout de suite le micro-test suivant", async () => {
+    const { deps, nextNow } = fakeTesterDeps({ campaigns: [fakeCampaign()] });
+    const { interaction, reply } = fakeInteraction("suivant", { userId: "42" });
+    await suivant(deps).execute(interaction);
+    expect(nextNow).toHaveBeenCalledExactlyOnceWith("tester-1", "42");
+    expect(reply).toHaveBeenCalledExactlyOnceWith({
+      content: nextNowContent({
+        status: "decided",
+        outcome: { kind: "sent" },
+        testerStatus: "ACTIVE",
+        campaignName: "Appli de covoiturage",
+        ownerName: "Léa",
+      }),
+      flags: MessageFlags.Ephemeral,
+    });
+  });
+
+  it("refus (micro-test en cours…) : le message de la règle", async () => {
+    const next = {
+      status: "decided",
+      outcome: { kind: "inProgress", microTest: null, questionIndex: 0 },
+      testerStatus: "ACTIVE",
+      campaignName: "Appli de covoiturage",
+      ownerName: "Léa",
+    } as const;
+    const { deps } = fakeTesterDeps({ campaigns: [fakeCampaign()], next });
+    const { interaction, reply } = fakeInteraction("suivant");
+    await suivant(deps).execute(interaction);
+    expect(reply).toHaveBeenCalledExactlyOnceWith({
+      content: t("bot.tester.next.inProgressUntitled"),
+      flags: MessageFlags.Ephemeral,
+    });
+  });
+
+  it("plusieurs campagnes : demande laquelle, sans rien envoyer", async () => {
+    const { deps, nextNow } = fakeTesterDeps({ campaigns: twoCampaigns });
+    const { interaction, reply } = fakeInteraction("suivant");
+    await suivant(deps).execute(interaction);
+    expect(nextNow).not.toHaveBeenCalled();
+    const options = reply.mock.calls[0]?.[0];
+    expect(options?.content).toBe(t("bot.tester.pick.next"));
+    expect(options?.components?.[0]?.components[0]).toMatchObject({
+      custom_id: "campaign:next",
     });
   });
 });

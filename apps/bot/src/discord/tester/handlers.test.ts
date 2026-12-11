@@ -4,6 +4,7 @@ import type { AskResult } from "../../question/ask";
 import { askModal, askResultContent } from "../../question/message";
 import {
   infoContent,
+  nextNowContent,
   panelHeader,
   statusChangeContent,
   stopConfirmation,
@@ -11,6 +12,7 @@ import {
   untilContent,
   whereContent,
 } from "../../tester/message";
+import type { NextNowResult } from "../../tester/next-now";
 import type { ChangeStatusResult } from "../../tester/status";
 import { componentMap } from "../buttons";
 import { ephemeral } from "../commands/types";
@@ -144,6 +146,52 @@ describe("⏸ Pause et ▶️ Reprendre", () => {
   });
 });
 
+describe("⏭️ Micro-test suivant", () => {
+  const sent = {
+    status: "decided",
+    outcome: { kind: "sent" },
+    testerStatus: "ACTIVE",
+    ...names,
+  } as const;
+
+  it("envoyé : le bouton disparaît (le panneau reste), puis une confirmation éphémère", async () => {
+    const { deps, nextNow } = fakeTesterDeps({ next: sent });
+    const { interaction, update, followUp, reply } = fakeButtonInteraction("next:tester-1", {
+      userId: "42",
+      messageContent: "🎉 Micro-test terminé, merci !",
+    });
+    await button("next", deps).execute(interaction, "tester-1");
+    expect(nextNow).toHaveBeenCalledExactlyOnceWith("tester-1", "42");
+    expect(update).toHaveBeenCalledExactlyOnceWith({
+      content: "🎉 Micro-test terminé, merci !",
+      components: testerPanel("tester-1", "ACTIVE"),
+    });
+    expect(followUp).toHaveBeenCalledExactlyOnceWith(ephemeral(nextNowContent(sent)));
+    expect(reply).not.toHaveBeenCalled();
+  });
+
+  it("refusé (micro-test en cours) : réponse éphémère, le message ne change pas", async () => {
+    const next: NextNowResult = {
+      ...sent,
+      outcome: { kind: "inProgress", microTest: null, questionIndex: 0 },
+    };
+    const { deps } = fakeTesterDeps({ next });
+    const { interaction, update, reply } = fakeButtonInteraction("next:tester-1");
+    await button("next", deps).execute(interaction, "tester-1");
+    expect(update).not.toHaveBeenCalled();
+    expect(reply).toHaveBeenCalledExactlyOnceWith(
+      ephemeral(t("bot.tester.next.inProgressUntitled")),
+    );
+  });
+
+  it("autre compte Discord : refusé", async () => {
+    const { deps } = fakeTesterDeps({ next: { status: "notYou" } });
+    const { interaction, reply } = fakeButtonInteraction("next:tester-1");
+    await button("next", deps).execute(interaction, "tester-1");
+    expect(reply).toHaveBeenCalledExactlyOnceWith(ephemeral(t("bot.tester.notYou")));
+  });
+});
+
 describe("🛑 Stop", () => {
   it("demande confirmation, sans rien changer", async () => {
     const { deps, changeStatus } = fakeTesterDeps();
@@ -236,6 +284,25 @@ describe("menu de choix de la campagne", () => {
     expect(changeStatus).not.toHaveBeenCalled();
     expect(overview).not.toHaveBeenCalled();
     expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("next : envoie le micro-test suivant de la campagne choisie et affiche le résultat", async () => {
+    const { deps, nextNow, changeStatus } = fakeTesterDeps();
+    const { interaction, update } = fakeSelectInteraction("campaign:next", ["tester-2"], {
+      userId: "42",
+    });
+    await select(deps).execute(interaction, "next");
+    expect(nextNow).toHaveBeenCalledExactlyOnceWith("tester-2", "42");
+    expect(changeStatus).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledExactlyOnceWith({
+      content: nextNowContent({
+        status: "decided",
+        outcome: { kind: "sent" },
+        testerStatus: "ACTIVE",
+        ...names,
+      }),
+      components: [],
+    });
   });
 
   it("action inconnue (ancien message) : rien ne change", async () => {

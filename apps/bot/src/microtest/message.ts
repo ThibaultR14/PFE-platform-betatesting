@@ -316,7 +316,7 @@ export interface CompletionProgress {
 
 /**
  * Message de fin de micro-test : merci, la progression dans la campagne, puis quand arrive le
- * suivant.
+ * suivant, et qu'on peut le demander tout de suite (bouton ⏭️ ou `/suivant`, #105).
  * `nextAt` vaut `null` s'il n'y en a pas (dernier micro-test, ou suivant après la date limite).
  * Testeur en pause (`paused`) : le suivant attend qu'il reprenne.
  */
@@ -338,13 +338,22 @@ export function completionContent(
   ];
   if (!nextAt) lines.push(t("bot.answer.last"));
   else if (paused) lines.push(t("bot.answer.paused"));
+  else if (!offersNextNow(nextAt, now, paused)) lines.push(t("bot.answer.nextSoon"));
   else {
-    const hours = hoursBetween(now, nextAt);
     lines.push(
-      hours < 1 ? t("bot.answer.nextSoon") : t("bot.answer.nextIn", { delay: formatDelay(hours) }),
+      t("bot.answer.nextIn", { delay: formatDelay(hoursBetween(now, nextAt)) }),
+      t("bot.answer.skipWait"),
     );
   }
   return lines.join("\n");
+}
+
+/**
+ * Vrai si le message de fin propose de recevoir le suivant tout de suite (bouton ⏭️, #105) : il y
+ * en a un, le testeur n'est pas en pause, et il arrive dans une heure ou plus.
+ */
+export function offersNextNow(nextAt: Date | null, now: Date, paused: boolean): boolean {
+  return nextAt !== null && !paused && hoursBetween(now, nextAt) >= 1;
 }
 
 /** Délai arrondi, en heures sous un jour, en jours au-delà. */

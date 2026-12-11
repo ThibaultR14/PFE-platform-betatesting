@@ -31,7 +31,7 @@ Le porteur décrit son produit, l'IA génère un **plan de test** (le « corpus 
    - Types de question : texte libre, note de 1 à 5, choix unique ou multiple, oui/non.
    - Une **banque de questions types** (facilité 1–5, NPS, « qu'est-ce qui vous a bloqué ? »…) à insérer dans le corpus.
    - Le corpus **reste modifiable pendant la campagne**. Une modification ne touche que les micro-tests pas encore envoyés à un testeur, et chaque réponse garde une copie de la question telle qu'elle a été posée.
-4. **Rythme et relances** : délai entre deux micro-tests (par ex. 48 h). Le suivant part quand le précédent est fini **et** que le délai est passé. Relance 1 à J+24 h, relance 2 à J+72 h, puis le testeur passe « inactif ». Tous ces délais sont réglables. Un bouton « relancer maintenant » est aussi prévu.
+4. **Rythme et relances** : délai entre deux micro-tests (par ex. 48 h). Le suivant part quand le précédent est fini **et** que le délai est passé, ou dès que le testeur le demande (⏭️ ou `/suivant`). Relance 1 à J+24 h, relance 2 à J+72 h, puis le testeur passe « inactif ». Tous ces délais sont réglables. Un bouton « relancer maintenant » est aussi prévu.
 5. **Recruter des testeurs**, de deux façons :
    - **Lien d'invitation de campagne** : le testeur clique, se connecte avec Discord, donne son accord, puis rejoint le serveur commun de la plateforme. Le bot peut alors lui écrire en message privé.
    - **Bot ajouté au serveur du porteur** : le porteur invite le bot sur son serveur, qui publie une annonce avec un bouton **« Participer »**. Le bot n'écrit jamais en privé à un membre qui n'a pas accepté, pour éviter que Discord le considère comme un spammeur.
@@ -47,7 +47,7 @@ Le porteur décrit son produit, l'IA génère un **plan de test** (le « corpus 
 
 1. **Premier message** : qui est le bot, pour quelle campagne et quel porteur, combien de temps ça prend, lien vers le produit, lien vers la page de confidentialité, puis un bouton **« J'accepte de participer »**. Aucun micro-test n'est envoyé avant cet accord.
 2. **Réception d'un micro-test** : les questions arrivent une par une dans la conversation (boutons pour les notes et les choix, saisie libre pour le texte). Un lien « répondre sur le web » ouvre une page de secours pour les tests longs ou pour joindre une capture d'écran. Les deux voies enregistrent les réponses au même endroit.
-3. **Boutons et commandes de base**, sans passer par le porteur : ℹ️ _Qui es-tu ?_, ⏰ _Jusqu'à quand ?_, 📊 _Où j'en suis ?_, ⏸ _Pause_, 🛑 _Stop_ (désinscription immédiate), ❓ _Poser une question au porteur_. Ils existent aussi en commandes `/aide`, `/pause`, `/stop`, `/question`.
+3. **Boutons et commandes de base**, sans passer par le porteur : ℹ️ _Qui es-tu ?_, ⏰ _Jusqu'à quand ?_, 📊 _Où j'en suis ?_, ⏸ _Pause_, 🛑 _Stop_ (désinscription immédiate), ❓ _Poser une question au porteur_. Ils existent aussi en commandes `/aide`, `/pause`, `/stop`, `/question`. Le testeur qui veut enchaîner clique sur ⏭️ _Micro-test suivant_ (sous le message de fin d'un micro-test) ou tape `/suivant` pour recevoir le suivant sans attendre le délai (#105).
 4. **Relances** automatiques pour le micro-test suivant ou en cas de silence.
 5. **Si le bot ne peut plus écrire** (messages privés fermés, serveur quitté) : le testeur passe « injoignable » et reçoit le lien de la page web par email si on a son adresse.
 

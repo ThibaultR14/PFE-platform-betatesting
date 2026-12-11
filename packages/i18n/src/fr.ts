@@ -30,6 +30,10 @@ export const fr = {
         name: "question",
         description: "Poser une question au porteur du projet : je t'enverrai sa réponse ici",
       },
+      suivant: {
+        name: "suivant",
+        description: "Recevoir tout de suite le micro-test suivant, sans attendre le délai prévu",
+      },
       // Pour les porteurs (#29) : le seul nom de commande avec un tiret.
       annonce: {
         name: "annonce-campagne",
@@ -45,6 +49,7 @@ export const fr = {
         "**Commandes**\n" +
         "• `/aide` : afficher ce message, avec les boutons de ta campagne\n" +
         "• `/question` : poser une question au porteur du projet\n" +
+        "• `/suivant` : recevoir tout de suite le micro-test suivant, sans attendre\n" +
         "• `/pause` et `/reprendre` : faire une pause, puis reprendre\n" +
         "• `/stop` : quitter une campagne\n" +
         "• `/annonce-campagne` : pour les porteurs, publier l'annonce de ta campagne dans un salon de ton serveur",
@@ -132,6 +137,10 @@ export const fr = {
       progressMany: "📊 **{campaignName}** : {completed} micro-tests terminés sur {total}.",
       nextIn: "Le prochain arrive dans environ {delay}.",
       nextSoon: "Le prochain arrive dans quelques instants.",
+      // Après `nextIn` (#105) : le délai n'est pas une obligation. Nomme le bouton
+      // `bot.tester.button.next`, sans son emoji.
+      skipWait:
+        "Pas envie d'attendre ? Clique sur « Micro-test suivant » (ou tape `/suivant`) pour le recevoir tout de suite.",
       last: "C'était le dernier micro-test de cette campagne. Merci beaucoup pour ton aide !",
       paused: "Tu es en pause : le prochain partira quand tu reprendras.",
       delay: {
@@ -160,6 +169,8 @@ export const fr = {
         stop: "🛑 Stop",
         stopConfirm: "Oui, quitter la campagne",
         question: "❓ Poser une question",
+        // Sous le message de fin d'un micro-test seulement (#105).
+        next: "⏭️ Micro-test suivant",
       },
       // Menu de choix de la campagne : texte du menu (150 caractères max) et question au-dessus.
       pickCampaign: "Choisis la campagne",
@@ -169,6 +180,7 @@ export const fr = {
         resume: "Tu participes à plusieurs campagnes. Laquelle veux-tu reprendre ?",
         stop: "Tu participes à plusieurs campagnes. Laquelle veux-tu quitter ?",
         question: "Tu participes à plusieurs campagnes. À quel projet veux-tu poser ta question ?",
+        next: "Tu participes à plusieurs campagnes. Pour laquelle veux-tu le micro-test suivant ?",
       },
       // Statut du testeur sous chaque campagne du menu : 100 caractères max.
       status: {
@@ -230,6 +242,17 @@ export const fr = {
       optedOut: "Tu as quitté **{campaignName}** : je ne t'enverrai plus rien pour cette campagne.",
       notYou: "Ces boutons ne te sont pas destinés.",
       unknown: "Cette participation n'existe plus.",
+      // `/suivant` (#105) : le micro-test suivant sans attendre le délai. Les refus liés au statut
+      // du testeur ou de la campagne reprennent les phrases de 📊 « Où j'en suis ? ».
+      next: {
+        sent: "⏭️ C'est parti : le micro-test suivant de **{campaignName}** arrive dans quelques instants, en message privé.",
+        inProgress:
+          "Termine d'abord le micro-test en cours, « {title} » (question {number}/{count}) : tu pourras demander le suivant juste après.",
+        inProgressUntitled:
+          "Termine d'abord le micro-test en cours : tu pourras demander le suivant juste après.",
+        notReady:
+          "Aucun autre micro-test de **{campaignName}** n'est prêt pour l'instant. Je te l'enverrai dès qu'il le sera.",
+      },
     },
     // Question au porteur (bouton ❓ et /question) et sa réponse, renvoyée par la tâche reply.
     question: {

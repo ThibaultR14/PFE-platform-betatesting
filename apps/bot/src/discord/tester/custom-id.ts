@@ -14,6 +14,8 @@ export const RESUME_PREFIX = "resume";
 export const STOP_PREFIX = "stop";
 /** « Oui, quitter la campagne » : désinscrit. */
 export const STOP_CONFIRM_PREFIX = "stopok";
+/** ⏭️ : envoie tout de suite le micro-test suivant (message de fin d'un micro-test, #105). */
+export const NEXT_PREFIX = "next";
 /** ❓ : ouvre la fenêtre de saisie d'une question au porteur. */
 export const ASK_PREFIX = "ask";
 /** Fenêtre de question envoyée, qu'elle vienne de ❓, du menu ou de `/question`. */
@@ -32,18 +34,21 @@ export const stopButtonId = (testerId: string): string => customId(STOP_PREFIX, 
 export const stopConfirmButtonId = (testerId: string): string =>
   customId(STOP_CONFIRM_PREFIX, testerId);
 export const askButtonId = (testerId: string): string => customId(ASK_PREFIX, testerId);
+export const nextButtonId = (testerId: string): string => customId(NEXT_PREFIX, testerId);
 export const askModalId = (testerId: string): string => customId(ASK_MODAL_PREFIX, testerId);
 
 /**
  * Ce qu'on fait de la campagne choisie dans le menu : afficher son panneau, poser une question au
- * porteur, ou une action sur le statut.
+ * porteur, recevoir le micro-test suivant (`/suivant`), ou une action sur le statut.
  */
-export type PickAction = "panel" | "question" | TesterAction;
+export type PickAction = "panel" | "question" | "next" | TesterAction;
 
 export const campaignPickId = (action: PickAction): string =>
   customId(CAMPAIGN_PICK_PREFIX, action);
 
 /** Décode l'action du menu. `null` si elle est inconnue (ancien message…). */
 export function parsePickAction(arg: string): PickAction | null {
-  return arg === "panel" || arg === "question" || isTesterAction(arg) ? arg : null;
+  return arg === "panel" || arg === "question" || arg === "next" || isTesterAction(arg)
+    ? arg
+    : null;
 }

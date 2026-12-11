@@ -230,6 +230,13 @@ export {
   type TesterJourney,
 } from "./journey";
 export {
+  nextNowDecision,
+  type NextNowAssignment,
+  type NextNowDecision,
+  type NextNowInput,
+  type NextNowMicroTest,
+} from "./next-now";
+export {
   campaignOver,
   fallbackEmailAssignment,
   fallbackEmailSent,
