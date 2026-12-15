@@ -26,6 +26,13 @@ describe("signTesterLink / verifyTesterLink", () => {
     expect(await verifyTesterLink(token, secret, after)).toBeNull();
   });
 
+  it("accepte une autre durée de validité (liens des emails)", async () => {
+    const token = await signTesterLink(claims, secret, now, 30);
+    const at = (days: number) => new Date(now.getTime() + days * DAY_MS);
+    expect(await verifyTesterLink(token, secret, at(29))).toEqual(claims);
+    expect(await verifyTesterLink(token, secret, at(31))).toBeNull();
+  });
+
   it("refuse un jeton modifié", async () => {
     const token = await signTesterLink(claims, secret, now);
     // Même signature, mais le contenu désigne un autre testeur.

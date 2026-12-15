@@ -1,10 +1,9 @@
 import {
-  nextNowDecision,
   PENDING_ASSIGNMENT_STATUS,
   type NextNowDecision,
   type NextNowMicroTest,
 } from "@microbeta/core";
-import type { PrismaClient, TesterStatus } from "@microbeta/db";
+import { lookupNextNow, type PrismaClient, type TesterStatus } from "@microbeta/db";
 import { enqueue, type JobSender } from "@microbeta/jobs";
 
 export interface NextNowDeps {
@@ -35,7 +34,7 @@ export type NextNowResult =
 
 /**
  * `/suivant` (#105) : envoie tout de suite le micro-test suivant du testeur, sans attendre le délai
- * entre deux micro-tests. La règle est `core.nextNowDecision`.
+ * entre deux micro-tests. La règle est `core.nextNowDecision` (`lookupNextNow`, partagé avec le site).
  *
  * Pour l'envoyer, l'assignment est avancé à `now` par une mise à jour conditionnelle (encore
  * planifié, pas encore à échéance), puis `send-microtest` est placée avec la clé du scheduler :
@@ -49,62 +48,9 @@ export async function sendNextNow(
   discordUserId: string,
   now: Date = new Date(),
 ): Promise<NextNowResult> {
-  const tester = await prisma.tester.findUnique({
-    where: { id: testerId },
-    select: {
-      discordUserId: true,
-      status: true,
-      consentAt: true,
-      assignments: {
-        select: {
-          id: true,
-          microTestId: true,
-          status: true,
-          scheduledAt: true,
-          currentQuestionIdx: true,
-        },
-      },
-      campaign: {
-        select: {
-          name: true,
-          status: true,
-          deadline: true,
-          owner: { select: { name: true } },
-          microTests: {
-            select: {
-              id: true,
-              position: true,
-              archivedAt: true,
-              title: true,
-              _count: { select: { questions: { where: { archivedAt: null } } } },
-            },
-          },
-        },
-      },
-    },
-  });
-  if (!tester) return { status: "unknownTester" };
-  if (tester.discordUserId !== discordUserId) return { status: "notYou" };
-
-  const { campaign } = tester;
-  const decision = nextNowDecision(
-    {
-      tester,
-      campaign,
-      microTests: campaign.microTests.map(({ _count, ...mt }) => ({
-        ...mt,
-        questionCount: _count.questions,
-      })),
-      assignments: tester.assignments,
-    },
-    now,
-  );
-  const described = {
-    status: "decided" as const,
-    testerStatus: tester.status,
-    campaignName: campaign.name,
-    ownerName: campaign.owner.name,
-  };
+  const lookup = await lookupNextNow(prisma, testerId, { discordUserId }, now);
+  if (lookup.status !== "decided") return lookup;
+  const { decision, ...described } = lookup;
   if (decision.kind !== "send") return { ...described, outcome: decision };
 
   await prisma.assignment.updateMany({

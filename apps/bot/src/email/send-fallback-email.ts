@@ -6,11 +6,10 @@ import {
   mayContact,
 } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
-import { PermanentJobError } from "@microbeta/jobs";
-import { errorText } from "../messaging";
 import { testerWebLink, type WebLinkConfig } from "../microtest/web-link";
+import { deliverEmail, emailRecipient } from "./deliver";
 import { buildFallbackEmail } from "./message";
-import { EmailRejectedError, type EmailSender } from "./sender";
+import type { EmailSender } from "./sender";
 
 export interface SendFallbackEmailDeps extends WebLinkConfig {
   prisma: PrismaClient;
@@ -125,34 +124,17 @@ export async function sendFallbackEmail(
     webUrl,
   });
 
-  try {
-    await email.send({
-      to: tester.email,
-      ...message,
-      idempotencyKey: `fallback-email/${jobId}`,
-    });
-  } catch (error) {
-    await prisma.outboundMessage.create({
-      data: { testerId, kind: "FALLBACK_EMAIL", status: "FAILED", error: errorText(error) },
-    });
-    if (error instanceof EmailRejectedError) {
-      throw new PermanentJobError(error.message, { cause: error });
-    }
-    throw error;
-  }
-
-  await prisma.$transaction([
-    ...(linked?.kind === "due"
-      ? [
-          prisma.assignment.updateMany({
-            where: { id: linked.id, status: "SCHEDULED" },
-            data: { status: "SENT", sentAt: now, currentQuestionIdx: 0 },
-          }),
-        ]
-      : []),
-    prisma.outboundMessage.create({
-      data: { testerId, kind: "FALLBACK_EMAIL", status: "SENT" },
-    }),
-  ]);
+  await deliverEmail({ prisma, email }, emailRecipient(tester), "FALLBACK_EMAIL", message, {
+    idempotencyKey: `fallback-email/${jobId}`,
+    onSent: () =>
+      linked?.kind === "due"
+        ? [
+            prisma.assignment.updateMany({
+              where: { id: linked.id, status: "SCHEDULED" },
+              data: { status: "SENT", sentAt: now, currentQuestionIdx: 0 },
+            }),
+          ]
+        : [],
+  });
   return "sent";
 }

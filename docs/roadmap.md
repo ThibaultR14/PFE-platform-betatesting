@@ -58,11 +58,12 @@
 
 ## V1 - MVP · Fin de MVP (`piste:commun`)
 
-| Issue                                                                    | ID  | Tâche                            | Dépend de                     |
-| ------------------------------------------------------------------------ | --- | -------------------------------- | ----------------------------- |
-| [#32](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/32) | C1  | Banc d'essai des modèles IA      | #10 (W6)                      |
-| [#33](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/33) | C2  | Déploiement en production        | #24 (B3), #12 (W8)            |
-| [#34](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/34) | C3  | Scénario de démo de bout en bout | #33 (C2), #15 (W11), #26 (B5) |
+| Issue                                                                      | ID  | Tâche                            | Dépend de                     |
+| -------------------------------------------------------------------------- | --- | -------------------------------- | ----------------------------- |
+| [#32](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/32)   | C1  | Banc d'essai des modèles IA      | #10 (W6)                      |
+| [#33](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/33)   | C2  | Déploiement en production        | #24 (B3), #12 (W8)            |
+| [#34](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/34)   | C3  | Scénario de démo de bout en bout | #33 (C2), #15 (W11), #26 (B5) |
+| [#107](https://github.com/ThibaultR14/PFE-platform-betatesting/issues/107) | B14 | Testeur par email, sans Discord  | #17 (W13), #26 (B5), #30 (B9) |
 
 ## V2 - Après MVP
 

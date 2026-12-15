@@ -114,6 +114,7 @@ describe("côté admin", () => {
   it("retrouve et efface toutes les participations d'un compte Discord", async () => {
     const david = await prisma.tester.findFirstOrThrow({ where: { email: { not: null } } });
     const discordUserId = david.discordUserId ?? "";
+    const identifier = { kind: "discord", discordUserId } as const;
     // Le même compte Discord dans une seconde campagne d'un autre porteur.
     const other = await prisma.user.create({
       data: { discordId: "100000000000000099", name: "Autre porteur" },
@@ -129,13 +130,13 @@ describe("côté admin", () => {
     await prisma.tester.create({
       data: {
         campaignId: otherCampaign.id,
-        discordUserId: david.discordUserId,
+        discordUserId,
         displayName: "David bis",
         source: "INVITE_LINK",
       },
     });
 
-    const records = await findTesterRecords(discordUserId);
+    const records = await findTesterRecords(identifier);
     expect(records.map((r) => r.campaignName).sort()).toEqual([
       "Appli de covoiturage étudiant",
       "Autre campagne",
@@ -146,15 +147,43 @@ describe("côté admin", () => {
       answers: 0,
     });
 
-    expect(await deleteTesterRecords(discordUserId)).toBe(2);
-    expect(await findTesterRecords(discordUserId)).toEqual([]);
+    expect(await deleteTesterRecords(identifier)).toBe(2);
+    expect(await findTesterRecords(identifier)).toEqual([]);
     expect(await traces(prisma, discordUserId)).toBe(0);
     expect(await traces(prisma, david.email ?? "")).toBe(0);
     expect(await prisma.tester.count()).toBe(SEED_COUNTS.tester - 1);
   });
 
   it("un compte inconnu : rien à effacer", async () => {
-    expect(await findTesterRecords("999999999999999999")).toEqual([]);
-    expect(await deleteTesterRecords("999999999999999999")).toBe(0);
+    const unknown = { kind: "discord", discordUserId: "999999999999999999" } as const;
+    expect(await findTesterRecords(unknown)).toEqual([]);
+    expect(await deleteTesterRecords(unknown)).toBe(0);
+  });
+
+  it("par email : testeur par email et email de secours, casse ignorée, sans joker", async () => {
+    const tester = (email: string, discordUserId: string | null) =>
+      prisma.tester.create({
+        data: {
+          campaignId,
+          channel: discordUserId ? "DISCORD" : "EMAIL",
+          discordUserId,
+          email,
+          displayName: email,
+          source: "INVITE_LINK",
+        },
+      });
+    await tester("jean_paul@example.fr", null);
+    await tester("Jean_Paul@example.fr", "100000000000000077");
+    // `_` est un joker de LIKE : cette adresse d'une autre personne ne doit pas partir avec.
+    const other = await tester("jeanxpaul@example.fr", null);
+
+    const identifier = { kind: "email", email: "jean_paul@EXAMPLE.fr" } as const;
+    expect((await findTesterRecords(identifier)).map((r) => r.displayName).sort()).toEqual([
+      "Jean_Paul@example.fr",
+      "jean_paul@example.fr",
+    ]);
+    expect(await deleteTesterRecords(identifier)).toBe(2);
+    expect(await findTesterRecords(identifier)).toEqual([]);
+    expect(await prisma.tester.findUnique({ where: { id: other.id } })).not.toBeNull();
   });
 });

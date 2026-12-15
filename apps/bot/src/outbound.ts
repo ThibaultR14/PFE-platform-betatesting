@@ -19,7 +19,7 @@ export interface DmRecipient {
 
 /**
  * Le compte Discord d'un testeur, d'après sa ligne. La base le garantit pour le canal DISCORD ; un
- * testeur par email (#107) n'en a pas.
+ * testeur par email (#107) n'en a pas, et passe par `email/deliver.ts`.
  */
 export function dmRecipient(tester: { id: string; discordUserId: string | null }): DmRecipient {
   if (!tester.discordUserId) throw new Error(`Testeur ${tester.id} sans compte Discord.`);
@@ -57,7 +57,7 @@ export type DeliveryOutcome = "sent" | "unreachable" | "failed";
 
 /**
  * Envoie un message privé à un testeur et le journalise dans `OutboundMessage`, qu'il parte ou non.
- * Tous les messages privés du bot passent par ici.
+ * Tous les messages privés du bot passent par ici (les emails : `email/deliver.ts`).
  *
  * En cas d'échec :
  * - messages privés fermés (`DmUnavailableError`) : le testeur `ACTIVE` passe `UNREACHABLE`, sinon le

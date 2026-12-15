@@ -16,6 +16,7 @@ import { discordDmSender } from "./discord/dm";
 import { throttleDms } from "./discord/throttle";
 import { createTesterDeps } from "./discord/tester";
 import { resendEmailSender } from "./email/resend";
+import { throttleEmails } from "./email/throttle";
 import { createJobHandlers } from "./jobs";
 import { createShutdown, type ShutdownStep } from "./shutdown";
 
@@ -34,7 +35,11 @@ if (!config.testerLinkSecret) {
 
 if (!config.email) {
   console.warn(
-    "[bot] RESEND_API_KEY et EMAIL_FROM absentes : l'email de secours des testeurs injoignables ne partira pas.",
+    "[bot] RESEND_API_KEY et EMAIL_FROM absentes : les testeurs inscrits par email ne recevront rien, ni les testeurs injoignables leur email de secours.",
+  );
+} else if (!config.webUrl || !config.testerLinkSecret) {
+  console.warn(
+    "[bot] PUBLIC_WEB_URL ou TESTER_LINK_SECRET absente : les testeurs inscrits par email ne recevront rien (leurs emails ne sont faits que de liens vers le site).",
   );
 }
 
@@ -54,7 +59,7 @@ const handlers = createJobHandlers({
   // réponses). Les messages qui suivent un clic du testeur partent sans attendre (`createComponents`).
   dm: discord ? throttleDms(discordDmSender(discord)) : null,
   jobs: boss,
-  email: config.email ? resendEmailSender(config.email) : null,
+  email: config.email ? throttleEmails(resendEmailSender(config.email)) : null,
   webUrl: config.webUrl,
   testerLinkSecret: config.testerLinkSecret,
 });

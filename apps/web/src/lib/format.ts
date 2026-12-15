@@ -24,6 +24,11 @@ export function formatTime(date: Date): string {
   return timeFormat.format(date);
 }
 
+/** Date et heure à Paris, sans les secondes, ex. « 20 déc. 2026 14:05 ». */
+export function formatShortDateTime(date: Date): string {
+  return `${formatDate(date)} ${formatTime(date).slice(0, 5)}`;
+}
+
 const decimalFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 
 /** Nombre à une décimale au plus, à la française, ex. « 3,5 ». */

@@ -13,6 +13,7 @@ import { changeTesterStatus } from "../tester/status";
 import { reminderTick } from "./reminder-tick";
 import { sendReminder, type SendReminderDeps } from "./send-reminder";
 import { discordTester } from "../fake-tester";
+import { noEmail } from "../fake-email";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 const SECRET = "s".repeat(32);
@@ -159,6 +160,7 @@ const deps = (dm: DmSender): SendReminderDeps => ({
   jobs: fakeJobs().jobs,
   webUrl: WEB_URL,
   testerLinkSecret: SECRET,
+  email: noEmail,
 });
 
 const reminderLog = (testerId: string) =>
@@ -390,7 +392,7 @@ describe("scheduler-tick : relances", () => {
     const early = await fixture({ sentHoursAgo: 23 });
     const { jobs, remindersFor } = fakeJobs();
 
-    await reminderTick({ prisma, jobs }, now);
+    await reminderTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
 
     expect(remindersFor(due.assignment.id)).toEqual([1]);
     expect(remindersFor(early.assignment.id)).toEqual([]);
@@ -400,8 +402,8 @@ describe("scheduler-tick : relances", () => {
     const { assignment } = await fixture();
     const { jobs, remindersFor } = fakeJobs();
 
-    await reminderTick({ prisma, jobs }, now);
-    await reminderTick({ prisma, jobs }, now);
+    await reminderTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
+    await reminderTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
 
     expect(remindersFor(assignment.id)).toEqual([1]);
   });
@@ -411,7 +413,7 @@ describe("scheduler-tick : relances", () => {
     const early = await fixture({ sentHoursAgo: 73, reminderCount: 1, lastReminderHoursAgo: 10 });
     const { jobs, remindersFor } = fakeJobs();
 
-    await reminderTick({ prisma, jobs }, now);
+    await reminderTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
 
     expect(remindersFor(due.assignment.id)).toEqual([2]);
     expect(remindersFor(early.assignment.id)).toEqual([]);
@@ -422,7 +424,7 @@ describe("scheduler-tick : relances", () => {
     await answerRating(assignment.id, rating, 2);
     const { jobs, remindersFor } = fakeJobs();
 
-    await reminderTick({ prisma, jobs }, now);
+    await reminderTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
 
     expect(remindersFor(assignment.id)).toEqual([]);
   });
@@ -432,7 +434,7 @@ describe("scheduler-tick : relances", () => {
     const early = await fixture({ sentHoursAgo: 121, reminderCount: 2, lastReminderHoursAgo: 10 });
     const { jobs, remindersFor } = fakeJobs();
 
-    const result = await reminderTick({ prisma, jobs }, now);
+    const result = await reminderTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
 
     expect(result.inactive).toBeGreaterThanOrEqual(1);
     const statusOf = async (id: string) =>
@@ -454,7 +456,7 @@ describe("scheduler-tick : relances", () => {
     });
     const { jobs, remindersFor } = fakeJobs();
 
-    await reminderTick({ prisma, jobs }, now);
+    await reminderTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
 
     for (const { assignment } of [paused, campaignPaused, done]) {
       expect(remindersFor(assignment.id)).toEqual([]);
@@ -484,7 +486,7 @@ describe("retour d'un testeur inactif", () => {
     // Le cycle repart : la relance 1 repose la question en cours, au lieu d'un passage en
     // inactif à la minute suivante.
     const { jobs, remindersFor } = fakeJobs();
-    await reminderTick({ prisma, jobs }, now);
+    await reminderTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
     expect(remindersFor(assignment.id)).toEqual([1]);
     const after = await prisma.tester.findUniqueOrThrow({ where: { id: tester.id } });
     expect(after.status).toBe("ACTIVE");
@@ -516,7 +518,7 @@ describe("retour d'un testeur inactif", () => {
 
     // Il vient de répondre : ni relance ni nouveau passage en inactif tout de suite.
     const { jobs, remindersFor } = fakeJobs();
-    await reminderTick({ prisma, jobs }, now);
+    await reminderTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
     expect(remindersFor(assignment.id)).toEqual([]);
     const still = await prisma.tester.findUniqueOrThrow({ where: { id: tester.id } });
     expect(still.status).toBe("ACTIVE");

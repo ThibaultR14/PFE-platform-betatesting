@@ -67,6 +67,7 @@ export async function participate(
 
   const registered = await registerTester(prisma, {
     campaignId,
+    channel: "DISCORD",
     discordUserId,
     displayName,
     source: "GUILD",

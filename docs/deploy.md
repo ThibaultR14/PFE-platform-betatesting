@@ -52,10 +52,18 @@ Une application **distincte** des bots de test de chacun (`docs/dev-setup.md`).
    | `DISCORD_HUB_GUILD_ID`   | étape 2                                                      |
    | `PUBLIC_WEB_URL`         | `<SITE>`                                                     |
    | `TESTER_LINK_SECRET`     | étape 0 (le même que le site)                                |
-   | `RESEND_API_KEY`         | resend.com → API Keys (facultative : email de secours, #30)  |
+   | `RESEND_API_KEY`         | resend.com → API Keys (testeurs par email #107, secours #30) |
    | `EMAIL_FROM`             | `Pipette <bot@<domaine vérifié chez Resend>>`                |
 
 4. **Deploy**. Dans les journaux : la phase _pre-deploy_ affiche les migrations appliquées, puis `[bot] Bot connecté en tant que Pipette#…` et `[bot] workers pg-boss démarrés`. Le bot apparaît en ligne dans le serveur commun.
+
+### Emails (Resend)
+
+Les testeurs inscrits par email (#107) reçoivent tout par Resend : confirmation, micro-tests, relances, réponses du porteur.
+
+- **Domaine vérifié obligatoire** : resend.com → **Domains** → ajouter le domaine et ses enregistrements DNS (SPF, DKIM). Sans lui, Resend n'écrit qu'à l'adresse de votre compte et refuse les autres (403). En attendant, mettre `TESTER_EMAIL_SIGNUP="off"` sur Vercel : la page d'invitation ne propose que Discord.
+- **Offre gratuite : 100 emails par jour, 3 000 par mois.** Compter 1 email par micro-test et par testeur, plus la confirmation et les relances. Au-delà, les envois échouent (visibles dans `/admin`). Les micro-tests repartent tout seuls quand le quota se libère ; une confirmation perdue se redemande en se réinscrivant.
+- `PUBLIC_WEB_URL` et `TESTER_LINK_SECRET` sont indispensables sur Railway : les emails ne sont faits que de liens vers le site. Changer `TESTER_LINK_SECRET` invalide tous les liens déjà envoyés.
 
 ## 4. Vercel : le site
 
@@ -79,6 +87,7 @@ Une application **distincte** des bots de test de chacun (`docs/dev-setup.md`).
    | `STRIPE_WEBHOOK_SECRET`    | étape 5                                                                       |
    | `STRIPE_PRICE_PRO_MONTHLY` | étape 5                                                                       |
    | `ADMIN_DISCORD_IDS`        | vos deux ids Discord, séparés par une virgule                                 |
+   | `TESTER_EMAIL_SIGNUP`      | `off` tant que Resend n'a pas de domaine vérifié, sinon ne pas la définir     |
 
    **Ne pas définir** en production : `DISCORD_API`, `STRIPE_API`, `AI_PROVIDER` (`fake` simulerait Discord, Stripe ou l'IA), `TEST_DATABASE_URL`.
 
@@ -97,6 +106,7 @@ Mode **test** : aucun vrai paiement, carte `4242 4242 4242 4242`. Le mode réel 
 - [ ] `<SITE>` s'affiche ; « Se connecter avec Discord » mène à `/app/campaigns` avec votre nom.
 - [ ] Une campagne créée, un corpus généré par l'IA (une ligne `AiUsage` dans `/admin`).
 - [ ] Le lien d'invitation, ouvert en navigation privée avec **un autre** compte Discord : le compte rejoint le serveur commun, le bot lui écrit, « J'accepte de participer » fonctionne, le micro-test arrive dans la minute.
+- [ ] Le même lien, « Continuer par email » avec une adresse extérieure à votre compte Resend : le mail de confirmation arrive (pas en indésirable), puis le micro-test dans la minute après l'accord.
 - [ ] Les réponses apparaissent dans le tableau de bord et l'onglet Réponses ; l'export CSV s'ouvre.
 - [ ] `/app/offre` → « Passer à Pro » avec la carte de test : l'offre passe à Pro.
 - [ ] `/admin` visible pour vos ids, 404 pour un autre compte.

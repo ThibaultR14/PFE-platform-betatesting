@@ -133,6 +133,7 @@ export async function acceptInvitation({
   // Limite revérifiée campagne verrouillée (même règle que le bouton « Participer » du bot).
   const registered = await registerTester(prisma, {
     campaignId: campaign.id,
+    channel: "DISCORD",
     discordUserId: session.discordUserId,
     displayName: session.displayName,
     source: "INVITE_LINK",

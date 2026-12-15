@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isAdminDiscordId, parseAdminDiscordIds, parseDiscordUserId } from "./admin";
+import {
+  isAdminDiscordId,
+  parseAdminDiscordIds,
+  parseDiscordUserId,
+  parseTesterIdentifier,
+} from "./admin";
 
 describe("parseAdminDiscordIds", () => {
   it("sépare par virgules, points-virgules ou espaces, et ignore les vides", () => {
@@ -50,6 +55,25 @@ describe("parseDiscordUserId", () => {
       42,
     ]) {
       expect(parseDiscordUserId(raw)).toBeNull();
+    }
+  });
+});
+
+describe("parseTesterIdentifier", () => {
+  it("reconnaît un id Discord ou un email", () => {
+    expect(parseTesterIdentifier(" 123456789012345678 ")).toEqual({
+      kind: "discord",
+      discordUserId: "123456789012345678",
+    });
+    expect(parseTesterIdentifier(" alice@exemple.fr ")).toEqual({
+      kind: "email",
+      email: "alice@exemple.fr",
+    });
+  });
+
+  it("refuse le reste", () => {
+    for (const raw of ["", "  ", "alice", "1234", undefined, 42]) {
+      expect(parseTesterIdentifier(raw)).toBeNull();
     }
   });
 });

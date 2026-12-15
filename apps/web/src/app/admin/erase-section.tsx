@@ -1,4 +1,4 @@
-import { parseDiscordUserId } from "@microbeta/core";
+import { parseTesterIdentifier } from "@microbeta/core";
 import { t } from "@microbeta/i18n";
 import { SearchIcon } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
@@ -10,13 +10,14 @@ import { findTesterRecords } from "@/server/tester-deletion";
 import { EraseTesterDialog } from "./erase-dialog";
 
 /**
- * Suppression RGPD sur demande : recherche en GET (`?discord=<id>`) des participations d'un compte
- * Discord, toutes campagnes confondues, puis « Tout supprimer » avec confirmation.
+ * Suppression RGPD sur demande : recherche en GET (`?testeur=<id Discord ou email>`) des
+ * participations d'un testeur, toutes campagnes confondues, puis « Tout supprimer » avec
+ * confirmation.
  */
 export async function EraseSection({ query }: { query: string | undefined }) {
-  const discordUserId = parseDiscordUserId(query);
-  const invalid = query !== undefined && query.trim() !== "" && !discordUserId;
-  const records = discordUserId ? await findTesterRecords(discordUserId) : null;
+  const identifier = parseTesterIdentifier(query);
+  const invalid = query !== undefined && query.trim() !== "" && !identifier;
+  const records = identifier ? await findTesterRecords(identifier) : null;
 
   return (
     <section aria-labelledby="erase-title" className="flex flex-col gap-3">
@@ -27,16 +28,15 @@ export async function EraseSection({ query }: { query: string | undefined }) {
 
       <form method="get" className="flex flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="erase-discord">{t("web.admin.erase.field")}</Label>
+          <Label htmlFor="erase-tester">{t("web.admin.erase.field")}</Label>
           <Input
-            id="erase-discord"
-            name="discord"
-            inputMode="numeric"
+            id="erase-tester"
+            name="testeur"
             autoComplete="off"
             defaultValue={query ?? ""}
             placeholder={t("web.admin.erase.placeholder")}
             aria-invalid={invalid || undefined}
-            aria-describedby={invalid ? "erase-discord-error" : undefined}
+            aria-describedby={invalid ? "erase-tester-error" : undefined}
             className="w-64 font-mono"
           />
         </div>
@@ -46,7 +46,7 @@ export async function EraseSection({ query }: { query: string | undefined }) {
         </Button>
       </form>
       {invalid && (
-        <p id="erase-discord-error" className="text-sm text-destructive-text">
+        <p id="erase-tester-error" className="text-sm text-destructive-text">
           {t("web.admin.erase.invalid")}
         </p>
       )}
@@ -56,7 +56,7 @@ export async function EraseSection({ query }: { query: string | undefined }) {
           {t("web.admin.erase.none")}
         </p>
       )}
-      {discordUserId && records && records.length > 0 && (
+      {query && records && records.length > 0 && (
         <div className="flex flex-col gap-3">
           <p className="text-sm" role="status">
             {records.length === 1
@@ -109,7 +109,7 @@ export async function EraseSection({ query }: { query: string | undefined }) {
               </tbody>
             </table>
           </div>
-          <EraseTesterDialog discordUserId={discordUserId} count={records.length} />
+          <EraseTesterDialog query={query} count={records.length} />
         </div>
       )}
     </section>

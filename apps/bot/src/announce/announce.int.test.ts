@@ -7,6 +7,7 @@ import { acceptConsent } from "../welcome/consent";
 import { sendWelcome } from "../welcome/send-welcome";
 import { announceableCampaigns, recordAnnouncement } from "./announce";
 import { participate } from "./participate";
+import { noEmail } from "../fake-email";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 const ownerIds: string[] = [];
@@ -184,7 +185,12 @@ describe("participate", () => {
     const testerId = welcome && "testerId" in welcome.data ? String(welcome.data.testerId) : "";
 
     const send = vi.fn<DmSender["send"]>(async () => {});
-    expect(await sendWelcome({ prisma, dm: { send }, jobs, webUrl: null }, testerId)).toBe("sent");
+    expect(
+      await sendWelcome(
+        { prisma, dm: { send }, jobs, webUrl: null, testerLinkSecret: null, email: noEmail },
+        testerId,
+      ),
+    ).toBe("sent");
     expect(send).toHaveBeenCalledOnce();
     expect(send.mock.calls[0]?.[0]).toBe(MEMBER_ID);
     expect(JSON.stringify(send.mock.calls[0]?.[1].components)).toContain(`consent:${testerId}`);

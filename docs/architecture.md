@@ -8,7 +8,7 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
                  ┌────────────────────────── Vercel ──────────────────────────┐
  Porteur ──────► │ apps/web (Next.js)                                         │
  (navigateur)    │  - pages porteur (campagnes, corpus, dashboard, inbox)     │
-                 │  - pages testeur /t/[token] (page web de secours)          │
+                 │  - pages testeur /t/[token], /participation/[token]        │
  Testeur ──────► │  - API routes : Auth.js, webhook Stripe, actions serveur   │
  (lien web)      └───────────────┬────────────────────────────────────────────┘
                                  │ Prisma                 ▲
@@ -31,7 +31,7 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 
 | Paquet          | Rôle                                                                                                      | Utilisé par |
 | --------------- | --------------------------------------------------------------------------------------------------------- | ----------- |
-| `packages/db`   | Schéma Prisma, migrations, client, données de démo                                                        | web, bot    |
+| `packages/db`   | Schéma Prisma, migrations, client, données de démo, actions d'un testeur partagées (accord, pause, stop…) | web, bot    |
 | `packages/core` | Logique métier pure et testable : calcul du prochain envoi, règles de relance, quotas, transitions d'état | web, bot    |
 | `packages/jobs` | Contrat des tâches pg-boss : noms, payloads Zod, clés anti-doublon, `enqueue()`, `registerWorkers()`      | web, bot    |
 | `packages/ai`   | Prompts, appels LLM, validation Zod, calcul de coût, écriture `AiUsage`                                   | web         |
@@ -62,7 +62,8 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
   - `recordAnnouncement` (`apps/bot/src/announce/announce.ts`) écrit `discordGuildId` et `announceChannelId` par une mise à jour conditionnelle (`ACTIVE`, même porteur). L'annonce est la **réponse publique** à l'interaction (webhook : aucun droit du bot dans le salon), sans mention (`allowedMentions: { parse: [] }`), avec le bouton `participate:<campaignId>`. L'onglet Réglages lie au salon (`core.discordChannelUrl`) ;
   - clic sur « Participer » : `participate` (`apps/bot/src/announce/participate.ts`), mêmes règles que le lien d'invitation (campagne `ACTIVE`, désinscrit pas réinscrit, `INVITED` → accueil replacé, limite de l'offre). Le `Tester` (`GUILD`, `INVITED`, nom affiché Discord) est créé par `registerTester` (`@microbeta/db`, partagé avec `acceptInvitation`), puis `send-welcome`. Réponse éphémère.
   - Seul ce clic crée un testeur : un membre qui ne clique pas n'existe pas pour le bot. Le serveur partagé qui permet les messages privés est celui du porteur.
-- **Dans les deux cas**, `send-welcome` envoie le message privé d'accueil avec le bouton « J'accepte de participer ». **Seul ce clic** renseigne `consentAt` et passe le testeur en `ACTIVE` (voir `docs/decisions.md`).
+- **Par email, sans Discord** (#107) : voir **2 ter**.
+- **Dans les deux premiers cas**, `send-welcome` envoie le message privé d'accueil avec le bouton « J'accepte de participer ». **Seul ce clic** renseigne `consentAt` et passe le testeur en `ACTIVE` (voir `docs/decisions.md`).
 - Le premier `Assignment` (micro-test n°1, `core.firstAssignment`) est planifié au moment du clic. Un double clic n'en crée qu'un.
 
 ### 2 bis. Lancement et cycle de vie de la campagne
@@ -71,6 +72,23 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 - « Lancer » (en-tête de la campagne) : `changeCampaignStatus` (`apps/web/src/server/campaign-status.ts`) verrouille la campagne, revérifie la transition et le corpus (`core.launchErrors` : au moins un micro-test, chacun avec au moins une question, aucune question vide, date limite à venir) dans la même transaction. Les erreurs s'affichent une par une, avec le micro-test en cause.
 - Pause : le scheduler n'envoie rien (`core.isDue` exige une campagne `ACTIVE`) ; à la reprise, ce qui est arrivé à échéance part au tick suivant.
 - Onglet Réglages : `cadenceHours`, `reminder1Hours`, `reminder2Hours` (`core.parseRhythmInput` : 1 à 720 h, relance 2 après relance 1), modifiables tant que la campagne n'est pas terminée. Valent pour les prochains envois.
+
+### 2 ter. Testeur par email (#107)
+
+`Tester.channel` (`DISCORD` ou `EMAIL`) est fixé à l'inscription. Un testeur `EMAIL` n'a pas de `discordUserId` (contrainte SQL `Tester_channel_contact_check`), et son adresse est unique dans la campagne (index partiel : deux testeurs Discord peuvent avoir la même adresse de secours).
+
+- **Inscription** : formulaire « Continuer par email » de `/join/[inviteCode]` (masqué avec `TESTER_EMAIL_SIGNUP="off"`) → `signUpByEmail` (`apps/web/src/server/email-signup.ts`) → `registerTester`, puis `send-welcome`. La réponse est **la même** pour une adresse nouvelle, inscrite ou désinscrite : la page est publique et ne doit pas dire qui participe.
+- **Mail de confirmation** : pas d'accord donné, donc pas de nom (l'adresse n'est pas vérifiée). Se réinscrire le redemande, 3 fois au plus, à 10 minutes d'intervalle (`core.mayResendConfirmation`).
+- **« Ma participation »** (`/participation/<jeton>`, `apps/web/src/server/participation.ts`) remplace les boutons du bot : accord, progression, pause, reprise, question, arrêt, micro-test suivant.
+  - Le jeton est un JWT signé avec `TESTER_LINK_SECRET` comme ceux de `/t/`, mais d'une autre audience (`core.signParticipationLink`) : l'un n'ouvre pas la page de l'autre. Il vaut **180 jours**, comme les liens `/t/` mis dans les emails : c'est le seul moyen de répondre et de se désinscrire.
+  - Les liens des emails portent une intention (`?action=pause`…) qui affiche une demande de confirmation. **Un GET ne change jamais rien** : des messageries ouvrent les liens pour les analyser.
+- **Actions partagées** (`packages/db/src/tester-actions.ts`) : `acceptConsent`, `changeTesterStatus`, `askOwner`, `lookupNextNow`. Le bot passe le compte Discord qui a cliqué, le site passe `"link"` après avoir vérifié le jeton. Mêmes règles pour les deux canaux.
+- **« Micro-test suivant »** : `startNextMicroTest` passe l'assignment `SENT` sans email et redirige vers sa page `/t/`.
+- **Envois** (`apps/bot`) : `send-welcome`, `send-microtest`, `reminder` et `reply` lisent `channel` et passent par `deliverEmail` (`email/deliver.ts`), le pendant de `deliverDm`. Mêmes vérifications, même journal `OutboundMessage`, mêmes mises à jour dans la même transaction.
+  - **Pas de doublon** : clé d'idempotence Resend tirée de ce qui est envoyé (`microtest/<assignmentId>`, `reminder/<assignmentId>/<n>/…`). Une tâche rejouée après un envoi réussi reçoit `409 invalid_idempotent_request` (le jeton a changé) : compté comme envoyé.
+  - **Échecs** : refus définitif de Resend → `FAILED` et `PermanentJobError`, le statut du testeur ne change pas (`UNREACHABLE` est réservé à Discord). 429, 5xx, réseau → nouvel essai.
+  - Emails espacés de 250 ms (`email/throttle.ts`).
+- **Scheduler** : il ne place des tâches que pour les canaux configurés (`availableChannels`, `jobs.ts`). Sans Discord, le bot sert les testeurs par email, et inversement.
 
 ### 3. Envoi, réponse, relance
 
@@ -159,7 +177,7 @@ Le _quoi_ est dans [SPEC.md](SPEC.md). Ce fichier décrit le _comment_.
 
 ### 8. Suppression RGPD d'un testeur
 
-- `apps/web/src/server/tester-deletion.ts` : supprime la ligne `Tester` ; la cascade (`onDelete: Cascade`) emporte `Assignment`, `Answer`, `TesterQuestion` et `OutboundMessage`. Côté porteur, `deleteOwnerTester` filtre sur `campaign.ownerId` (bouton dans la matrice du tableau de bord). Côté admin, `findTesterRecords` / `deleteTesterRecords` travaillent sur l'id Discord, toutes campagnes confondues (section de `/admin`, recherche `?discord=<id>`, validé par `core.parseDiscordUserId`).
+- `apps/web/src/server/tester-deletion.ts` : supprime la ligne `Tester` ; la cascade (`onDelete: Cascade`) emporte `Assignment`, `Answer`, `TesterQuestion` et `OutboundMessage`. Côté porteur, `deleteOwnerTester` filtre sur `campaign.ownerId` (bouton dans la matrice du tableau de bord). Côté admin, `findTesterRecords` / `deleteTesterRecords` travaillent sur l'id Discord ou l'email, toutes campagnes confondues (section de `/admin`, recherche `?testeur=<id Discord ou email>`, validé par `core.parseTesterIdentifier`). Par email : testeurs par email et emails de secours, casse ignorée.
 - Les tâches pg-boss déjà en file pour ce testeur relisent la BDD et s'arrêtent (`unknownTester`, `unknownAssignment`).
 
 ## Fiabilité des tâches
@@ -193,7 +211,7 @@ Le schéma qui fait foi est [`packages/db/prisma/schema.prisma`](../packages/db/
 
 **Unicités qui empêchent les doublons quand une tâche est rejouée :**
 
-- `Tester(campaignId, discordUserId)` ;
+- `Tester(campaignId, discordUserId)`, et `Tester(campaignId, email)` pour les testeurs par email ;
 - `Assignment(testerId, microTestId)` ;
 - `Answer(assignmentId, questionId)` : une réponse modifiée remplace l'ancienne.
 

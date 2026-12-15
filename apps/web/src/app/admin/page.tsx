@@ -51,7 +51,7 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
  */
 export default async function AdminPage({ searchParams }: { searchParams: SearchParams }) {
   await requireAdmin();
-  const discordQuery = first((await searchParams).discord);
+  const testerQuery = first((await searchParams).testeur);
   const [totals, months, failed] = await Promise.all([
     adminTotals(),
     aiCostsByMonth(),
@@ -213,7 +213,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
         )}
       </section>
 
-      <EraseSection query={discordQuery} />
+      <EraseSection query={testerQuery} />
     </main>
   );
 }

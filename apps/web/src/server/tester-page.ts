@@ -2,22 +2,31 @@ import "server-only";
 import {
   activeInOrder,
   beforeDeadline,
+  OPEN_ASSIGNMENT_STATUSES,
   parseAnswer,
   questionOptions,
   questionSnapshot,
   readWebAnswer,
+  signParticipationLink,
   statusAfterAnswer,
   verifyTesterLink,
   type AnswerError,
   type AnswerValue,
   type QuestionKind,
 } from "@microbeta/core";
-import { getPrisma, planNextAssignment, Prisma } from "@microbeta/db";
+import {
+  getPrisma,
+  lookupNextNow,
+  planNextAssignment,
+  Prisma,
+  type TesterChannel,
+} from "@microbeta/db";
 import { RESOURCE_ORDER, RESOURCE_SELECT, type ResourceRow } from "./resources";
 
 /*
- * Page web de secours du testeur (`/t/<jeton>`, W13). Pas de compte : le testeur est identifié par
- * le lien signé que le bot lui a envoyé (testeur + assignment, 7 jours). Les réponses sont
+ * Page web du testeur (`/t/<jeton>`, W13) : secours sur Discord, seul moyen de répondre pour un
+ * testeur par email (#107). Pas de compte : le testeur est identifié par le lien signé que le bot
+ * lui a envoyé (testeur + assignment, 7 jours dans Discord, 180 par email). Les réponses sont
  * enregistrées comme celles de Discord, et la fin du micro-test planifie le suivant avec le même
  * code que le bot (`planNextAssignment`).
  */
@@ -40,11 +49,31 @@ export interface PageQuestion {
   answered: { value: AnswerValue } | null;
 }
 
+/**
+ * Pour un testeur par email : la page remplace les boutons du bot, elle mène donc à « Ma
+ * participation ». `null` pour un testeur Discord.
+ */
+export interface EmailTesterLinks {
+  /** Jeton de la page « Ma participation ». */
+  participationToken: string;
+  /** Le micro-test suivant peut être ouvert sans attendre le délai (#105). */
+  canStartNext: boolean;
+}
+
+/** Ce que dit la page d'un micro-test terminé. */
+export interface CompletedMicroTest {
+  /** Envoi du suivant, s'il est planifié avant la date limite. */
+  nextAt: Date | null;
+  /** Le suivant est déjà envoyé ou commencé : celui-ci n'était pas le dernier. */
+  nextStarted: boolean;
+  emailTester: EmailTesterLinks | null;
+}
+
 export type TesterPage =
   | { status: "invalid" }
   | { status: "optedOut" }
   | { status: "notSent" }
-  | { status: "completed"; nextAt: Date | null }
+  | ({ status: "completed" } & CompletedMicroTest)
   | {
       status: "open";
       testerName: string;
@@ -54,6 +83,7 @@ export type TesterPage =
       /** Documents du micro-test (#83) : liens, et fichiers servis par `/t/<jeton>/documents/<id>`. */
       resources: ResourceRow[];
       questions: PageQuestion[];
+      emailTester: EmailTesterLinks | null;
     };
 
 type Db = Prisma.TransactionClient | ReturnType<typeof getPrisma>;
@@ -66,6 +96,26 @@ async function nextScheduled(db: Db, testerId: string, deadline: Date | null) {
     select: { scheduledAt: true },
   });
   return next && beforeDeadline(deadline, next.scheduledAt) ? next.scheduledAt : null;
+}
+
+async function hasOpenMicroTest(db: Db, testerId: string): Promise<boolean> {
+  const open = await db.assignment.count({
+    where: { testerId, status: { in: [...OPEN_ASSIGNMENT_STATUSES] } },
+  });
+  return open > 0;
+}
+
+async function emailTesterLinks(
+  tester: { id: string; channel: TesterChannel },
+  secret: string,
+  now: Date,
+): Promise<EmailTesterLinks | null> {
+  if (tester.channel !== "EMAIL") return null;
+  const next = await lookupNextNow(getPrisma(), tester.id, "link", now);
+  return {
+    participationToken: await signParticipationLink(tester.id, secret, now),
+    canStartNext: next.status === "decided" && next.decision.kind === "send",
+  };
 }
 
 /** Ce que la page affiche pour ce jeton. Tout ce qui ne va pas donne `invalid`, sans détail. */
@@ -82,7 +132,7 @@ export async function openTesterPage(
     select: {
       testerId: true,
       status: true,
-      tester: { select: { displayName: true, status: true } },
+      tester: { select: { id: true, displayName: true, status: true, channel: true } },
       microTest: {
         select: {
           id: true,
@@ -118,10 +168,13 @@ export async function openTesterPage(
   if (assignment.tester.status === "OPTED_OUT") return { status: "optedOut" };
   if (assignment.status === "SCHEDULED") return { status: "notSent" };
   const { campaign } = assignment.microTest;
+  const emailTester = await emailTesterLinks(assignment.tester, secret, now);
   if (assignment.status === "COMPLETED" || assignment.status === "SKIPPED") {
     return {
       status: "completed",
       nextAt: await nextScheduled(prisma, claims.testerId, campaign.deadline),
+      nextStarted: await hasOpenMicroTest(prisma, claims.testerId),
+      emailTester,
     };
   }
 
@@ -149,6 +202,7 @@ export async function openTesterPage(
       version: q.version,
       answered: answers.has(q.id) ? { value: answers.get(q.id) ?? null } : null,
     })),
+    emailTester,
   };
 }
 
@@ -156,7 +210,7 @@ export async function openTesterPage(
 export type WebSubmission = ReadonlyMap<string, { version: number; values: readonly string[] }>;
 
 export type SubmitResult =
-  | { status: "completed"; nextAt: Date | null }
+  | ({ status: "completed" } & CompletedMicroTest)
   | { status: "errors"; errors: Record<string, AnswerError> }
   /** Le micro-test a changé depuis l'ouverture de la page : rien n'est enregistré, recharger. */
   | { status: "stale" }
@@ -180,7 +234,7 @@ export async function submitWebAnswers(
   if (!claims) return { status: "invalid" };
   const { assignmentId, testerId } = claims;
 
-  return getPrisma().$transaction(async (tx) => {
+  const result = await getPrisma().$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Assignment" WHERE id = ${assignmentId} FOR UPDATE`;
     // Une requête à la fois : la transaction n'a qu'une connexion (voir recordAnswer du bot).
     const assignment = await tx.assignment.findUnique({
@@ -189,13 +243,13 @@ export async function submitWebAnswers(
         testerId: true,
         status: true,
         microTestId: true,
-        tester: { select: { status: true } },
+        tester: { select: { id: true, status: true, channel: true } },
       },
     });
-    if (!assignment || assignment.testerId !== testerId) return { status: "invalid" };
-    if (assignment.tester.status === "OPTED_OUT") return { status: "optedOut" };
-    if (assignment.status === "SCHEDULED") return { status: "notSent" };
-    if (!ANSWERABLE.has(assignment.status)) return { status: "alreadyCompleted" };
+    if (!assignment || assignment.testerId !== testerId) return { status: "invalid" } as const;
+    if (assignment.tester.status === "OPTED_OUT") return { status: "optedOut" } as const;
+    if (assignment.status === "SCHEDULED") return { status: "notSent" } as const;
+    if (!ANSWERABLE.has(assignment.status)) return { status: "alreadyCompleted" } as const;
 
     const microTest = await tx.microTest.findUniqueOrThrow({
       where: { id: assignment.microTestId },
@@ -213,7 +267,7 @@ export async function submitWebAnswers(
 
     // Une question ajoutée, modifiée ou supprimée depuis l'ouverture de la page : on recharge.
     if (pending.some((q) => submission.get(q.id)?.version !== q.version))
-      return { status: "stale" };
+      return { status: "stale" } as const;
 
     const errors: Record<string, AnswerError> = {};
     const rows: Prisma.AnswerCreateManyInput[] = [];
@@ -232,7 +286,7 @@ export async function submitWebAnswers(
         channel: "WEB",
       });
     }
-    if (Object.keys(errors).length > 0) return { status: "errors", errors };
+    if (Object.keys(errors).length > 0) return { status: "errors", errors } as const;
 
     await tx.answer.createMany({ data: rows, skipDuplicates: true });
     // Un testeur inactif qui répond redevient actif (#26) : sinon le suivant ne partirait jamais.
@@ -257,6 +311,14 @@ export async function submitWebAnswers(
       planned && beforeDeadline(microTest.campaign.deadline, planned.scheduledAt)
         ? planned.scheduledAt
         : null;
-    return { status: "completed", nextAt };
+    return { status: "completed", nextAt, tester: assignment.tester } as const;
   });
+  if (result.status !== "completed") return result;
+  // Après la transaction : le micro-test suivant doit être visible.
+  const { tester, ...completed } = result;
+  return {
+    ...completed,
+    nextStarted: await hasOpenMicroTest(getPrisma(), testerId),
+    emailTester: await emailTesterLinks(tester, secret, now),
+  };
 }

@@ -22,8 +22,9 @@ export interface BotConfig {
    */
   testerLinkSecret: string | null;
   /**
-   * Resend, pour l'email de secours des testeurs injoignables (#30) : `RESEND_API_KEY` et
-   * `EMAIL_FROM`. `null` sans `RESEND_API_KEY` : la tâche `fallback-email` échoue.
+   * Resend, pour les testeurs inscrits par email (#107) et l'email de secours des testeurs
+   * injoignables (#30) : `RESEND_API_KEY` et `EMAIL_FROM`. `null` sans `RESEND_API_KEY` : aucun
+   * email ne part.
    */
   email: ResendConfig | null;
 }

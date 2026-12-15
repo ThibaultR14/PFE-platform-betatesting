@@ -7,8 +7,8 @@ import { useActionState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { PageQuestion } from "@/server/tester-page";
-import { submitWebAnswersAction, type WebAnswersState } from "./actions";
-import { Done } from "./messages";
+import type { WebAnswersState } from "./actions";
+import { Done, ParticipationLink } from "./messages";
 
 function formatValue(value: AnswerValue) {
   if (value === null) return t("web.testerPage.skipped");
@@ -83,12 +83,22 @@ function Field({ question }: { question: PageQuestion }) {
 }
 
 /** Le micro-test à remplir : questions déjà répondues en lecture seule, les autres à remplir. */
-export function AnswerForm({ token, questions }: { token: string; questions: PageQuestion[] }) {
+export function AnswerForm({
+  action,
+  questions,
+  participationToken,
+}: {
+  /**
+   * Action déjà liée, par le composant serveur. Un `.bind` fait ici, à chaque rendu, bloquerait la
+   * réponse quand le formulaire part avant que la page soit interactive (réseau lent).
+   */
+  action: (previous: WebAnswersState, formData: FormData) => Promise<WebAnswersState>;
+  questions: PageQuestion[];
+  /** Testeur par email (#107) : lien vers ses options, sous le formulaire. */
+  participationToken: string | null;
+}) {
   const router = useRouter();
-  const [state, formAction, pending] = useActionState<WebAnswersState, FormData>(
-    submitWebAnswersAction.bind(null, token),
-    null,
-  );
+  const [state, formAction, pending] = useActionState(action, null);
   const errors = state?.status === "errors" ? state.errors : {};
 
   // Micro-test modifié pendant la saisie : on recharge les questions à jour. Lien devenu invalide,
@@ -98,7 +108,7 @@ export function AnswerForm({ token, questions }: { token: string; questions: Pag
   }, [state, router]);
 
   if (state?.status === "completed") {
-    return <Done nextAt={state.nextAt ? new Date(state.nextAt) : null} />;
+    return <Done {...state} />;
   }
   return (
     <form action={formAction} noValidate className="flex flex-col gap-6">
@@ -164,6 +174,7 @@ export function AnswerForm({ token, questions }: { token: string; questions: Pag
       <Button type="submit" size="lg" disabled={pending} className="w-full sm:w-fit">
         {pending ? t("web.testerPage.submitting") : t("web.testerPage.submit")}
       </Button>
+      {participationToken ? <ParticipationLink token={participationToken} /> : null}
     </form>
   );
 }

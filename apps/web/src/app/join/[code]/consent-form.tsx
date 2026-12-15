@@ -6,15 +6,22 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { acceptInvitationAction, refuseInvitationAction } from "./actions";
+import { refuseInvitationAction } from "./actions";
 import type { ConsentFormState } from "./form-state";
 
 /** Accord du testeur : email facultatif (#96), puis « J'accepte » ou « Je refuse ». */
-export function ConsentForm({ inviteCode }: { inviteCode: string }) {
-  const [state, formAction, pending] = useActionState<ConsentFormState, FormData>(
-    acceptInvitationAction.bind(null, inviteCode),
-    null,
-  );
+export function ConsentForm({
+  inviteCode,
+  acceptAction,
+}: {
+  inviteCode: string;
+  /**
+   * Action déjà liée, par le composant serveur. Un `.bind` fait ici, à chaque rendu, bloquerait la
+   * réponse quand le formulaire part avant que la page soit interactive (réseau lent).
+   */
+  acceptAction: (previous: ConsentFormState, formData: FormData) => Promise<ConsentFormState>;
+}) {
+  const [state, formAction, pending] = useActionState(acceptAction, null);
   const error = state?.status === "invalidEmail" ? state.error : null;
 
   return (

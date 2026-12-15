@@ -36,6 +36,35 @@ describe("resendEmailSender", () => {
     });
   });
 
+  it("joint la version HTML quand il y en a une", async () => {
+    const fetchImpl = fakeFetch(new Response("{}", { status: 200 }));
+
+    await resendEmailSender(config, fetchImpl).send({ ...email, html: "<p>Bonjour</p>" });
+
+    const [, init] = fetchImpl.mock.calls[0] ?? [];
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      text: "Bonjour",
+      html: "<p>Bonjour</p>",
+    });
+  });
+
+  it("clé d'idempotence déjà utilisée avec un autre contenu : l'email est déjà parti", async () => {
+    const body = { name: "invalid_idempotent_request", message: "Same key, other payload" };
+    const fetchImpl = fakeFetch(new Response(JSON.stringify(body), { status: 409 }));
+
+    await expect(resendEmailSender(config, fetchImpl).send(email)).resolves.toBeUndefined();
+  });
+
+  it("même clé déjà en cours d'envoi : erreur ordinaire, pour un nouvel essai", async () => {
+    const body = { name: "concurrent_idempotent_requests", message: "In progress" };
+    const fetchImpl = fakeFetch(new Response(JSON.stringify(body), { status: 409 }));
+
+    const sending = resendEmailSender(config, fetchImpl).send(email);
+
+    await expect(sending).rejects.toThrow("In progress");
+    await expect(sending).rejects.not.toBeInstanceOf(EmailRejectedError);
+  });
+
   it("4xx : EmailRejectedError avec le message de Resend", async () => {
     const fetchImpl = fakeFetch(
       new Response(JSON.stringify({ message: "Invalid `to` field" }), { status: 422 }),

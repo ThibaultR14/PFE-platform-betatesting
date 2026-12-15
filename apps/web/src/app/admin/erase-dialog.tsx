@@ -8,18 +8,19 @@ import { eraseTesterAction } from "./actions";
 
 const plural = (count: number) => (count === 1 ? "one" : "many");
 
-/** « Tout supprimer » : efface toutes les participations du compte Discord, après confirmation. */
+/** « Tout supprimer » : efface toutes les participations du testeur, après confirmation. */
 export function EraseTesterDialog({
-  discordUserId,
+  query,
   count,
 }: {
-  discordUserId: string;
+  /** L'id Discord ou l'email cherché. */
+  query: string;
   count: number;
 }) {
   return (
     <ConfirmDialog
       onConfirm={async () => {
-        const deleted = await eraseTesterAction(discordUserId);
+        const deleted = await eraseTesterAction(query);
         return deleted > 0
           ? {
               ok: true,

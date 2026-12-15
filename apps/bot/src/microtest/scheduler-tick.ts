@@ -4,7 +4,7 @@ import {
   SENDABLE_TESTER_STATUS,
   selectDue,
 } from "@microbeta/core";
-import type { PrismaClient } from "@microbeta/db";
+import type { PrismaClient, TesterChannel } from "@microbeta/db";
 import { enqueue, type JobSender } from "@microbeta/jobs";
 import { planNextAssignment } from "./next-assignment";
 
@@ -15,6 +15,11 @@ export interface SchedulerTickDeps {
   prisma: PrismaClient;
   /** Le `boss` pg-boss, ou un faux dans les tests. */
   jobs: JobSender;
+  /**
+   * Canaux que le bot sait utiliser (#107) : sans Discord ou sans Resend, ses testeurs attendent au
+   * lieu de remplir la file de tâches qui échoueraient.
+   */
+  channels: readonly TesterChannel[];
 }
 
 export interface SchedulerTickResult {
@@ -36,7 +41,7 @@ export interface SchedulerTickResult {
  * reste la règle de référence, appliquée au résultat, et `send-microtest` la revérifie à l'envoi.
  */
 export async function schedulerTick(
-  { prisma, jobs }: SchedulerTickDeps,
+  { prisma, jobs, channels }: SchedulerTickDeps,
   now: Date = new Date(),
 ): Promise<SchedulerTickResult> {
   // D'abord : le micro-test planifié à la place peut être à envoyer dès ce tick.
@@ -46,7 +51,11 @@ export async function schedulerTick(
     where: {
       status: PENDING_ASSIGNMENT_STATUS,
       scheduledAt: { lte: now },
-      tester: { status: SENDABLE_TESTER_STATUS, consentAt: { not: null } },
+      tester: {
+        status: SENDABLE_TESTER_STATUS,
+        consentAt: { not: null },
+        channel: { in: [...channels] },
+      },
       microTest: {
         archivedAt: null,
         // Sans question active, il n'y a rien à envoyer : inutile de créer une tâche chaque minute.
