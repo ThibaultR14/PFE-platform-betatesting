@@ -7,6 +7,7 @@ import { sendMicroTest } from "../microtest/send-microtest";
 import { sendNextNow } from "./next-now";
 import { loadTesterOverview, ongoingCampaigns } from "./overview";
 import { changeTesterStatus } from "./status";
+import { discordTester } from "../fake-tester";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 const now = new Date("2026-12-07T10:00:00Z");
@@ -68,16 +69,18 @@ async function fixture(
   });
   if (!first || !second) throw new Error("micro-tests manquants");
 
-  const tester = await prisma.tester.create({
-    data: {
-      campaignId: campaign.id,
-      discordUserId: options.discordUserId ?? randomDigits(),
-      displayName: "Alice",
-      source: "INVITE_LINK",
-      status: options.testerStatus ?? "ACTIVE",
-      consentAt: options.consent === false ? null : new Date(now.getTime() - 72 * HOUR_MS),
-    },
-  });
+  const tester = discordTester(
+    await prisma.tester.create({
+      data: {
+        campaignId: campaign.id,
+        discordUserId: options.discordUserId ?? randomDigits(),
+        displayName: "Alice",
+        source: "INVITE_LINK",
+        status: options.testerStatus ?? "ACTIVE",
+        consentAt: options.consent === false ? null : new Date(now.getTime() - 72 * HOUR_MS),
+      },
+    }),
+  );
   await prisma.assignment.create({
     data: {
       testerId: tester.id,
@@ -347,7 +350,9 @@ describe("sendNextNow (/suivant)", () => {
     expect(placed).toEqual([pending.id]);
 
     // Le scheduler le prend aussi : la même clé, donc une seule tâche avec le vrai pg-boss.
-    expect(await schedulerTick({ prisma, jobs }, now)).toMatchObject({ due: 1 });
+    // (On ne compte que le sien : la base de test peut contenir d'autres micro-tests à envoyer.)
+    await schedulerTick({ prisma, jobs }, now);
+    expect(placed.filter((id) => id === pending.id)).toHaveLength(2);
 
     // Rejouer plus tard ne recule pas la date.
     const later = new Date(now.getTime() + 60_000);

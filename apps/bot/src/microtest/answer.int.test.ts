@@ -3,6 +3,7 @@ import type { JobSender } from "@microbeta/jobs";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { recordAnswer, type AnswerRequest } from "./answer";
 import { schedulerTick } from "./scheduler-tick";
+import { discordTester } from "../fake-tester";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 const now = new Date("2026-11-27T12:00:00Z");
@@ -61,16 +62,18 @@ async function fixture(
             questions: { create: [{ position: 0, type: "YESNO", prompt: "As-tu réservé ?" }] },
           },
         });
-  const tester = await prisma.tester.create({
-    data: {
-      campaignId: campaign.id,
-      discordUserId: `3000${suffix.replace(/\D/g, "").slice(0, 14)}`,
-      displayName: "Alice",
-      source: "GUILD",
-      status: options.testerStatus ?? "ACTIVE",
-      consentAt: new Date(now.getTime() - 24 * HOUR_MS),
-    },
-  });
+  const tester = discordTester(
+    await prisma.tester.create({
+      data: {
+        campaignId: campaign.id,
+        discordUserId: `3000${suffix.replace(/\D/g, "").slice(0, 14)}`,
+        displayName: "Alice",
+        source: "GUILD",
+        status: options.testerStatus ?? "ACTIVE",
+        consentAt: new Date(now.getTime() - 24 * HOUR_MS),
+      },
+    }),
+  );
   const sent = (options.assignmentStatus ?? "SENT") === "SENT";
   const assignment = await prisma.assignment.create({
     data: {

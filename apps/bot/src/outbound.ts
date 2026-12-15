@@ -17,6 +17,15 @@ export interface DmRecipient {
   discordUserId: string;
 }
 
+/**
+ * Le compte Discord d'un testeur, d'après sa ligne. La base le garantit pour le canal DISCORD ; un
+ * testeur par email (#107) n'en a pas.
+ */
+export function dmRecipient(tester: { id: string; discordUserId: string | null }): DmRecipient {
+  if (!tester.discordUserId) throw new Error(`Testeur ${tester.id} sans compte Discord.`);
+  return { testerId: tester.id, discordUserId: tester.discordUserId };
+}
+
 export interface DeliverOptions {
   /**
    * Écritures à faire avec la ligne `SENT`, dans la même transaction (par ex. l'assignment qui

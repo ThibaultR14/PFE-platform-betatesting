@@ -7,6 +7,7 @@ import { DmUnavailableError, type DmSender } from "../messaging";
 import { sendMicroTest } from "../microtest/send-microtest";
 import { sendFallbackEmail, type SendFallbackEmailDeps } from "./send-fallback-email";
 import { EmailRejectedError, type Email, type EmailSender } from "./sender";
+import { discordTester } from "../fake-tester";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 const SECRET = "s".repeat(32);
@@ -50,17 +51,19 @@ async function fixture(
       questions: { create: [{ position: 0, type: "RATING", prompt: "Est-ce facile ?" }] },
     },
   });
-  const tester = await prisma.tester.create({
-    data: {
-      campaignId: campaign.id,
-      discordUserId: `3000${suffix.replace(/\D/g, "").slice(0, 14)}`,
-      displayName: "Alice",
-      email: options.email === undefined ? "alice@example.com" : options.email,
-      source: "GUILD",
-      status: options.testerStatus ?? "UNREACHABLE",
-      consentAt: new Date(now.getTime() - 24 * HOUR_MS),
-    },
-  });
+  const tester = discordTester(
+    await prisma.tester.create({
+      data: {
+        campaignId: campaign.id,
+        discordUserId: `3000${suffix.replace(/\D/g, "").slice(0, 14)}`,
+        displayName: "Alice",
+        email: options.email === undefined ? "alice@example.com" : options.email,
+        source: "GUILD",
+        status: options.testerStatus ?? "UNREACHABLE",
+        consentAt: new Date(now.getTime() - 24 * HOUR_MS),
+      },
+    }),
+  );
   const assignment = await prisma.assignment.create({
     data: {
       testerId: tester.id,

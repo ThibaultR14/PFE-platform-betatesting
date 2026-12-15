@@ -61,7 +61,7 @@ describe("deleteOwnerTester", () => {
 
     expect(await prisma.tester.findUnique({ where: { id: tester.id } })).toBeNull();
     expect(await traces(prisma, tester.id)).toBe(0);
-    expect(await traces(prisma, tester.discordUserId)).toBe(0);
+    expect(await traces(prisma, tester.discordUserId ?? "")).toBe(0);
     expect(await traces(prisma, tester.displayName)).toBe(0);
     for (const q of tester.questions) expect(await traces(prisma, q.body)).toBe(0);
 
@@ -113,6 +113,7 @@ describe("deleteOwnerTester", () => {
 describe("côté admin", () => {
   it("retrouve et efface toutes les participations d'un compte Discord", async () => {
     const david = await prisma.tester.findFirstOrThrow({ where: { email: { not: null } } });
+    const discordUserId = david.discordUserId ?? "";
     // Le même compte Discord dans une seconde campagne d'un autre porteur.
     const other = await prisma.user.create({
       data: { discordId: "100000000000000099", name: "Autre porteur" },
@@ -134,7 +135,7 @@ describe("côté admin", () => {
       },
     });
 
-    const records = await findTesterRecords(david.discordUserId);
+    const records = await findTesterRecords(discordUserId);
     expect(records.map((r) => r.campaignName).sort()).toEqual([
       "Appli de covoiturage étudiant",
       "Autre campagne",
@@ -145,9 +146,9 @@ describe("côté admin", () => {
       answers: 0,
     });
 
-    expect(await deleteTesterRecords(david.discordUserId)).toBe(2);
-    expect(await findTesterRecords(david.discordUserId)).toEqual([]);
-    expect(await traces(prisma, david.discordUserId)).toBe(0);
+    expect(await deleteTesterRecords(discordUserId)).toBe(2);
+    expect(await findTesterRecords(discordUserId)).toEqual([]);
+    expect(await traces(prisma, discordUserId)).toBe(0);
     expect(await traces(prisma, david.email ?? "")).toBe(0);
     expect(await prisma.tester.count()).toBe(SEED_COUNTS.tester - 1);
   });

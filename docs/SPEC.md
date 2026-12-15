@@ -102,10 +102,11 @@ MicroTestResource     id, microTestId→MicroTest, position, kind[LINK|FILE], la
                       fileName?, mimeType?, sizeBytes?, createdAt   (documents du micro-test, #83)
 MicroTestFile         resourceId→MicroTestResource, data(bytes)   (contenu d'un fichier joint)
 QuestionTemplate      id, type, prompt, options(json)?, category   (banque de questions types)
-Tester                id, campaignId→Campaign, discordUserId, displayName, email?,
-                      source[INVITE_LINK|GUILD], status[INVITED|ACTIVE|PAUSED|INACTIVE|
+Tester                id, campaignId→Campaign, channel[DISCORD|EMAIL], discordUserId?,
+                      displayName, email?, source[INVITE_LINK|GUILD], status[INVITED|ACTIVE|PAUSED|INACTIVE|
                       UNREACHABLE|OPTED_OUT], consentAt?, createdAt
-                      unique(campaignId, discordUserId)
+                      unique(campaignId, discordUserId),
+                      unique(campaignId, email) pour channel = EMAIL
 Assignment            id, testerId→Tester, microTestId→MicroTest,
                       status[SCHEDULED|SENT|IN_PROGRESS|COMPLETED|SKIPPED],
                       scheduledAt, sentAt?, completedAt?, reminderCount, lastReminderAt?,
