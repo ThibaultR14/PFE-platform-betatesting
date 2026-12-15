@@ -1,7 +1,7 @@
 import { isDue, microTestStep } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
 import type { DmFile, DmMessage } from "../messaging";
-import { deliverDm, type DeliverDeps } from "../outbound";
+import { deliverDm, dmRecipient, type DeliverDeps } from "../outbound";
 import { planDocuments, type DocumentPlan } from "./documents";
 import { buildMicroTestIntroMessage, buildMicroTestMessage, buildQuestionMessage } from "./message";
 import { testerWebLink, type WebLinkConfig } from "./web-link";
@@ -115,7 +115,7 @@ export async function sendMicroTest(
     firstMessage = buildMicroTestMessage({ ...intro, assignmentId, question: first, webLink });
   }
 
-  const recipient = { testerId: tester.id, discordUserId: tester.discordUserId };
+  const recipient = dmRecipient(tester);
   const sent = await deliverDm({ prisma, dm, jobs }, recipient, "MICROTEST", firstMessage, {
     onSent: () => [
       prisma.assignment.updateMany({

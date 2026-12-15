@@ -1,5 +1,5 @@
 import { mayContact } from "@microbeta/core";
-import { deliverDm, type DeliverDeps } from "../outbound";
+import { deliverDm, dmRecipient, type DeliverDeps } from "../outbound";
 import { buildReplyMessage } from "./message";
 
 export type SendReplyDeps = DeliverDeps;
@@ -61,19 +61,13 @@ export async function sendReply(
     reply: question.reply,
   });
 
-  const outcome = await deliverDm(
-    { prisma, dm, jobs },
-    { testerId: tester.id, discordUserId: tester.discordUserId },
-    "REPLY",
-    message,
-    {
-      onSent: () => [
-        prisma.testerQuestion.updateMany({
-          where: { id: testerQuestionId, replySentAt: null },
-          data: { replySentAt: now },
-        }),
-      ],
-    },
-  );
+  const outcome = await deliverDm({ prisma, dm, jobs }, dmRecipient(tester), "REPLY", message, {
+    onSent: () => [
+      prisma.testerQuestion.updateMany({
+        where: { id: testerQuestionId, replySentAt: null },
+        data: { replySentAt: now },
+      }),
+    ],
+  });
   return outcome === "unreachable" ? "unreachable" : "sent";
 }

@@ -60,7 +60,8 @@ export interface OverviewMicroTest {
 /** Tout ce que les boutons ℹ️ ⏰ 📊 et 🛑 affichent d'un testeur et de sa campagne. */
 export interface TesterOverview {
   testerId: string;
-  discordUserId: string;
+  /** `null` pour un testeur par email (#107) : ces boutons ne sont pas les siens. */
+  discordUserId: string | null;
   status: TesterStatus;
   campaign: {
     name: string;

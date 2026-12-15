@@ -12,6 +12,7 @@ import { recordAnswer } from "../microtest/answer";
 import { changeTesterStatus } from "../tester/status";
 import { reminderTick } from "./reminder-tick";
 import { sendReminder, type SendReminderDeps } from "./send-reminder";
+import { discordTester } from "../fake-tester";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 const SECRET = "s".repeat(32);
@@ -74,16 +75,18 @@ async function fixture(
       estimatedMinutes: 5,
     },
   });
-  const tester = await prisma.tester.create({
-    data: {
-      campaignId: campaign.id,
-      discordUserId: `3000${suffix.replace(/\D/g, "").slice(0, 14)}`,
-      displayName: "Alice",
-      source: "GUILD",
-      status: options.testerStatus ?? "ACTIVE",
-      consentAt: hoursAgo(200),
-    },
-  });
+  const tester = discordTester(
+    await prisma.tester.create({
+      data: {
+        campaignId: campaign.id,
+        discordUserId: `3000${suffix.replace(/\D/g, "").slice(0, 14)}`,
+        displayName: "Alice",
+        source: "GUILD",
+        status: options.testerStatus ?? "ACTIVE",
+        consentAt: hoursAgo(200),
+      },
+    }),
+  );
   const sentAt = hoursAgo(options.sentHoursAgo ?? 25);
   const assignment = await prisma.assignment.create({
     data: {

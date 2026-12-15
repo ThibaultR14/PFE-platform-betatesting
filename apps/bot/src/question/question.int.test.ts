@@ -5,6 +5,7 @@ import { DmUnavailableError, type DmMessage, type DmSender } from "../messaging"
 import { askOwner } from "./ask";
 import { sendReply } from "./send-reply";
 import { fakeJobs } from "../fake-jobs";
+import { discordTester } from "../fake-tester";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 // Ces tâches ne placent `fallback-email` que pour un testeur avec email (aucun ici).
@@ -28,16 +29,18 @@ async function fixture(options: { testerStatus?: TesterStatus; consent?: boolean
       status: "ACTIVE",
     },
   });
-  const tester = await prisma.tester.create({
-    data: {
-      campaignId: campaign.id,
-      discordUserId: randomDigits(),
-      displayName: "Alice",
-      source: "INVITE_LINK",
-      status: options.testerStatus ?? "ACTIVE",
-      consentAt: options.consent === false ? null : now,
-    },
-  });
+  const tester = discordTester(
+    await prisma.tester.create({
+      data: {
+        campaignId: campaign.id,
+        discordUserId: randomDigits(),
+        displayName: "Alice",
+        source: "INVITE_LINK",
+        status: options.testerStatus ?? "ACTIVE",
+        consentAt: options.consent === false ? null : now,
+      },
+    }),
+  );
   return { owner, campaign, tester };
 }
 

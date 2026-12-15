@@ -1,5 +1,5 @@
 import { durationSummary, mayContact } from "@microbeta/core";
-import { deliverDm, type DeliverDeps } from "../outbound";
+import { deliverDm, dmRecipient, type DeliverDeps } from "../outbound";
 import { buildWelcomeMessage } from "./message";
 
 export interface SendWelcomeDeps extends DeliverDeps {
@@ -58,7 +58,7 @@ export async function sendWelcome(
   // Messages privés fermés : pas de changement de statut, le testeur `INVITED` reste en attente.
   const outcome = await deliverDm(
     { prisma, dm, jobs },
-    { testerId, discordUserId: tester.discordUserId },
+    dmRecipient({ id: testerId, discordUserId: tester.discordUserId }),
     "WELCOME",
     message,
   );

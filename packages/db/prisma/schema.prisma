@@ -37,6 +37,12 @@ enum TesterSource {
   GUILD
 }
 
+/// Canal choisi à l'inscription (#107) : messages privés Discord, ou emails. Il ne change pas ensuite.
+enum TesterChannel {
+  DISCORD
+  EMAIL
+}
+
 enum TesterStatus {
   INVITED
   ACTIVE
@@ -212,8 +218,12 @@ model Tester {
   id               String           @id @default(cuid())
   campaignId       String
   campaign         Campaign         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  discordUserId    String
+  channel          TesterChannel    @default(DISCORD)
+  /// Compte Discord. Toujours renseigné pour le canal DISCORD, jamais pour EMAIL (contrainte SQL).
+  discordUserId    String?
   displayName      String
+  /// Canal EMAIL : son adresse, obligatoire, unique dans la campagne (index partiel, en SQL).
+  /// Canal DISCORD : adresse de secours, facultative.
   email            String?
   source           TesterSource
   status           TesterStatus     @default(INVITED)

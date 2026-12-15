@@ -10,7 +10,7 @@ import {
 import type { PrismaClient } from "@microbeta/db";
 import { planNextAssignment } from "../microtest/next-assignment";
 import { testerWebLink, type WebLinkConfig } from "../microtest/web-link";
-import { deliverDm, type DeliverDeps } from "../outbound";
+import { deliverDm, dmRecipient, type DeliverDeps } from "../outbound";
 import { buildReminderMessage } from "./message";
 
 export interface SendReminderDeps extends WebLinkConfig, DeliverDeps {}
@@ -134,24 +134,18 @@ export async function sendReminder(
     hoursBeforeInactive: inactiveStep ? hoursBetween(now, inactiveStep.dueAt) : 0,
   });
 
-  const outcome = await deliverDm(
-    { prisma, dm, jobs },
-    { testerId: tester.id, discordUserId: tester.discordUserId },
-    "REMINDER",
-    message,
-    {
-      onSent: () => [
-        prisma.assignment.updateMany({
-          where: {
-            id: assignmentId,
-            reminderCount: reminderNumber - 1,
-            status: { in: [...OPEN_ASSIGNMENT_STATUSES] },
-          },
-          data: { reminderCount: reminderNumber, lastReminderAt: now },
-        }),
-      ],
-    },
-  );
+  const outcome = await deliverDm({ prisma, dm, jobs }, dmRecipient(tester), "REMINDER", message, {
+    onSent: () => [
+      prisma.assignment.updateMany({
+        where: {
+          id: assignmentId,
+          reminderCount: reminderNumber - 1,
+          status: { in: [...OPEN_ASSIGNMENT_STATUSES] },
+        },
+        data: { reminderCount: reminderNumber, lastReminderAt: now },
+      }),
+    ],
+  });
   return outcome === "unreachable" ? "unreachable" : "sent";
 }
 

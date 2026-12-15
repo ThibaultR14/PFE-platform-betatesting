@@ -5,6 +5,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { fakeJobs } from "./fake-jobs";
 import { DmRejectedError, DmUnavailableError, type DmMessage, type DmSender } from "./messaging";
 import { deliverDm } from "./outbound";
+import { discordTester } from "./fake-tester";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 const ownerIds: string[] = [];
@@ -26,17 +27,19 @@ async function fixture(status: TesterStatus = "ACTIVE", email: string | null = n
       status: "ACTIVE",
     },
   });
-  const tester = await prisma.tester.create({
-    data: {
-      campaignId: campaign.id,
-      discordUserId: randomDigits(),
-      displayName: "Alice",
-      source: "INVITE_LINK",
-      status,
-      email,
-      consentAt: status === "INVITED" ? null : new Date(),
-    },
-  });
+  const tester = discordTester(
+    await prisma.tester.create({
+      data: {
+        campaignId: campaign.id,
+        discordUserId: randomDigits(),
+        displayName: "Alice",
+        source: "INVITE_LINK",
+        status,
+        email,
+        consentAt: status === "INVITED" ? null : new Date(),
+      },
+    }),
+  );
   return { tester, recipient: { testerId: tester.id, discordUserId: tester.discordUserId } };
 }
 
