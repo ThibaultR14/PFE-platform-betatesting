@@ -1,6 +1,7 @@
 import { t } from "@microbeta/i18n";
 import type { Metadata } from "next";
 import { openTesterPage, testerLinkSecret } from "@/server/tester-page";
+import { submitWebAnswersAction } from "./actions";
 import { AnswerForm } from "./answer-form";
 import { Done, Message } from "./messages";
 import { CornerThemeToggle } from "@/components/theme-toggle";
@@ -8,12 +9,13 @@ import { Documents } from "./documents";
 
 export const metadata: Metadata = {
   title: `${t("web.testerPage.title")} · ${t("app.name")}`,
-  // Lien personnel : jamais indexé, jamais transmis à un autre site.
+  // Lien personnel : jamais indexé, jamais transmis à un autre site. Pas « no-referrer » : un
+  // formulaire envoyé avant que la page soit interactive partirait sans origine, et Next le refuse.
   robots: { index: false, follow: false },
-  referrer: "no-referrer",
+  referrer: "same-origin",
 };
 
-/** Page web de secours du testeur : répondre à tout un micro-test, depuis un lien du bot. */
+/** Page web du testeur : répondre à tout un micro-test, depuis un lien du bot (Discord ou email). */
 export default async function TesterPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const page = await openTesterPage(decodeURIComponent(token), testerLinkSecret());
@@ -28,7 +30,7 @@ export default async function TesterPage({ params }: { params: Promise<{ token: 
           body={t(`web.testerPage.${page.status}.body`)}
         />
       ) : page.status === "completed" ? (
-        <Done nextAt={page.nextAt} />
+        <Done {...page} />
       ) : (
         <>
           <header className="flex flex-col gap-2">
@@ -61,7 +63,11 @@ export default async function TesterPage({ params }: { params: Promise<{ token: 
           {page.resources.length > 0 ? (
             <Documents token={decodeURIComponent(token)} resources={page.resources} />
           ) : null}
-          <AnswerForm token={decodeURIComponent(token)} questions={page.questions} />
+          <AnswerForm
+            action={submitWebAnswersAction.bind(null, decodeURIComponent(token))}
+            questions={page.questions}
+            participationToken={page.emailTester?.participationToken ?? null}
+          />
         </>
       )}
     </main>

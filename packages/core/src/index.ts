@@ -195,6 +195,25 @@ export {
   type ParsedTesterEmail,
   type TesterEmailError,
 } from "./tester-email";
+export {
+  TESTER_NAME_MAX,
+  mayResendConfirmation,
+  parseEmailSignup,
+  type EmailSignup,
+  type EmailSignupErrors,
+  type EmailSignupField,
+  type ParsedEmailSignup,
+} from "./email-signup";
+export {
+  EMAIL_LINK_TTL_DAYS,
+  PARTICIPATION_INTENT_PARAM,
+  PARTICIPATION_INTENTS,
+  parseParticipationIntent,
+  participationPath,
+  signParticipationLink,
+  verifyParticipationLink,
+  type ParticipationIntent,
+} from "./participation";
 export { readWebAnswer } from "./web-answer";
 export { PLAN_LIMITS, planFromSubscriptionStatus, syncedPlan, type Plan } from "./billing";
 export {
@@ -209,7 +228,13 @@ export {
   type QuotaKind,
   type QuotaStatus,
 } from "./quota";
-export { isAdminDiscordId, parseAdminDiscordIds, parseDiscordUserId } from "./admin";
+export {
+  isAdminDiscordId,
+  parseAdminDiscordIds,
+  parseDiscordUserId,
+  parseTesterIdentifier,
+  type TesterIdentifier,
+} from "./admin";
 export {
   CONTACT_KINDS,
   TESTER_ACTIONS,

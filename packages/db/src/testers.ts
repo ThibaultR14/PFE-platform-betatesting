@@ -5,10 +5,30 @@ import type { TesterSource } from "./generated/prisma/enums";
 /**
  * - `created` : le testeur vient d'être créé, en `INVITED` ;
  * - `full` : la campagne a atteint la limite de testeurs de l'offre de son porteur ;
- * - `exists` : ce compte Discord est déjà testeur de la campagne (double clic simultané).
+ * - `exists` : ce compte Discord (ou cet email, #107) est déjà testeur de la campagne (double clic
+ *   simultané).
  */
 export type RegisterTesterResult =
   { status: "created"; testerId: string } | { status: "full" } | { status: "exists" };
+
+/** Le testeur à créer. Son canal (#107) dépend de ce qui l'identifie. */
+export type RegisterTesterInput = {
+  campaignId: string;
+  displayName: string;
+  source: TesterSource;
+} & (
+  | {
+      channel: "DISCORD";
+      discordUserId: string;
+      /** Email de secours facultatif, déjà validé (`core.parseTesterEmail`). */
+      email?: string | null;
+    }
+  | {
+      channel: "EMAIL";
+      /** Adresse qui identifie le testeur, déjà validée (`core.parseEmailSignup`). */
+      email: string;
+    }
+);
 
 /**
  * Partagé par le site (lien d'invitation, #12) et le bot (bouton « Participer », #29) : un testeur
@@ -20,25 +40,14 @@ export type RegisterTesterResult =
  * même transaction (elle peut changer par le webhook Stripe). Les désinscrits ne comptent pas.
  *
  * Ne vérifie pas le statut de la campagne ni un testeur existant : c'est à l'appelant, qui a un
- * message pour chaque cas. La contrainte unique `(campaignId, discordUserId)` tranche les courses.
+ * message pour chaque cas. Les contraintes uniques `(campaignId, discordUserId)` et, pour les
+ * testeurs par email, `(campaignId, email)` tranchent les courses.
  */
 export async function registerTester(
   prisma: PrismaClient,
-  {
-    campaignId,
-    discordUserId,
-    displayName,
-    source,
-    email = null,
-  }: {
-    campaignId: string;
-    discordUserId: string;
-    displayName: string;
-    source: TesterSource;
-    /** Email facultatif, déjà validé (`core.parseTesterEmail`) : seul le lien d'invitation en a un. */
-    email?: string | null;
-  },
+  input: RegisterTesterInput,
 ): Promise<RegisterTesterResult> {
+  const { campaignId, displayName, source, channel } = input;
   try {
     const testerId = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Campaign" WHERE id = ${campaignId} FOR UPDATE`;
@@ -51,7 +60,15 @@ export async function registerTester(
       });
       if (!canAdd(owner.plan, "testersPerCampaign", counted)) return null;
       const tester = await tx.tester.create({
-        data: { campaignId, discordUserId, displayName, source, email, status: "INVITED" },
+        data: {
+          campaignId,
+          channel,
+          discordUserId: input.channel === "DISCORD" ? input.discordUserId : null,
+          displayName,
+          source,
+          email: input.email ?? null,
+          status: "INVITED",
+        },
         select: { id: true },
       });
       return tester.id;

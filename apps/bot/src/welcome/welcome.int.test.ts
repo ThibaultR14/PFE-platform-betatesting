@@ -4,6 +4,7 @@ import { DmUnavailableError, type DmMessage, type DmSender } from "../messaging"
 import { acceptConsent } from "./consent";
 import { sendWelcome } from "./send-welcome";
 import { fakeJobs } from "../fake-jobs";
+import { noEmail } from "../fake-email";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 // Ces tâches ne placent `fallback-email` que pour un testeur avec email (aucun ici).
@@ -81,7 +82,12 @@ describe("send-welcome", () => {
     const { tester } = await fixture();
     const { dm, send } = fakeDm();
 
-    expect(await sendWelcome({ prisma, dm, jobs, webUrl: null }, tester.id)).toBe("sent");
+    expect(
+      await sendWelcome(
+        { prisma, dm, jobs, webUrl: null, testerLinkSecret: null, email: noEmail },
+        tester.id,
+      ),
+    ).toBe("sent");
 
     expect(send).toHaveBeenCalledOnce();
     const [discordUserId, message] = send.mock.calls[0] ?? [];
@@ -98,9 +104,17 @@ describe("send-welcome", () => {
   it("rejouée, n'envoie pas un second message", async () => {
     const { tester } = await fixture();
     const { dm, send } = fakeDm();
-    await sendWelcome({ prisma, dm, jobs, webUrl: null }, tester.id);
+    await sendWelcome(
+      { prisma, dm, jobs, webUrl: null, testerLinkSecret: null, email: noEmail },
+      tester.id,
+    );
 
-    expect(await sendWelcome({ prisma, dm, jobs, webUrl: null }, tester.id)).toBe("alreadySent");
+    expect(
+      await sendWelcome(
+        { prisma, dm, jobs, webUrl: null, testerLinkSecret: null, email: noEmail },
+        tester.id,
+      ),
+    ).toBe("alreadySent");
     expect(send).toHaveBeenCalledOnce();
     expect(await welcomeLog(tester.id)).toHaveLength(1);
   });
@@ -108,14 +122,25 @@ describe("send-welcome", () => {
   it("n'écrit pas à un testeur désinscrit ni pour une campagne non lancée", async () => {
     const { dm, send } = fakeDm();
     const optedOut = await fixture({ testerStatus: "OPTED_OUT" });
-    expect(await sendWelcome({ prisma, dm, jobs, webUrl: null }, optedOut.tester.id)).toBe(
-      "notInvited",
-    );
+    expect(
+      await sendWelcome(
+        { prisma, dm, jobs, webUrl: null, testerLinkSecret: null, email: noEmail },
+        optedOut.tester.id,
+      ),
+    ).toBe("notInvited");
     const draft = await fixture({ campaignStatus: "DRAFT" });
-    expect(await sendWelcome({ prisma, dm, jobs, webUrl: null }, draft.tester.id)).toBe(
-      "campaignNotActive",
-    );
-    expect(await sendWelcome({ prisma, dm, jobs, webUrl: null }, "inconnu")).toBe("unknownTester");
+    expect(
+      await sendWelcome(
+        { prisma, dm, jobs, webUrl: null, testerLinkSecret: null, email: noEmail },
+        draft.tester.id,
+      ),
+    ).toBe("campaignNotActive");
+    expect(
+      await sendWelcome(
+        { prisma, dm, jobs, webUrl: null, testerLinkSecret: null, email: noEmail },
+        "inconnu",
+      ),
+    ).toBe("unknownTester");
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -125,7 +150,12 @@ describe("send-welcome", () => {
       throw new DmUnavailableError(id, "50007 Cannot send messages to this user");
     });
 
-    expect(await sendWelcome({ prisma, dm, jobs, webUrl: null }, tester.id)).toBe("unreachable");
+    expect(
+      await sendWelcome(
+        { prisma, dm, jobs, webUrl: null, testerLinkSecret: null, email: noEmail },
+        tester.id,
+      ),
+    ).toBe("unreachable");
     expect(await welcomeLog(tester.id)).toMatchObject([
       { status: "FAILED", error: expect.stringContaining("50007") },
     ]);
@@ -137,14 +167,22 @@ describe("send-welcome", () => {
       throw new Error("ECONNRESET");
     });
 
-    await expect(sendWelcome({ prisma, dm, jobs, webUrl: null }, tester.id)).rejects.toThrow(
-      "ECONNRESET",
-    );
+    await expect(
+      sendWelcome(
+        { prisma, dm, jobs, webUrl: null, testerLinkSecret: null, email: noEmail },
+        tester.id,
+      ),
+    ).rejects.toThrow("ECONNRESET");
     expect(await welcomeLog(tester.id)).toMatchObject([{ status: "FAILED", error: "ECONNRESET" }]);
 
     // Le nouvel essai envoie bien le message : un échec n'est pas un envoi.
     const retry = fakeDm();
-    expect(await sendWelcome({ prisma, dm: retry.dm, jobs, webUrl: null }, tester.id)).toBe("sent");
+    expect(
+      await sendWelcome(
+        { prisma, dm: retry.dm, jobs, webUrl: null, testerLinkSecret: null, email: noEmail },
+        tester.id,
+      ),
+    ).toBe("sent");
   });
 });
 

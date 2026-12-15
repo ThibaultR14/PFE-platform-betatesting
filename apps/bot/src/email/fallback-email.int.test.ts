@@ -8,6 +8,7 @@ import { sendMicroTest } from "../microtest/send-microtest";
 import { sendFallbackEmail, type SendFallbackEmailDeps } from "./send-fallback-email";
 import { EmailRejectedError, type Email, type EmailSender } from "./sender";
 import { discordTester } from "../fake-tester";
+import { noEmail } from "../fake-email";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 const SECRET = "s".repeat(32);
@@ -120,7 +121,7 @@ describe("fallback-email (#30)", () => {
     };
 
     const outcome = await sendMicroTest(
-      { prisma, dm: closed, jobs, webUrl: WEB_URL, testerLinkSecret: SECRET },
+      { prisma, dm: closed, jobs, webUrl: WEB_URL, testerLinkSecret: SECRET, email: noEmail },
       assignment.id,
       now,
     );

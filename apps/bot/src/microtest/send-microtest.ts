@@ -1,12 +1,19 @@
 import { isDue, microTestStep } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
+import { deliverEmail, emailRecipient } from "../email/deliver";
+import { emailLinks } from "../email/links";
+import type { EmailSender } from "../email/sender";
+import { buildMicroTestEmail } from "../email/tester-emails";
 import type { DmFile, DmMessage } from "../messaging";
 import { deliverDm, dmRecipient, type DeliverDeps } from "../outbound";
 import { planDocuments, type DocumentPlan } from "./documents";
 import { buildMicroTestIntroMessage, buildMicroTestMessage, buildQuestionMessage } from "./message";
 import { testerWebLink, type WebLinkConfig } from "./web-link";
 
-export interface SendMicroTestDeps extends WebLinkConfig, DeliverDeps {}
+export interface SendMicroTestDeps extends WebLinkConfig, DeliverDeps {
+  /** Pour les testeurs par email (#107). */
+  email: EmailSender;
+}
 
 /**
  * Ce qu'a fait la tâche :
@@ -32,6 +39,8 @@ export type SendMicroTestOutcome =
  * - Avec des documents (#84) : l'intro et les documents (fichiers joints, liens en boutons), puis
  *   la première question dans un second message. L'assignment passe en SENT entre les deux : une
  *   tâche rejouée ne renvoie jamais les documents.
+ * - Testeur par email (#107) : un seul email, avec le lien vers la page où sont les documents et les
+ *   questions.
  *
  * Elle peut être rejouée sans doublon : elle relit l'assignment et n'envoie rien s'il n'est plus
  * SCHEDULED, ni si la règle d'envoi (`core.isDue`) ne s'applique plus (testeur en pause entre le
@@ -41,14 +50,24 @@ export type SendMicroTestOutcome =
  * (`deliverDm`). Messages privés fermés : le testeur passe UNREACHABLE.
  */
 export async function sendMicroTest(
-  { prisma, dm, jobs, webUrl, testerLinkSecret }: SendMicroTestDeps,
+  { prisma, dm, email, jobs, webUrl, testerLinkSecret }: SendMicroTestDeps,
   assignmentId: string,
   now: Date = new Date(),
 ): Promise<SendMicroTestOutcome> {
   const assignment = await prisma.assignment.findUnique({
     where: { id: assignmentId },
     include: {
-      tester: { select: { id: true, status: true, consentAt: true, discordUserId: true } },
+      tester: {
+        select: {
+          id: true,
+          status: true,
+          consentAt: true,
+          channel: true,
+          discordUserId: true,
+          email: true,
+          displayName: true,
+        },
+      },
       microTest: {
         include: {
           campaign: {
@@ -88,7 +107,13 @@ export async function sendMicroTest(
   const [first] = microTest.questions;
   if (!first) return "noQuestion";
 
-  const webLink = await testerWebLink({ webUrl, testerLinkSecret }, tester.id, assignmentId, now);
+  // Avec la ligne `OutboundMessage`, dans la même transaction : le micro-test est remis.
+  const markSent = () => [
+    prisma.assignment.updateMany({
+      where: { id: assignmentId, status: "SCHEDULED" },
+      data: { status: "SENT" as const, sentAt: now, currentQuestionIdx: 0 },
+    }),
+  ];
 
   const intro = {
     title: microTest.title,
@@ -98,6 +123,23 @@ export async function sendMicroTest(
     estimatedMinutes: microTest.estimatedMinutes,
     questionCount: microTest.questions.length,
   };
+  if (tester.channel === "EMAIL") {
+    const links = await emailLinks({ webUrl, testerLinkSecret }, tester.id, now);
+    const content = buildMicroTestEmail({
+      ...intro,
+      testerName: tester.displayName,
+      documentCount: microTest.resources.length,
+      answerUrl: await links.microTest(assignmentId),
+      links,
+    });
+    await deliverEmail({ prisma, email }, emailRecipient(tester), "MICROTEST", content, {
+      idempotencyKey: `microtest/${assignmentId}`,
+      onSent: markSent,
+    });
+    return "sent";
+  }
+
+  const webLink = await testerWebLink({ webUrl, testerLinkSecret }, tester.id, assignmentId, now);
   const hasDocuments = microTest.resources.length > 0;
 
   let firstMessage: DmMessage;
@@ -117,12 +159,7 @@ export async function sendMicroTest(
 
   const recipient = dmRecipient(tester);
   const sent = await deliverDm({ prisma, dm, jobs }, recipient, "MICROTEST", firstMessage, {
-    onSent: () => [
-      prisma.assignment.updateMany({
-        where: { id: assignmentId, status: "SCHEDULED" },
-        data: { status: "SENT", sentAt: now, currentQuestionIdx: 0 },
-      }),
-    ],
+    onSent: markSent,
   });
   if (sent === "unreachable") return "unreachable";
   if (!hasDocuments) return "sent";

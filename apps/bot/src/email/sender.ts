@@ -1,8 +1,12 @@
-/** Un email en texte brut. */
-export interface Email {
-  to: string;
+/** Sujet et contenu d'un email, en texte brut et, pour les testeurs par email (#107), en HTML. */
+export interface EmailContent {
   subject: string;
   text: string;
+  html?: string;
+}
+
+export interface Email extends EmailContent {
+  to: string;
   /**
    * Clé d'idempotence : deux envois avec la même clé ne partent qu'une fois. Une tâche réessayée
    * après un envoi réussi ne renvoie donc pas l'email.

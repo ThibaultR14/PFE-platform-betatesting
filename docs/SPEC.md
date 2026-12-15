@@ -6,17 +6,17 @@
 
 Aider un **porteur de projet** (startup, étudiant, créateur d'app) à faire tester son produit par **ses propres testeurs**, sans les noyer sous un long questionnaire.
 
-Le porteur décrit son produit, l'IA génère un **plan de test** (le « corpus »), puis le découpe en **micro-tests** de ~5 minutes. Un **bot Discord** envoie les micro-tests aux testeurs au rythme choisi, relance ceux qui ne répondent pas, répond aux questions de base et transmet les autres au porteur. Toutes les réponses arrivent sur un **site web** qui les regroupe en temps réel.
+Le porteur décrit son produit, l'IA génère un **plan de test** (le « corpus »), puis le découpe en **micro-tests** de ~5 minutes. Un **bot** envoie les micro-tests aux testeurs au rythme choisi, sur **Discord** ou **par email** au choix du testeur (#107), relance ceux qui ne répondent pas, répond aux questions de base et transmet les autres au porteur. Toutes les réponses arrivent sur un **site web** qui les regroupe en temps réel.
 
 **Critère de succès PFE :** une démo devant le jury, plus au moins 2–3 vrais porteurs qui mènent une campagne complète avec de vrais testeurs.
 
 ## Utilisateurs
 
-| Rôle             | Description                                                                     | Accès                                                                                                         |
-| ---------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Porteur**      | Crée des campagnes, gère ses testeurs, consulte les réponses. Paie l'offre Pro. | Site web, connexion **Discord OAuth** (compte solo, pas d'équipe).                                            |
-| **Testeur**      | Amené par le porteur. Reçoit les micro-tests, y répond, pose des questions.     | **Pas de compte** : identifié par son compte Discord, et par un lien signé à usage limité pour les pages web. |
-| **Admin** (nous) | Suit les coûts IA, les quotas, les erreurs d'envoi.                             | Page admin protégée (liste blanche de Discord IDs).                                                           |
+| Rôle             | Description                                                                     | Accès                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Porteur**      | Crée des campagnes, gère ses testeurs, consulte les réponses. Paie l'offre Pro. | Site web, connexion **Discord OAuth** (compte solo, pas d'équipe).                                                  |
+| **Testeur**      | Amené par le porteur. Reçoit les micro-tests, y répond, pose des questions.     | **Pas de compte** : identifié par son compte Discord ou son adresse email, et par un lien signé pour les pages web. |
+| **Admin** (nous) | Suit les coûts IA, les quotas, les erreurs d'envoi.                             | Page admin protégée (liste blanche de Discord IDs).                                                                 |
 
 ## Fonctionnalités MVP
 
@@ -33,23 +33,34 @@ Le porteur décrit son produit, l'IA génère un **plan de test** (le « corpus 
    - Le corpus **reste modifiable pendant la campagne**. Une modification ne touche que les micro-tests pas encore envoyés à un testeur, et chaque réponse garde une copie de la question telle qu'elle a été posée.
 4. **Rythme et relances** : délai entre deux micro-tests (par ex. 48 h). Le suivant part quand le précédent est fini **et** que le délai est passé, ou dès que le testeur le demande (⏭️ ou `/suivant`). Relance 1 à J+24 h, relance 2 à J+72 h, puis le testeur passe « inactif ». Tous ces délais sont réglables. Un bouton « relancer maintenant » est aussi prévu.
 5. **Recruter des testeurs**, de deux façons :
-   - **Lien d'invitation de campagne** : le testeur clique, se connecte avec Discord, donne son accord, puis rejoint le serveur commun de la plateforme. Le bot peut alors lui écrire en message privé.
+   - **Lien d'invitation de campagne** : le testeur clique, puis choisit.
+     - **Discord** : il se connecte, donne son accord, puis rejoint le serveur commun de la plateforme. Le bot peut alors lui écrire en message privé.
+     - **Email** (#107) : il donne un nom et une adresse, puis son accord sur la page liée dans le mail de confirmation. Pas besoin de Discord.
    - **Bot ajouté au serveur du porteur** : le porteur invite le bot sur son serveur, qui publie une annonce avec un bouton **« Participer »**. Le bot n'écrit jamais en privé à un membre qui n'a pas accepté, pour éviter que Discord le considère comme un spammeur.
-   - Email facultatif par testeur, utilisé seulement en secours.
+   - Email facultatif pour un testeur Discord, utilisé seulement en secours.
 6. **Tableau de bord** de la campagne, mis à jour en continu (rafraîchi toutes les ~30 s) :
    - Progression par testeur : micro-test en cours, en retard, inactif, injoignable, désinscrit. Taux de complétion.
    - Réponses regroupées par question : moyenne et répartition des notes, graphiques des choix, liste des réponses en texte.
    - **Export CSV** de toutes les réponses.
-7. **Boîte de réception** : les questions des testeurs arrivent ici, et la réponse du porteur leur est renvoyée par le bot.
+7. **Boîte de réception** : les questions des testeurs arrivent ici, et la réponse du porteur leur est renvoyée par le bot, sur Discord ou par email.
 8. **Offres Stripe** : Gratuit et Pro mensuel (Stripe Checkout, portail client, webhooks). Quotas appliqués côté serveur.
 
-### Côté testeur (Discord + page web de secours)
+### Côté testeur sur Discord (+ page web de secours)
 
 1. **Premier message** : qui est le bot, pour quelle campagne et quel porteur, combien de temps ça prend, lien vers le produit, lien vers la page de confidentialité, puis un bouton **« J'accepte de participer »**. Aucun micro-test n'est envoyé avant cet accord.
 2. **Réception d'un micro-test** : les questions arrivent une par une dans la conversation (boutons pour les notes et les choix, saisie libre pour le texte). Un lien « répondre sur le web » ouvre une page de secours pour les tests longs ou pour joindre une capture d'écran. Les deux voies enregistrent les réponses au même endroit.
 3. **Boutons et commandes de base**, sans passer par le porteur : ℹ️ _Qui es-tu ?_, ⏰ _Jusqu'à quand ?_, 📊 _Où j'en suis ?_, ⏸ _Pause_, 🛑 _Stop_ (désinscription immédiate), ❓ _Poser une question au porteur_. Ils existent aussi en commandes `/aide`, `/pause`, `/stop`, `/question`. Le testeur qui veut enchaîner clique sur ⏭️ _Micro-test suivant_ (sous le message de fin d'un micro-test) ou tape `/suivant` pour recevoir le suivant sans attendre le délai (#105).
 4. **Relances** automatiques pour le micro-test suivant ou en cas de silence.
 5. **Si le bot ne peut plus écrire** (messages privés fermés, serveur quitté) : le testeur passe « injoignable » et reçoit le lien de la page web par email si on a son adresse.
+
+### Côté testeur par email (#107)
+
+Le même parcours, sans Discord. Le canal est choisi à l'inscription et ne change pas.
+
+1. **Mail de confirmation** : pour quelle campagne et quel porteur, combien de temps ça prend, et le lien vers la page **« Ma participation »**, où se trouve le bouton **« J'accepte de participer »**. Aucun micro-test n'est envoyé avant cet accord.
+2. **Un mail par micro-test**, au rythme de la campagne, avec le lien vers la page où répondre. Le micro-test suivant peut être commencé tout de suite depuis le site.
+3. **Les mêmes options que les boutons Discord** sous chaque mail : où j'en suis, pause, reprendre, poser une question, stop. Ouvrir un lien ne change rien : chaque action se confirme par un bouton sur le site.
+4. **Relances** par mail aux mêmes délais, puis passage en « inactif ». La réponse du porteur à une question arrive aussi par mail.
 
 ### Transverse
 
@@ -60,7 +71,8 @@ Le porteur décrit son produit, l'IA génère un **plan de test** (le « corpus 
 ## Hors scope (MVP)
 
 - **WhatsApp** : prévu en V2, via l'API officielle de Meta. Il faudra une vérification Meta et des messages modèles payants pour les relances.
-- Telegram, SMS, et l'email comme canal principal (l'email ne sert qu'en secours).
+- Telegram et SMS.
+- Répondre à un micro-test directement dans un email, ou changer de canal en cours de campagne.
 - Un vivier de testeurs fourni par la plateforme.
 - Plusieurs personnes sur un même compte porteur, avec des rôles.
 - Une synthèse des réponses par l'IA.
@@ -80,7 +92,7 @@ Le porteur décrit son produit, l'IA génère un **plan de test** (le « corpus 
 | Base de données         | **PostgreSQL** + **Prisma**                                                                                                                                                                                                                                                                                                                                          |
 | IA                      | Une couche d'abstraction (`packages/ai`) qui demande des sorties JSON validées par Zod, pour pouvoir changer de fournisseur. Sans crédits Anthropic, choix par défaut : **Groq** (offre gratuite, `gpt-oss-120b`), Gemini en option pour le développement (voir docs/decisions.md, 2026-12-05). Claude Haiku 5.5 / Sonnet 5.5 restent possibles avec une clé payante |
 | Paiement                | **Stripe** (Checkout, portail client, webhooks)                                                                                                                                                                                                                                                                                                                      |
-| Email de secours        | **Resend**                                                                                                                                                                                                                                                                                                                                                           |
+| Emails                  | **Resend**                                                                                                                                                                                                                                                                                                                                                           |
 | Tests                   | **Vitest**, et **Playwright** pour les tests de bout en bout du site                                                                                                                                                                                                                                                                                                 |
 | Qualité du code         | ESLint + Prettier, GitHub Actions                                                                                                                                                                                                                                                                                                                                    |
 | Hébergement             | **Vercel** pour le site, **Railway** pour le bot et Postgres (~5–10 €/mois)                                                                                                                                                                                                                                                                                          |

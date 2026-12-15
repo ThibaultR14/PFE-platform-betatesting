@@ -8,12 +8,19 @@ import {
   type ReminderNumber,
 } from "@microbeta/core";
 import type { PrismaClient } from "@microbeta/db";
+import { deliverEmail, emailRecipient } from "../email/deliver";
+import { emailLinks } from "../email/links";
+import type { EmailSender } from "../email/sender";
+import { buildReminderEmail } from "../email/tester-emails";
 import { planNextAssignment } from "../microtest/next-assignment";
 import { testerWebLink, type WebLinkConfig } from "../microtest/web-link";
 import { deliverDm, dmRecipient, type DeliverDeps } from "../outbound";
 import { buildReminderMessage } from "./message";
 
-export interface SendReminderDeps extends WebLinkConfig, DeliverDeps {}
+export interface SendReminderDeps extends WebLinkConfig, DeliverDeps {
+  /** Pour les testeurs par email (#107). */
+  email: EmailSender;
+}
 
 /**
  * Ce qu'a fait la tâche :
@@ -44,7 +51,8 @@ export type SendReminderOutcome =
 /**
  * Tâche `reminder` : relance un testeur pour le micro-test en cours, en reposant la question en
  * cours (la première sans réponse). Elle couvre aussi les questions qui n'ont pas pu partir : la
- * 1re après le message des documents (#84), ou une suivante après une réponse.
+ * 1re après le message des documents (#84), ou une suivante après une réponse. Un testeur par email
+ * (#107) reçoit le lien vers la page du micro-test à la place de la question.
  *
  * Elle peut être rejouée sans doublon : elle relit l'assignment et n'envoie la relance n que si
  * les n − 1 précédentes sont parties et pas celle-ci (`core.nextReminder`), puis la marque envoyée
@@ -55,7 +63,7 @@ export type SendReminderOutcome =
  * (`deliverDm`).
  */
 export async function sendReminder(
-  { prisma, dm, jobs, webUrl, testerLinkSecret }: SendReminderDeps,
+  { prisma, dm, email, jobs, webUrl, testerLinkSecret }: SendReminderDeps,
   { assignmentId, reminderNumber }: { assignmentId: string; reminderNumber: ReminderNumber },
   now: Date = new Date(),
 ): Promise<SendReminderOutcome> {
@@ -66,7 +74,16 @@ export async function sendReminder(
       sentAt: true,
       reminderCount: true,
       lastReminderAt: true,
-      tester: { select: { id: true, status: true, discordUserId: true } },
+      tester: {
+        select: {
+          id: true,
+          status: true,
+          channel: true,
+          discordUserId: true,
+          email: true,
+          displayName: true,
+        },
+      },
       microTest: {
         select: {
           id: true,
@@ -121,30 +138,53 @@ export async function sendReminder(
     { sentAt: assignment.sentAt, reminderCount: 2, lastReminderAt: now, lastAnswerAt },
     campaign,
   );
-  const message = buildReminderMessage({
+  const about = {
     reminderNumber,
-    assignmentId,
     title: microTest.title,
     campaignName: campaign.name,
     step: microTestStep(campaign.microTests, microTest.id),
+    hoursBeforeInactive: inactiveStep ? hoursBetween(now, inactiveStep.dueAt) : 0,
+  };
+  const markReminded = () => [
+    prisma.assignment.updateMany({
+      where: {
+        id: assignmentId,
+        reminderCount: reminderNumber - 1,
+        status: { in: [...OPEN_ASSIGNMENT_STATUSES] },
+      },
+      data: { reminderCount: reminderNumber, lastReminderAt: now },
+    }),
+  ];
+
+  if (tester.channel === "EMAIL") {
+    const links = await emailLinks({ webUrl, testerLinkSecret }, tester.id, now);
+    const content = buildReminderEmail({
+      ...about,
+      testerName: tester.displayName,
+      answerUrl: await links.microTest(assignmentId),
+      links,
+    });
+    // Après une reprise, le compteur repart à zéro : la date de la relance précédente distingue
+    // cette relance 1 de celle d'avant la pause.
+    const previous = assignment.lastReminderAt?.getTime() ?? 0;
+    await deliverEmail({ prisma, email }, emailRecipient(tester), "REMINDER", content, {
+      idempotencyKey: `reminder/${assignmentId}/${reminderNumber}/${previous}`,
+      onSent: markReminded,
+    });
+    return "sent";
+  }
+
+  const message = buildReminderMessage({
+    ...about,
+    assignmentId,
     question: step.question,
     number: step.number,
     count: step.count,
     webLink: await testerWebLink({ webUrl, testerLinkSecret }, tester.id, assignmentId, now),
-    hoursBeforeInactive: inactiveStep ? hoursBetween(now, inactiveStep.dueAt) : 0,
   });
 
   const outcome = await deliverDm({ prisma, dm, jobs }, dmRecipient(tester), "REMINDER", message, {
-    onSent: () => [
-      prisma.assignment.updateMany({
-        where: {
-          id: assignmentId,
-          reminderCount: reminderNumber - 1,
-          status: { in: [...OPEN_ASSIGNMENT_STATUSES] },
-        },
-        data: { reminderCount: reminderNumber, lastReminderAt: now },
-      }),
-    ],
+    onSent: markReminded,
   });
   return outcome === "unreachable" ? "unreachable" : "sent";
 }

@@ -6,6 +6,8 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { DmUnavailableError, type DmMessage, type DmSender } from "../messaging";
 import { schedulerTick } from "./scheduler-tick";
 import { sendMicroTest, type SendMicroTestDeps } from "./send-microtest";
+import { discordTester } from "../fake-tester";
+import { noEmail } from "../fake-email";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 const SECRET = "s".repeat(32);
@@ -59,16 +61,18 @@ async function fixture(
       },
     },
   });
-  const tester = await prisma.tester.create({
-    data: {
-      campaignId: campaign.id,
-      discordUserId: `3000${suffix.replace(/\D/g, "").slice(0, 14)}`,
-      displayName: "Alice",
-      source: "GUILD",
-      status: options.testerStatus ?? "ACTIVE",
-      consentAt: new Date(now.getTime() - 24 * HOUR_MS),
-    },
-  });
+  const tester = discordTester(
+    await prisma.tester.create({
+      data: {
+        campaignId: campaign.id,
+        discordUserId: `3000${suffix.replace(/\D/g, "").slice(0, 14)}`,
+        displayName: "Alice",
+        source: "GUILD",
+        status: options.testerStatus ?? "ACTIVE",
+        consentAt: new Date(now.getTime() - 24 * HOUR_MS),
+      },
+    }),
+  );
   const assignment = await prisma.assignment.create({
     data: {
       testerId: tester.id,
@@ -111,6 +115,7 @@ const deps = (dm: DmSender): SendMicroTestDeps => ({
   jobs: fakeJobs().jobs,
   webUrl: WEB_URL,
   testerLinkSecret: SECRET,
+  email: noEmail,
 });
 
 const microTestLog = (testerId: string) =>
@@ -139,7 +144,7 @@ describe("scheduler-tick", () => {
     const noQuestion = await fixture({ questions: false });
     const { jobs, assignmentIds } = fakeJobs();
 
-    await schedulerTick({ prisma, jobs }, now);
+    await schedulerTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
 
     const placed = assignmentIds();
     expect(placed).toContain(ready.assignment.id);
@@ -160,8 +165,8 @@ describe("scheduler-tick", () => {
     const { assignment } = await fixture();
     const { jobs, assignmentIds } = fakeJobs();
 
-    await schedulerTick({ prisma, jobs }, now);
-    await schedulerTick({ prisma, jobs }, now);
+    await schedulerTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
+    await schedulerTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
 
     expect(assignmentIds().filter((id) => id === assignment.id)).toHaveLength(1);
   });
@@ -238,7 +243,14 @@ describe("send-microtest", () => {
     const { dm, send } = fakeDm();
 
     const outcome = await sendMicroTest(
-      { prisma, dm, jobs: fakeJobs().jobs, webUrl: WEB_URL, testerLinkSecret: null },
+      {
+        prisma,
+        dm,
+        jobs: fakeJobs().jobs,
+        webUrl: WEB_URL,
+        testerLinkSecret: null,
+        email: noEmail,
+      },
       assignment.id,
       now,
     );
@@ -265,7 +277,7 @@ describe("send-microtest", () => {
     expect(after.status).toBe("UNREACHABLE");
 
     const { jobs, assignmentIds } = fakeJobs();
-    await schedulerTick({ prisma, jobs }, now);
+    await schedulerTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
     expect(assignmentIds()).not.toContain(assignment.id);
   });
 

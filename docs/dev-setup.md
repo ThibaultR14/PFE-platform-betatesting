@@ -69,20 +69,21 @@ Pour s'y retrouver, on nomme les trois de la même façon :
 
 ## 5. Remplir `.env`
 
-| Variable                                                              | Où la trouver                                                                      | Quand                                                                                                                                         |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`, `TEST_DATABASE_URL`                                   | déjà bonnes dans `.env.example`                                                    | maintenant                                                                                                                                    |
-| `AUTH_SECRET`                                                         | `openssl rand -base64 32` (ou n'importe quelle chaîne longue et aléatoire)         | avec la connexion (#5)                                                                                                                        |
-| `AUTH_URL`                                                            | déjà bonne (`http://localhost:3000`)                                               | —                                                                                                                                             |
-| `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`                              | étape 3.4                                                                          | avec la connexion (#5)                                                                                                                        |
-| `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `DISCORD_HUB_GUILD_ID` | étapes 3 et 4                                                                      | avec la connexion du bot (#22). **Toutes ou aucune** : le bot refuse de démarrer s'il n'en a qu'une partie                                    |
-| `PUBLIC_WEB_URL`                                                      | déjà bonne (`http://localhost:3000`)                                               | facultative : sans elle, les messages du bot n'ont pas de lien de confidentialité                                                             |
-| `STRIPE_*`                                                            | dashboard Stripe en mode test                                                      | avec les paiements (#18)                                                                                                                      |
-| `GROQ_API_KEY`                                                        | console.groq.com → **API Keys** (gratuit, sans carte bancaire)                     | avec la génération IA (#9). Sans clé : `AI_PROVIDER="fake"` donne un corpus simulé                                                            |
-| `AI_PROVIDER`, `AI_GENERATE_MODEL`                                    | —                                                                                  | facultatives : `groq` (défaut), `gemini`, `anthropic` ou `fake` ; modèle du fournisseur (défaut `openai/gpt-oss-120b` pour Groq)              |
-| `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`                                 | aistudio.google.com, console Anthropic                                             | facultatives : seulement avec `AI_PROVIDER="gemini"` ou `"anthropic"`                                                                         |
-| `TESTER_LINK_SECRET`                                                  | `openssl rand -base64 32` (32 caractères au moins), la même pour le site et le bot | facultative pour le bot : sans elle, les micro-tests n'ont pas de bouton « Répondre sur le web ». **Obligatoire pour la page `/t/…` du site** |
-| `RESEND_API_KEY`, `EMAIL_FROM`                                        | resend.com → **API Keys** ; expéditeur d'essai : `onboarding@resend.dev`           | facultatives : sans clé, pas d'email de secours (#30). `onboarding@resend.dev` n'écrit qu'à l'adresse du compte Resend                        |
+| Variable                                                              | Où la trouver                                                                      | Quand                                                                                                                                                             |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`, `TEST_DATABASE_URL`                                   | déjà bonnes dans `.env.example`                                                    | maintenant                                                                                                                                                        |
+| `AUTH_SECRET`                                                         | `openssl rand -base64 32` (ou n'importe quelle chaîne longue et aléatoire)         | avec la connexion (#5)                                                                                                                                            |
+| `AUTH_URL`                                                            | déjà bonne (`http://localhost:3000`)                                               | —                                                                                                                                                                 |
+| `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`                              | étape 3.4                                                                          | avec la connexion (#5)                                                                                                                                            |
+| `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `DISCORD_HUB_GUILD_ID` | étapes 3 et 4                                                                      | avec la connexion du bot (#22). **Toutes ou aucune** : le bot refuse de démarrer s'il n'en a qu'une partie                                                        |
+| `PUBLIC_WEB_URL`                                                      | déjà bonne (`http://localhost:3000`)                                               | facultative : sans elle, les messages du bot n'ont pas de lien de confidentialité                                                                                 |
+| `STRIPE_*`                                                            | dashboard Stripe en mode test                                                      | avec les paiements (#18)                                                                                                                                          |
+| `GROQ_API_KEY`                                                        | console.groq.com → **API Keys** (gratuit, sans carte bancaire)                     | avec la génération IA (#9). Sans clé : `AI_PROVIDER="fake"` donne un corpus simulé                                                                                |
+| `AI_PROVIDER`, `AI_GENERATE_MODEL`                                    | —                                                                                  | facultatives : `groq` (défaut), `gemini`, `anthropic` ou `fake` ; modèle du fournisseur (défaut `openai/gpt-oss-120b` pour Groq)                                  |
+| `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`                                 | aistudio.google.com, console Anthropic                                             | facultatives : seulement avec `AI_PROVIDER="gemini"` ou `"anthropic"`                                                                                             |
+| `TESTER_LINK_SECRET`                                                  | `openssl rand -base64 32` (32 caractères au moins), la même pour le site et le bot | facultative pour le bot : sans elle, les micro-tests n'ont pas de bouton « Répondre sur le web ». **Obligatoire pour la page `/t/…` du site**                     |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                        | resend.com → **API Keys** ; expéditeur d'essai : `onboarding@resend.dev`           | facultatives : sans clé, rien ne part aux testeurs par email (#107), ni d'email de secours (#30). `onboarding@resend.dev` n'écrit qu'à l'adresse du compte Resend |
+| `TESTER_EMAIL_SIGNUP`                                                 | —                                                                                  | facultative : `off` masque « Continuer par email » sur la page d'invitation                                                                                       |
 
 Les variables vides sont ignorées tant que la fonctionnalité qui en a besoin n'existe pas.
 
@@ -191,6 +192,18 @@ Il faut, en plus de la connexion porteur : le redirect `http://localhost:3000/jo
 - Ouvre-le dans une fenêtre privée, avec un **autre** compte Discord que le porteur : « Continuer avec Discord », puis « J'accepte et je participe ».
 - Le compte rejoint ton serveur de test, et le bot lui écrit en privé. Dans `pnpm db:studio`, un `Tester` en `INVITED`, sans `consentAt` (il passe `ACTIVE` au clic sur « J'accepte de participer » dans Discord).
 - Sans Discord, `DISCORD_API="fake"` simule la connexion et l'ajout au serveur (comme les tests E2E).
+
+### Tester un testeur par email (sans Discord)
+
+Il faut `RESEND_API_KEY`, `EMAIL_FROM`, `PUBLIC_WEB_URL` et `TESTER_LINK_SECRET`. Sans domaine vérifié, inscris-toi avec **l'adresse de ton compte Resend** : les autres sont refusées (403, visible dans `/admin`).
+
+1. Lance `pnpm dev`, ouvre le lien d'invitation d'une campagne lancée (onglet Réglages), remplis « Par email ».
+2. Le mail de confirmation arrive en quelques secondes. « Confirmer ma participation » → « J'accepte de participer ».
+3. Le premier micro-test arrive par mail dans la minute. « Commencer maintenant » l'ouvre sans attendre, et sans mail.
+4. Sous chaque mail : pause, reprendre, question, stop. Vérifie qu'ouvrir le lien ne change rien avant le clic sur le bouton.
+5. Relance : dans `pnpm db:studio`, recule `sentAt` de l'assignment de plus de 24 h (ou clique « Relancer maintenant » dans le tableau de bord).
+
+Les variables `DISCORD_*` peuvent rester vides : le bot ne sert alors que les testeurs par email.
 
 ### Tester le serveur du porteur (`/annonce-campagne`)
 

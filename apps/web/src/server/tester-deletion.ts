@@ -1,5 +1,6 @@
 import "server-only";
-import { getPrisma, type TesterStatus } from "@microbeta/db";
+import type { TesterIdentifier } from "@microbeta/core";
+import { getPrisma, type Prisma, type TesterStatus } from "@microbeta/db";
 
 /*
  * Suppression RGPD des données d'un testeur (W17). On efface la ligne `Tester` : ses assignments,
@@ -31,10 +32,23 @@ export interface TesterRecord {
   answers: number;
 }
 
-/** Côté admin : toutes les participations d'un compte Discord, toutes campagnes confondues. */
-export async function findTesterRecords(discordUserId: string): Promise<TesterRecord[]> {
+/**
+ * Les testeurs que désigne un id Discord ou un email. Par email (casse ignorée), on trouve ceux qui
+ * participent par ce canal (#107) et ceux de Discord qui l'ont donné comme email de secours.
+ *
+ * `mode: "insensitive"` devient un `ILIKE`, où `_` et `%` sont des jokers : sans les échapper,
+ * chercher `jean_paul@…` trouverait, et supprimerait, aussi `jeanxpaul@…`.
+ */
+function matching(identifier: TesterIdentifier): Prisma.TesterWhereInput {
+  if (identifier.kind === "discord") return { discordUserId: identifier.discordUserId };
+  const pattern = identifier.email.replace(/[\\%_]/g, "\\$&");
+  return { email: { equals: pattern, mode: "insensitive" } };
+}
+
+/** Côté admin : toutes les participations d'un testeur, toutes campagnes confondues. */
+export async function findTesterRecords(identifier: TesterIdentifier): Promise<TesterRecord[]> {
   const testers = await getPrisma().tester.findMany({
-    where: { discordUserId },
+    where: matching(identifier),
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     select: {
       id: true,
@@ -53,8 +67,8 @@ export async function findTesterRecords(discordUserId: string): Promise<TesterRe
   }));
 }
 
-/** Côté admin : supprime toutes les participations d'un compte Discord. Renvoie leur nombre. */
-export async function deleteTesterRecords(discordUserId: string): Promise<number> {
-  const { count } = await getPrisma().tester.deleteMany({ where: { discordUserId } });
+/** Côté admin : supprime toutes les participations d'un testeur. Renvoie leur nombre. */
+export async function deleteTesterRecords(identifier: TesterIdentifier): Promise<number> {
+  const { count } = await getPrisma().tester.deleteMany({ where: matching(identifier) });
   return count;
 }

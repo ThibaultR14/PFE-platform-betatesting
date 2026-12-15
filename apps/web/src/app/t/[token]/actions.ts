@@ -1,11 +1,16 @@
 "use server";
 
 import type { AnswerError } from "@microbeta/core";
-import { submitWebAnswers, testerLinkSecret, type WebSubmission } from "@/server/tester-page";
+import {
+  submitWebAnswers,
+  testerLinkSecret,
+  type CompletedMicroTest,
+  type WebSubmission,
+} from "@/server/tester-page";
 
 export type WebAnswersState =
   | null
-  | { status: "completed"; nextAt: string | null }
+  | ({ status: "completed" } & CompletedMicroTest)
   | { status: "errors"; errors: Record<string, AnswerError> }
   | { status: "stale" | "invalid" | "optedOut" | "notSent" | "alreadyCompleted" };
 
@@ -27,9 +32,5 @@ export async function submitWebAnswersAction(
       values: formData.getAll(`q:${id}`).filter((v): v is string => typeof v === "string"),
     });
   }
-  const result = await submitWebAnswers(token, testerLinkSecret(), submission as WebSubmission);
-  if (result.status === "completed") {
-    return { status: "completed", nextAt: result.nextAt?.toISOString() ?? null };
-  }
-  return result;
+  return submitWebAnswers(token, testerLinkSecret(), submission as WebSubmission);
 }

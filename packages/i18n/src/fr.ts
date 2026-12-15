@@ -299,6 +299,59 @@ export const fr = {
       privacy: "Ce qu'on fait de tes réponses : {url}",
       why: "Tu reçois cet email parce que tu participes à {campaignName} sur {appName}, et que ton adresse n'est utilisée qu'en secours.",
     },
+    // Emails d'un testeur qui a choisi ce canal (#107), assemblés par `apps/bot/src/email`. Les
+    // durées et les liens reprennent `bot.microtest`, `bot.reminder` et `bot.welcome`.
+    email: {
+      hello: "Salut,",
+      helloName: "Salut {testerName},",
+      answerButton: "Répondre au micro-test",
+      // Mail de confirmation : l'adresse n'est pas encore vérifiée, donc pas de nom.
+      confirmation: {
+        subject: "Confirme ta participation à {campaignName}",
+        intro:
+          "C'est {appName}. Cette adresse vient d'être inscrite pour tester {campaignName}, un projet de {ownerName}.",
+        durationOne: "Le test tient en 1 micro-test d'environ {minutes} minutes.",
+        durationMany:
+          "Le test se fait en {count} micro-tests d'environ {minutes} minutes chacun, que je t'envoie un par un, par email.",
+        callToAction:
+          "Si tu es partant, ouvre la page ci-dessous et clique sur « J'accepte de participer ». Je ne t'envoie rien avant ton accord, et tu pourras arrêter quand tu veux.",
+        button: "Confirmer ma participation",
+        notYou:
+          "Ce n'est pas toi ? Ignore cet email : sans confirmation, aucun micro-test ne partira.",
+        why: "Tu reçois cet email parce que ton adresse a été saisie sur la page d'invitation de {campaignName}, sur {appName}.",
+      },
+      microTest: {
+        subject: "{campaignName} : {title}",
+        subjectStep: "{campaignName}, micro-test {number} sur {total} : {title}",
+        intro: "Voici un nouveau micro-test pour {campaignName} : « {title} ».",
+        documentsOne: "1 document à consulter t'attend sur la page.",
+        documentsMany: "{count} documents à consulter t'attendent sur la page.",
+      },
+      // {label} : `bot.reminder.label` ou `labelStep`.
+      reminder: {
+        subjectFirst: "Petit rappel : « {title} » attend tes réponses ({campaignName})",
+        subjectSecond: "Dernier rappel : « {title} » attend tes réponses ({campaignName})",
+        first: "Petit rappel : le micro-test {label} de {campaignName} attend encore tes réponses.",
+        second:
+          "Dernier rappel : le micro-test {label} de {campaignName} attend toujours tes réponses. Sans nouvelle de toi d'ici {delay}, j'arrêterai les envois. Tu pourras reprendre quand tu veux, avec le lien « Reprendre » ci-dessous.",
+      },
+      reply: {
+        subject: "{ownerName} a répondu à ta question ({campaignName})",
+        intro: "{ownerName} a répondu à ta question sur {campaignName} :",
+        again: "Une autre question ? Utilise le lien « Poser une question » ci-dessous.",
+      },
+      // Sous chaque email : les mêmes options que les boutons Discord.
+      options: {
+        title: "Tes options pour cette campagne :",
+        where: "Où j'en suis",
+        pause: "Faire une pause",
+        resume: "Reprendre",
+        question: "Poser une question",
+        stop: "Stop : quitter la campagne",
+      },
+      noReply: "Inutile de répondre à cet email, personne ne le lirait : utilise les liens.",
+      why: "Tu reçois cet email parce que tu participes à {campaignName} sur {appName}.",
+    },
     // Bot sur le serveur du porteur (#29) : /annonce-campagne et le bouton « Participer ».
     announce: {
       // Annonce publique, suivie des liens de `bot.welcome` (produit, confidentialité).
@@ -384,7 +437,7 @@ export const fr = {
       },
       title: "Questions",
       intro:
-        "Les questions sont posées une par une, dans cet ordre. Visez 3 à 5 questions courtes : le testeur répond avec des boutons dans Discord.",
+        "Les questions sont posées une par une, dans cet ordre. Visez 3 à 5 questions courtes : le testeur répond avec des boutons dans Discord, ou sur une page web.",
       summary: {
         none: "Aucune question pour l'instant.",
         one: "1 question",
@@ -580,7 +633,7 @@ export const fr = {
       },
       hero: {
         intro:
-          "Décrivez votre produit : l'IA prépare un plan de test et le découpe en micro-tests de 5 minutes. Notre bot Discord les envoie à vos testeurs, au rythme que vous choisissez, et relance ceux qui oublient. Toutes les réponses arrivent ici.",
+          "Décrivez votre produit : l'IA prépare un plan de test et le découpe en micro-tests de 5 minutes. Ils partent à vos testeurs sur Discord ou par email, au rythme que vous choisissez, et ceux qui oublient sont relancés. Toutes les réponses arrivent ici.",
         hint: "Gratuit pour commencer, sans carte bancaire.",
         devLogin: "Connexion de développement",
       },
@@ -607,8 +660,8 @@ export const fr = {
           body: "3 à 5 questions par micro-test, environ 5 minutes : notes, choix, oui ou non, texte libre.",
         },
         send: {
-          title: "Le bot s'occupe des envois",
-          body: "Un micro-test à la fois, sur Discord, au rythme choisi. Les testeurs silencieux sont relancés.",
+          title: "Les envois se font tout seuls",
+          body: "Un micro-test à la fois, sur Discord ou par email, au rythme choisi. Les testeurs silencieux sont relancés.",
         },
         follow: {
           title: "Suivez les réponses",
@@ -617,7 +670,7 @@ export const fr = {
       },
       testers: {
         title: "Et vos testeurs ?",
-        body: "Pas de compte à créer : ils rejoignent votre campagne avec leur compte Discord et donnent leur accord avant de recevoir quoi que ce soit. Ils répondent dans la conversation ou sur une page web, peuvent vous poser une question, faire une pause ou arrêter à tout moment.",
+        body: "Pas de compte à créer : ils rejoignent votre campagne avec leur compte Discord ou leur adresse email, et donnent leur accord avant de recevoir le premier micro-test. Ils répondent dans la conversation ou sur une page web, peuvent vous poser une question, faire une pause ou arrêter à tout moment.",
       },
       plans: {
         title: "Offres",
@@ -1103,7 +1156,7 @@ export const fr = {
     inbox: {
       title: "Boîte de réception",
       intro:
-        "Les questions que vos testeurs vous posent depuis Discord arrivent ici. Votre réponse leur est envoyée en message privé par le bot.",
+        "Les questions que vos testeurs vous posent arrivent ici. Votre réponse leur est envoyée là où ils reçoivent les micro-tests : en message privé sur Discord, ou par email.",
       filters: {
         label: "Filtrer les questions",
         campaign: "Campagne",
@@ -1127,7 +1180,7 @@ export const fr = {
       yourReply: "Votre réponse",
       reply: {
         label: "Répondre à {tester}",
-        hint: "Envoyée en message privé par le bot. {max} caractères au plus.",
+        hint: "Envoyée au testeur sur Discord ou par email. {max} caractères au plus.",
         submit: "Envoyer la réponse",
         submitting: "Envoi…",
         sent: "Réponse envoyée à {tester}.",
@@ -1139,7 +1192,7 @@ export const fr = {
           failed: "La réponse n'a pas pu être envoyée. Réessayez dans un instant.",
         },
       },
-      optedOut: "Ce testeur s'est désinscrit : le bot ne lui enverra pas la réponse.",
+      optedOut: "Ce testeur s'est désinscrit : la réponse ne lui sera pas envoyée.",
     },
     // Page web de secours du testeur /t/<jeton> (W13). Vouvoiement, comme le reste du site.
     testerPage: {
@@ -1171,7 +1224,7 @@ export const fr = {
       },
       invalid: {
         title: "Lien invalide ou expiré",
-        body: "Ce lien ne fonctionne plus. Retournez dans Discord : chaque micro-test et chaque relance contient un lien à jour.",
+        body: "Ce lien ne fonctionne plus. Reprenez le dernier message reçu, dans Discord ou par email : chaque micro-test et chaque relance contient un lien à jour.",
       },
       optedOut: {
         title: "Vous avez quitté cette campagne",
@@ -1179,13 +1232,122 @@ export const fr = {
       },
       notSent: {
         title: "Ce micro-test n'est pas encore ouvert",
-        body: "Le bot vous l'enverra dans Discord au bon moment.",
+        body: "Vous le recevrez au bon moment.",
       },
       completed: {
         title: "Merci !",
         body: "Vos réponses sont enregistrées.",
         next: "Le prochain micro-test arrivera dans Discord le {date}.",
+        nextByEmail: "Le prochain micro-test arrivera par email le {date}.",
         last: "C'était le dernier micro-test de la campagne. Merci pour votre aide !",
+        // Lien d'un micro-test terminé, rouvert alors que le suivant est déjà reçu.
+        started: "Le micro-test suivant vous attend déjà.",
+        // Il en reste un, mais son envoi tomberait après la date limite.
+        tooLate:
+          "Le micro-test suivant devait partir après la fin de la campagne : vous pouvez le faire maintenant.",
+        // Testeur par email (#107) : sans attendre le délai, comme ⏭️ dans Discord.
+        startNext: "Faire le suivant maintenant",
+      },
+      // Sous la page d'un testeur par email : les options des boutons Discord.
+      participation: "Ma participation : pause, question, arrêt",
+    },
+    // Page « Ma participation » d'un testeur par email (#107).
+    participation: {
+      title: "Ma participation",
+      heading: "Votre participation à « {campaign} »",
+      by: "Proposé par {owner}",
+      hello: "Bonjour {name} !",
+      product: "Voir le produit",
+      about: "À propos du projet",
+      invalid: {
+        title: "Lien invalide ou expiré",
+        body: "Ce lien ne fonctionne plus. Reprenez le dernier email reçu : chacun contient un lien à jour. Si vos données ont été supprimées, il n'y a plus rien à faire ici.",
+      },
+      consent: {
+        title: "Voulez-vous participer ?",
+        durationOne: "Le test tient en 1 micro-test d'environ {minutes} min.",
+        durationMany:
+          "Le test se fait en {count} micro-tests d'environ {minutes} min chacun, envoyés un par un par email.",
+        deadline: "Jusqu'au {date}.",
+        data: "Nous enregistrons le nom et l'adresse que vous avez donnés, puis vos réponses et vos questions. Le porteur du projet voit votre nom, vos réponses et vos questions, jamais votre adresse.",
+        privacy: "Lire la page de confidentialité",
+        accept: "J'accepte de participer",
+        refuse: "Je refuse",
+      },
+      over: "Cette campagne est terminée : plus aucun micro-test ne sera envoyé. Merci !",
+      campaignPaused:
+        "Le porteur a mis la campagne en pause : les envois reprendront quand il la relancera.",
+      progress: {
+        title: "Où vous en êtes",
+        done: "Micro-tests terminés : {completed} sur {total}.",
+        current: "En cours : « {title} ».",
+        resume: "Répondre au micro-test",
+        next: "Prochain micro-test : par email, le {date}.",
+        soon: "Prochain micro-test : par email, dans quelques minutes.",
+        startNext: "Commencer maintenant",
+        allDone: "Vous avez tout terminé. Merci pour votre aide !",
+        deadline: "La campagne dure jusqu'au {date}.",
+        noDeadline: "La campagne n'a pas de date limite.",
+      },
+      // Phrase sous le statut du testeur, quand il ne reçoit plus rien.
+      state: {
+        PAUSED:
+          "Vous êtes en pause : aucun micro-test ni rappel ne part. Reprenez quand vous voulez.",
+        INACTIVE:
+          "Sans réponse de votre part après deux rappels, nous avons arrêté les envois. Reprenez quand vous voulez.",
+      },
+      options: {
+        title: "Vos options",
+        pause: "Faire une pause",
+        resume: "Reprendre",
+        question: "Poser une question",
+        stop: "Quitter la campagne",
+      },
+      // Demande de confirmation, en haut de la page (lien d'un email ou d'une option).
+      confirm: {
+        cancel: "Annuler",
+        pause: {
+          title: "Faire une pause ?",
+          body: "Vous ne recevrez plus ni micro-test ni rappel jusqu'à ce que vous repreniez. Vous pouvez quand même finir le micro-test en cours.",
+          submit: "Mettre en pause",
+        },
+        resume: {
+          title: "Reprendre les micro-tests ?",
+          body: "Les micro-tests et les rappels arriveront de nouveau par email.",
+          submit: "Reprendre",
+        },
+        stop: {
+          title: "Quitter la campagne ?",
+          body: "Vous ne recevrez plus aucun email de cette campagne, et vous ne pourrez pas vous y réinscrire. Vos réponses déjà envoyées sont gardées, sauf si vous demandez leur suppression.",
+          submit: "Quitter définitivement",
+        },
+        unavailable: {
+          pause: "Vous êtes déjà en pause, ou les envois sont arrêtés.",
+          resume: "Rien à reprendre : vous recevez déjà les micro-tests.",
+        },
+      },
+      question: {
+        title: "Poser une question à {owner}",
+        label: "Votre question",
+        hint: "La réponse arrivera par email. {max} caractères au plus.",
+        submit: "Envoyer la question",
+        submitting: "Envoi…",
+        errors: {
+          required: "Écrivez votre question.",
+          tooLong: "{max} caractères au plus.",
+        },
+      },
+      outcome: {
+        accepted: "Merci, votre participation est confirmée !",
+        paused: "Vous êtes en pause.",
+        resumed: "C'est reparti ! Les micro-tests arriveront de nouveau par email.",
+        asked: "Question envoyée. La réponse arrivera par email.",
+        notAllowed: "Cette action n'est plus possible. Voici où vous en êtes.",
+        nothingNext: "Aucun micro-test à faire pour le moment.",
+      },
+      stopped: {
+        title: "Vous avez quitté cette campagne",
+        body: "Vous ne recevrez plus d'email de « {campaign} ». Merci pour votre aide ! Pour faire supprimer vos données, adressez-vous au porteur du projet ou à l'équipe de la plateforme.",
       },
     },
     // Page admin /admin (W16) : coûts IA et envois échoués.
@@ -1240,12 +1402,12 @@ export const fr = {
       erase: {
         title: "Supprimer les données d'un testeur",
         intro:
-          "Sur demande d'un testeur : saisissez son id Discord (17 à 20 chiffres) pour retrouver toutes ses participations, puis supprimez-les.",
-        field: "Id Discord du testeur",
+          "Sur demande d'un testeur : saisissez son id Discord (17 à 20 chiffres) ou son adresse email pour retrouver toutes ses participations, puis supprimez-les.",
+        field: "Id Discord ou email du testeur",
         placeholder: "123456789012345678",
         search: "Rechercher",
-        invalid: "Saisissez un id Discord : 17 à 20 chiffres.",
-        none: "Aucune donnée pour ce compte Discord.",
+        invalid: "Saisissez un id Discord (17 à 20 chiffres) ou une adresse email.",
+        none: "Aucune donnée pour ce testeur.",
         found: {
           one: "1 participation trouvée.",
           many: "{count} participations trouvées.",
@@ -1270,7 +1432,7 @@ export const fr = {
           one: "1 participation supprimée.",
           many: "{count} participations supprimées.",
         },
-        nothing: "Plus rien à supprimer pour ce compte.",
+        nothing: "Plus rien à supprimer pour ce testeur.",
       },
     },
     // Quotas des offres Gratuit et Pro (W15).
@@ -1346,13 +1508,51 @@ export const fr = {
       deadline: "Jusqu'au {date}.",
       how: {
         title: "Comment ça marche",
-        steps: {
+        // Avant d'avoir choisi Discord ou l'email (#107).
+        any: {
+          step1: "Vous choisissez où recevoir les micro-tests : sur Discord ou par email.",
+          step2:
+            "Vous recevez un message de bienvenue. Rien d'autre ne part avant que vous cliquiez sur « J'accepte de participer ».",
+          step3: "Les micro-tests arrivent ensuite un par un. Un rappel part si vous oubliez.",
+          step4:
+            "Vous pouvez faire une pause, poser une question au porteur du projet ou arrêter à tout moment.",
+        },
+        discord: {
           step1: "Vous vous connectez avec Discord : c'est là que vous recevrez les micro-tests.",
           step2:
             "Vous rejoignez le serveur Discord de la plateforme, pour que le bot puisse vous écrire en message privé.",
           step3:
             "Le bot vous envoie un message de bienvenue. Rien ne part avant que vous cliquiez sur « J'accepte de participer ».",
           step4: "Vous pouvez faire une pause ou arrêter à tout moment avec /pause ou /stop.",
+        },
+      },
+      channels: {
+        title: "Choisissez Discord ou l'email",
+        discord: {
+          title: "Sur Discord",
+          body: "Le bot vous écrit en message privé, et vous répondez dans la conversation.",
+        },
+        email: {
+          title: "Par email",
+          body: "Chaque email contient un lien vers une page où répondre. Pas besoin de compte.",
+          name: "Prénom ou pseudo",
+          nameHint: "Le porteur du projet le voit à côté de vos réponses.",
+          email: "Adresse email",
+          emailHint: "Le porteur du projet ne la voit pas.",
+          data: "Nous enregistrons ce nom, cette adresse, puis vos réponses aux micro-tests. Ils servent uniquement à cette campagne.",
+          submit: "Continuer par email",
+          submitting: "Inscription…",
+          errors: {
+            name: {
+              required: "Indiquez un prénom ou un pseudo.",
+              tooLong: "{max} caractères au plus.",
+            },
+            email: {
+              required: "Indiquez votre adresse email.",
+              invalid: "Cette adresse email n'est pas valide.",
+              tooLong: "Cette adresse email est trop longue ({max} caractères au plus).",
+            },
+          },
         },
       },
       connect: "Continuer avec Discord",
@@ -1382,6 +1582,9 @@ export const fr = {
         DONE: "Cette campagne est terminée : il n'est plus possible d'y participer. Merci de votre intérêt !",
       },
       outcome: {
+        // La même réponse pour une adresse déjà inscrite : la page ne révèle pas qui participe.
+        emailSent:
+          "C'est noté ! Ouvrez l'email que nous venons de vous envoyer, puis cliquez sur « Confirmer ma participation ». Il n'arrive pas ? Regardez dans les indésirables, ou recommencez dans 10 minutes. Si vous participez déjà à cette campagne, utilisez les liens des emails déjà reçus : aucun nouveau ne part.",
         joined:
           "C'est fait ! Le bot vient de vous écrire en message privé sur Discord : cliquez sur « J'accepte de participer » pour recevoir le premier micro-test.",
         alreadyJoined:
@@ -1399,11 +1602,12 @@ export const fr = {
         notFound: "Cette campagne n'existe plus.",
       },
       retry: "Réessayer",
+      signUpAgain: "Recommencer l'inscription",
     },
     // Page de confidentialité (testeurs). À relire avant la mise en production (#33).
     privacy: {
       title: "Confidentialité",
-      updated: "Dernière mise à jour : 10 décembre 2026.",
+      updated: "Dernière mise à jour : 15 décembre 2026.",
       sections: {
         who: {
           title: "Qui traite vos données",
@@ -1411,15 +1615,15 @@ export const fr = {
         },
         data: {
           title: "Quelles données",
-          body: "Votre identifiant et votre pseudo Discord, la date de votre accord, vos réponses aux micro-tests, les questions que vous posez au porteur, et votre email seulement si vous le donnez sur la page d'invitation.",
+          body: "Si vous participez sur Discord : votre identifiant et votre pseudo Discord, et votre email seulement si vous le donnez sur la page d'invitation. Si vous participez par email : le nom et l'adresse que vous avez saisis. Dans les deux cas : la date de votre accord, vos réponses aux micro-tests, les questions que vous posez au porteur et la date des messages envoyés.",
         },
         why: {
           title: "Pourquoi",
-          body: "Pour vous envoyer les micro-tests de la campagne à laquelle vous avez choisi de participer, vous relancer si besoin, et transmettre vos réponses au porteur. Votre email sert à une seule chose : vous prévenir, avec le lien du micro-test, quand le bot ne peut plus vous écrire sur Discord (messages privés fermés, serveur quitté). Rien n'est vendu ni utilisé pour de la publicité.",
+          body: "Pour vous envoyer les micro-tests de la campagne à laquelle vous avez choisi de participer, vous relancer si besoin, et transmettre vos réponses au porteur. Votre email sert à vous écrire pour cette campagne si vous avez choisi ce moyen. Sur Discord, il sert seulement à vous prévenir, avec le lien du micro-test, quand le bot ne peut plus vous écrire (messages privés fermés, serveur quitté). Rien n'est vendu ni utilisé pour de la publicité.",
         },
         consent: {
           title: "Votre accord",
-          body: "Aucun micro-test n'est envoyé avant que vous cliquiez sur « J'accepte de participer » dans Discord. Vous pouvez faire une pause avec /pause, et arrêter à tout moment avec /stop : plus rien ne vous est envoyé.",
+          body: "Aucun micro-test n'est envoyé avant que vous cliquiez sur « J'accepte de participer », dans Discord ou sur la page liée dans l'email de confirmation. Vous pouvez faire une pause ou arrêter à tout moment, avec /pause et /stop dans Discord ou avec les liens de chaque email. Après un arrêt, plus rien ne vous est envoyé.",
         },
         retention: {
           title: "Combien de temps",
@@ -1427,7 +1631,7 @@ export const fr = {
         },
         access: {
           title: "Qui les voit",
-          body: "Le porteur de la campagne voit vos réponses et votre pseudo Discord, mais pas votre email. L'équipe de la plateforme y accède seulement pour la faire fonctionner. Les données sont hébergées dans l'Union européenne quand c'est possible.",
+          body: "Le porteur de la campagne voit vos réponses, vos questions et votre pseudo Discord ou le nom que vous avez saisi, mais pas votre email. Les emails sont envoyés par notre prestataire, Resend, qui reçoit votre adresse et le contenu des messages. L'équipe de la plateforme y accède seulement pour la faire fonctionner. Les données sont hébergées dans l'Union européenne quand c'est possible.",
         },
       },
     },
@@ -1465,7 +1669,7 @@ export const fr = {
       notEditable: "Cette campagne est terminée : son rythme ne peut plus changer.",
       invite: {
         title: "Lien d'invitation des testeurs",
-        hint: "Envoyez ce lien à vos testeurs. Ils se connectent avec Discord, acceptent, puis le bot leur écrit.",
+        hint: "Envoyez ce lien à vos testeurs. Ils choisissent de recevoir les micro-tests sur Discord ou par email, puis donnent leur accord.",
         notActive: "Les inscriptions ne sont ouvertes que pendant que la campagne est lancée.",
         copy: "Copier le lien",
         copied: "Lien copié.",

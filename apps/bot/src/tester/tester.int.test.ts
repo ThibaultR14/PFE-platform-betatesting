@@ -7,6 +7,7 @@ import { sendMicroTest } from "../microtest/send-microtest";
 import { sendNextNow } from "./next-now";
 import { loadTesterOverview, ongoingCampaigns } from "./overview";
 import { changeTesterStatus } from "./status";
+import { noEmail } from "../fake-email";
 import { discordTester } from "../fake-tester";
 
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
@@ -225,13 +226,13 @@ describe("envois après pause et stop", () => {
     await changeTesterStatus(prisma, tester.id, tester.discordUserId, "stop");
 
     const { jobs, placed } = fakeJobs();
-    await schedulerTick({ prisma, jobs }, now);
+    await schedulerTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
     expect(placed).not.toContain(pending.id);
 
     // Une tâche placée avant le stop ne part pas non plus.
     const send = vi.fn<DmSender["send"]>(async () => {});
     const outcome = await sendMicroTest(
-      { prisma, dm: { send }, jobs, webUrl: null, testerLinkSecret: null },
+      { prisma, dm: { send }, jobs, webUrl: null, testerLinkSecret: null, email: noEmail },
       pending.id,
       now,
     );
@@ -245,12 +246,12 @@ describe("envois après pause et stop", () => {
 
     await changeTesterStatus(prisma, tester.id, me, "pause");
     const paused = fakeJobs();
-    await schedulerTick({ prisma, jobs: paused.jobs }, now);
+    await schedulerTick({ prisma, jobs: paused.jobs, channels: ["DISCORD", "EMAIL"] }, now);
     expect(paused.placed).not.toContain(pending.id);
 
     await changeTesterStatus(prisma, tester.id, me, "resume");
     const resumed = fakeJobs();
-    await schedulerTick({ prisma, jobs: resumed.jobs }, now);
+    await schedulerTick({ prisma, jobs: resumed.jobs, channels: ["DISCORD", "EMAIL"] }, now);
     expect(resumed.placed).toContain(pending.id);
   });
 });
@@ -351,7 +352,7 @@ describe("sendNextNow (/suivant)", () => {
 
     // Le scheduler le prend aussi : la même clé, donc une seule tâche avec le vrai pg-boss.
     // (On ne compte que le sien : la base de test peut contenir d'autres micro-tests à envoyer.)
-    await schedulerTick({ prisma, jobs }, now);
+    await schedulerTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
     expect(placed.filter((id) => id === pending.id)).toHaveLength(2);
 
     // Rejouer plus tard ne recule pas la date.
@@ -366,7 +367,7 @@ describe("sendNextNow (/suivant)", () => {
     await sendNextNow({ prisma, jobs }, tester.id, tester.discordUserId, now);
     const send = vi.fn<DmSender["send"]>(async () => {});
     await sendMicroTest(
-      { prisma, dm: { send }, jobs, webUrl: null, testerLinkSecret: null },
+      { prisma, dm: { send }, jobs, webUrl: null, testerLinkSecret: null, email: noEmail },
       pending.id,
       now,
     );

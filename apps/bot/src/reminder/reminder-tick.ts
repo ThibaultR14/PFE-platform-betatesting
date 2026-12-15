@@ -5,7 +5,7 @@ import {
   SENDABLE_CAMPAIGN_STATUS,
   nextReminderAction,
 } from "@microbeta/core";
-import type { PrismaClient } from "@microbeta/db";
+import type { PrismaClient, TesterChannel } from "@microbeta/db";
 import { enqueue, type JobSender } from "@microbeta/jobs";
 
 /** Assignments lus par requête : le tick les parcourt tous, page par page. */
@@ -15,6 +15,8 @@ export interface ReminderTickDeps {
   prisma: PrismaClient;
   /** Le `boss` pg-boss, ou un faux dans les tests. */
   jobs: JobSender;
+  /** Canaux que le bot sait utiliser (#107), comme pour `schedulerTick`. */
+  channels: readonly TesterChannel[];
 }
 
 export interface ReminderTickResult {
@@ -39,7 +41,7 @@ export interface ReminderTickResult {
  * page, dans l'ordre des `id`, pour que des assignments pas encore dus ne bloquent pas les autres.
  */
 export async function reminderTick(
-  { prisma, jobs }: ReminderTickDeps,
+  { prisma, jobs, channels }: ReminderTickDeps,
   now: Date = new Date(),
 ): Promise<ReminderTickResult> {
   const result: ReminderTickResult = { due: 0, enqueued: 0, inactive: 0 };
@@ -50,7 +52,7 @@ export async function reminderTick(
       where: {
         status: { in: [...OPEN_ASSIGNMENT_STATUSES] },
         sentAt: { not: null },
-        tester: { status: REMINDABLE_TESTER_STATUS },
+        tester: { status: REMINDABLE_TESTER_STATUS, channel: { in: [...channels] } },
         microTest: {
           campaign: {
             status: SENDABLE_CAMPAIGN_STATUS,

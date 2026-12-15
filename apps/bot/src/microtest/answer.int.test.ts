@@ -321,9 +321,9 @@ describe("scheduler-tick : micro-test archivé après sa planification", () => {
     const { first, second, tester, assignment } = await fixture({ assignmentStatus: "SCHEDULED" });
     await prisma.microTest.update({ where: { id: first.id }, data: { archivedAt: now } });
 
-    const result = await schedulerTick({ prisma, jobs }, now);
+    const result = await schedulerTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
     expect(result.skipped).toBeGreaterThanOrEqual(1);
-    await schedulerTick({ prisma, jobs }, now);
+    await schedulerTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
 
     expect(await assignmentsOf(tester.id)).toMatchObject([
       { id: assignment.id, status: "SKIPPED" },
@@ -339,7 +339,7 @@ describe("scheduler-tick : micro-test archivé après sa planification", () => {
     });
     await prisma.microTest.update({ where: { id: first.id }, data: { archivedAt: now } });
 
-    await schedulerTick({ prisma, jobs }, now);
+    await schedulerTick({ prisma, jobs, channels: ["DISCORD", "EMAIL"] }, now);
 
     expect(await assignmentsOf(tester.id)).toMatchObject([{ status: "SCHEDULED" }]);
   });

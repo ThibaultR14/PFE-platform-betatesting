@@ -91,8 +91,8 @@ Appliqué dans l'onglet Réponses (#14, `apps/web/src/app/app/campaigns/[id]/res
 
 ## Ton des textes
 
-- **Tutoiement côté testeur** dans le bot (« Salut ! Je suis le bot de test de _Nom produit_ »). C'est court, sympa, et ça n'est jamais insistant dans les relances.
-- **Vouvoiement côté site porteur**, ton professionnel et direct.
+- **Tutoiement côté testeur** dans le bot et dans ses emails (« Salut ! Je suis le bot de test de _Nom produit_ »). C'est court, sympa, et ça n'est jamais insistant dans les relances.
+- **Vouvoiement sur le site**, pages testeur comprises, ton professionnel et direct.
 - Des verbes d'action sur les boutons (« Générer le corpus », « Lancer la campagne »).
 - Les messages d'erreur disent quoi faire (« Le testeur a fermé ses MP. On lui a envoyé le lien par email. »).
 - Tous les textes passent par `packages/i18n`.

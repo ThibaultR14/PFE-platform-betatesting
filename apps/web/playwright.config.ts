@@ -54,6 +54,8 @@ export default defineConfig({
       AUTH_DISCORD_ID: E2E_DISCORD_APPLICATION_ID,
       // Liens signés de la page web testeur (/t/<jeton>), signés aussi par les tests.
       TESTER_LINK_SECRET: E2E_TESTER_LINK_SECRET,
+      // Choix « par email » affiché, quel que soit le .env local.
+      TESTER_EMAIL_SIGNUP: "on",
       // Stripe simulé (apps/web/src/server/billing.ts) ; le webhook vérifie de vraies signatures.
       STRIPE_API: "fake",
       STRIPE_WEBHOOK_SECRET: E2E_STRIPE_WEBHOOK_SECRET,

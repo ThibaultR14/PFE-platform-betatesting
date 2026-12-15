@@ -2,6 +2,25 @@
 
 Les entrées les plus récentes sont en haut.
 
+## 2026-12-15 - Un testeur peut participer par email, sans Discord
+
+- Contexte : #107. Discord était obligatoire pour s'inscrire, donner son accord, recevoir les micro-tests et les relances. La SPEC excluait « l'email comme canal principal » du MVP : elle est mise à jour.
+- Décision :
+  - **le canal est choisi à l'inscription et ne change pas** (`Tester.channel`). Même campagne, même rythme, mêmes relances, mêmes règles `core` ;
+  - **les options du mail sont des liens vers une page du site**, « Ma participation », où chaque action se confirme par un bouton. Un lien qui agirait dès son ouverture désinscrirait des testeurs à leur place : des messageries ouvrent les liens pour les analyser ;
+  - **l'accord se donne sur cette page**, depuis le mail de confirmation. Le clic prouve aussi que l'adresse est la bonne. Rien d'autre ne part avant ;
+  - **liens valables 180 jours** dans les emails, contre 7 dans Discord : un lien expiré laisserait le testeur sans moyen de répondre ni de se désinscrire. Le risque (un mail transféré donne accès à la participation) est limité à une campagne, sans donnée sensible ni adresse affichée ;
+  - **l'inscription ne révèle pas si une adresse est connue**, et le mail de confirmation ne reprend pas le nom saisi : la page est publique, on peut y taper l'adresse d'un autre ;
+  - **un refus de Resend ne rend pas le testeur « injoignable »** : ce statut appelle l'email de secours et « rouvre tes messages privés », qui n'ont pas de sens ici. L'échec est dans le journal de `/admin` ;
+  - **les actions d'un testeur passent dans `@microbeta/db`**, partagées par le bot et le site, au lieu d'être réécrites ;
+  - `TESTER_EMAIL_SIGNUP="off"` masque le choix tant que Resend n'a pas de domaine vérifié.
+  - **les formulaires testeur marchent avant que la page soit interactive** (réseau mobile lent). Deux règles : une action avec argument se lie (`.bind`) dans le composant serveur et passe en prop, car liée dans un composant client avec `useActionState`, la réponse ne vient jamais ; et `referrer` vaut `same-origin`, car avec `no-referrer` Next refuse l'envoi (`Origin: null`). Corrigé aussi sur la page de réponse et l'accord Discord, couvert par un E2E sans JavaScript.
+- Limites acceptées :
+  - l'offre gratuite de Resend s'arrête à 100 emails par jour (3 000 par mois) ;
+  - quelqu'un qui a le lien d'invitation peut inscrire de fausses adresses et remplir la limite de testeurs de l'offre. Le porteur peut les supprimer de son tableau de bord. Ne pas compter les inscrits sans accord laisserait envoyer des emails sans limite ;
+  - une adresse qui n'existe pas n'est pas signalée : il faudrait recevoir les webhooks de Resend.
+- Alternatives écartées : répondre dans le mail (il faudrait recevoir des emails et interpréter du texte libre) ; un compte testeur avec mot de passe (le testeur n'en a pas non plus sur Discord) ; un statut ou un type de message par canal (les règles d'envoi seraient à écrire deux fois).
+
 ## 2026-12-11 - Bouton ⏭️ et `/suivant` : le testeur peut lever le délai entre deux micro-tests
 
 - Contexte : #105. Le délai entre deux micro-tests (`cadenceHours`, 48 h par défaut) est réglé par le porteur. Un testeur motivé qui voulait enchaîner devait attendre.

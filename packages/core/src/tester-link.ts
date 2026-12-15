@@ -31,11 +31,15 @@ export function assertTesterLinkSecret(secret: string): void {
   }
 }
 
-/** Signe un jeton valable `TESTER_LINK_TTL_DAYS` jours à partir de `now`. */
+/**
+ * Signe un jeton valable `ttlDays` jours à partir de `now`. Par défaut, la durée des liens envoyés
+ * dans Discord ; ceux des emails durent plus longtemps (`EMAIL_LINK_TTL_DAYS`, #107).
+ */
 export async function signTesterLink(
   claims: TesterLinkClaims,
   secret: string,
   now: Date = new Date(),
+  ttlDays: number = TESTER_LINK_TTL_DAYS,
 ): Promise<string> {
   assertTesterLinkSecret(secret);
   return new SignJWT({ assignmentId: claims.assignmentId })
@@ -43,8 +47,8 @@ export async function signTesterLink(
     .setSubject(claims.testerId)
     .setAudience(AUDIENCE)
     .setIssuedAt(now)
-    .setExpirationTime(new Date(now.getTime() + TESTER_LINK_TTL_DAYS * DAY_MS))
-    .sign(key(secret));
+    .setExpirationTime(new Date(now.getTime() + ttlDays * DAY_MS))
+    .sign(testerLinkKey(secret));
 }
 
 /**
@@ -58,7 +62,7 @@ export async function verifyTesterLink(
 ): Promise<TesterLinkClaims | null> {
   assertTesterLinkSecret(secret);
   try {
-    const { payload } = await jwtVerify(token, key(secret), {
+    const { payload } = await jwtVerify(token, testerLinkKey(secret), {
       algorithms: [ALGORITHM],
       audience: AUDIENCE,
       currentDate: now,
@@ -80,4 +84,5 @@ export function testerLinkUrl(webUrl: string, token: string): string {
   return `${webUrl}${TESTER_PAGE_PATH}/${token}`;
 }
 
-const key = (secret: string): Uint8Array => new TextEncoder().encode(secret);
+/** Clé de signature, partagée avec les liens de participation (`participation.ts`). */
+export const testerLinkKey = (secret: string): Uint8Array => new TextEncoder().encode(secret);

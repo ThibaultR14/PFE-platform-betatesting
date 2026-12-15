@@ -93,7 +93,7 @@ test("l'admin retrouve un testeur par son id Discord et supprime toutes ses donn
 
   await field.fill(discordUserId);
   await page.getByRole("button", { name: t("web.admin.erase.search") }).click();
-  await expect(page).toHaveURL(new RegExp(`discord=${discordUserId}`));
+  await expect(page).toHaveURL(new RegExp(`testeur=${discordUserId}`));
   await expect(page.getByText(t("web.admin.erase.found.many", { count: 2 }))).toBeVisible();
   await expect(page.getByTestId("admin-erase").getByRole("row")).toHaveCount(3);
 

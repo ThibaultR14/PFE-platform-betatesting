@@ -1,16 +1,19 @@
 "use server";
 
-import { parseDiscordUserId } from "@microbeta/core";
+import { parseTesterIdentifier } from "@microbeta/core";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/server/session";
 import { deleteTesterRecords } from "@/server/tester-deletion";
 
-/** Supprime toutes les participations d'un compte Discord (RGPD). Renvoie leur nombre. */
-export async function eraseTesterAction(discordUserId: unknown): Promise<number> {
+/**
+ * Supprime toutes les participations d'un testeur (RGPD), retrouvé par son id Discord ou son email.
+ * Renvoie leur nombre.
+ */
+export async function eraseTesterAction(query: unknown): Promise<number> {
   await requireAdmin();
-  const id = parseDiscordUserId(discordUserId);
-  if (!id) return 0;
-  const count = await deleteTesterRecords(id);
+  const identifier = parseTesterIdentifier(query);
+  if (!identifier) return 0;
+  const count = await deleteTesterRecords(identifier);
   revalidatePath("/admin");
   revalidatePath("/app", "layout");
   return count;

@@ -1,5 +1,10 @@
+import { participationPath } from "@microbeta/core";
 import { t } from "@microbeta/i18n";
-import { formatDate, formatTime } from "@/lib/format";
+import Link from "next/link";
+import { formatShortDateTime } from "@/lib/format";
+import { startNextAction } from "@/app/participation/[token]/actions";
+import { SubmitButton } from "@/app/participation/[token]/submit-button";
+import type { CompletedMicroTest } from "@/server/tester-page";
 
 /** Message plein écran (lien invalide, pas encore ouvert, désinscrit…). */
 export function Message({ title, body }: { title: string; body: string }) {
@@ -11,18 +16,48 @@ export function Message({ title, body }: { title: string; body: string }) {
   );
 }
 
-/** Micro-test terminé : merci, et la date du suivant s'il y en a un. */
-export function Done({ nextAt }: { nextAt: Date | null }) {
+/** Vers les options d'un testeur par email (#107) : pause, question, arrêt. */
+export function ParticipationLink({ token }: { token: string }) {
   return (
-    <Message
-      title={t("web.testerPage.completed.title")}
-      body={`${t("web.testerPage.completed.body")} ${
-        nextAt
-          ? t("web.testerPage.completed.next", {
-              date: `${formatDate(nextAt)} ${formatTime(nextAt).slice(0, 5)}`,
-            })
-          : t("web.testerPage.completed.last")
-      }`}
-    />
+    <Link
+      href={participationPath(token)}
+      className="w-fit text-sm text-primary-text underline-offset-4 hover:underline"
+    >
+      {t("web.testerPage.participation")}
+    </Link>
   );
+}
+
+/**
+ * Micro-test terminé : merci, et la date du suivant s'il y en a un. Un testeur par email peut
+ * commencer le suivant tout de suite ; sur Discord, c'est un bouton du bot.
+ */
+export function Done({ emailTester, ...next }: CompletedMicroTest) {
+  return (
+    <>
+      <Message
+        title={t("web.testerPage.completed.title")}
+        body={`${t("web.testerPage.completed.body")} ${whatNext({ emailTester, ...next })}`}
+      />
+      {emailTester?.canStartNext ? (
+        <form action={startNextAction.bind(null, emailTester.participationToken)}>
+          <SubmitButton size="lg">{t("web.testerPage.completed.startNext")}</SubmitButton>
+        </form>
+      ) : null}
+      {emailTester ? <ParticipationLink token={emailTester.participationToken} /> : null}
+    </>
+  );
+}
+
+function whatNext({ nextAt, nextStarted, emailTester }: CompletedMicroTest): string {
+  if (nextStarted) return t("web.testerPage.completed.started");
+  if (nextAt) {
+    return t(
+      emailTester ? "web.testerPage.completed.nextByEmail" : "web.testerPage.completed.next",
+      { date: formatShortDateTime(nextAt) },
+    );
+  }
+  return emailTester?.canStartNext
+    ? t("web.testerPage.completed.tooLate")
+    : t("web.testerPage.completed.last");
 }
