@@ -2,7 +2,7 @@
 export const fr = {
   app: {
     name: "Pipette",
-    tagline: "Faites tester votre produit, cinq minutes à la fois.",
+    tagline: "Le bêta-test de votre produit, géré de A à Z.",
   },
   bot: {
     ready: "Bot connecté en tant que {tag}",

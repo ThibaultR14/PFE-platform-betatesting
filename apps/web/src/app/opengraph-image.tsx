@@ -40,7 +40,9 @@ export default function OpenGraphImage() {
         <div style={{ fontSize: 112, fontWeight: 700, letterSpacing: -3, lineHeight: 1 }}>
           {t("app.name")}
         </div>
-        <div style={{ fontSize: 40, lineHeight: 1.3, opacity: 0.9 }}>{t("app.tagline")}</div>
+        <div style={{ fontSize: 40, lineHeight: 1.3, opacity: 0.9, textWrap: "balance" }}>
+          {t("app.tagline")}
+        </div>
       </div>
     </div>,
     size,
