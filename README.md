@@ -153,7 +153,7 @@ EMAIL_FROM="Pipette <onboarding@resend.dev>"
 **Vérifier que les emails partent**
 
 1. Relancez `pnpm dev`.
-2. Ouvrez http://localhost:3000/join/DEMO-COVOIT, le lien d'invitation de la campagne de démo.
+2. Sur le site, ouvrez une campagne lancée, puis son onglet **Réglages**. Copiez le lien d'invitation et ouvrez-le.
 3. Sous **Par email**, entrez un nom et l'adresse de votre compte Resend.
 4. Ouvrez l'email de confirmation et acceptez de participer. Le premier micro-test arrive dans la minute.
 
@@ -215,7 +215,7 @@ La page `/admin` affiche les coûts de l'IA et les envois en échec. Pour y acc�
 2. Collez-le dans `ADMIN_DISCORD_IDS`. Séparez plusieurs identifiants par des virgules.
 3. Connectez-vous au site avec ce compte Discord.
 
-Pour que la campagne de démo appartienne aussi à votre compte, collez le même identifiant dans `DEMO_OWNER_DISCORD_ID`, puis relancez `pnpm db:seed`.
+Pour que la campagne de démo appartienne aussi à votre compte, collez le même identifiant dans `DEMO_OWNER_DISCORD_ID`, puis relancez `pnpm db:seed`. Cette commande vide toute la base, vos campagnes comprises.
 
 ## Commandes
 
@@ -223,15 +223,15 @@ Lancez-les à la racine du projet.
 
 ### Au quotidien
 
-| Commande                           | Effet                                             |
-| ---------------------------------- | ------------------------------------------------- |
-| `docker compose up -d --wait`      | Démarre la base de données                        |
-| `pnpm dev`                         | Lance le site et le bot                           |
-| `pnpm --filter @microbeta/web dev` | Lance le site seul                                |
-| `pnpm --filter @microbeta/bot dev` | Lance le bot seul                                 |
-| `pnpm db:studio`                   | Ouvre la base de données dans le navigateur       |
-| `docker compose stop`              | Arrête la base de données et conserve son contenu |
-| `pnpm db:seed`                     | ⚠️ Efface les données de démo, puis les recrée    |
+| Commande                           | Effet                                                               |
+| ---------------------------------- | ------------------------------------------------------------------- |
+| `docker compose up -d --wait`      | Démarre la base de données                                          |
+| `pnpm dev`                         | Lance le site et le bot                                             |
+| `pnpm --filter @microbeta/web dev` | Lance le site seul                                                  |
+| `pnpm --filter @microbeta/bot dev` | Lance le bot seul                                                   |
+| `pnpm db:studio`                   | Ouvre la base de données dans le navigateur                         |
+| `docker compose stop`              | Arrête la base de données et conserve son contenu                   |
+| `pnpm db:seed`                     | ⚠️ Vide toute la base, vos campagnes comprises, puis recrée la démo |
 
 Après un `git pull`, mettez à jour les bibliothèques et la base :
 
